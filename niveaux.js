@@ -1,4 +1,4 @@
-/* Power Talisman — modèles et niveaux.
+/* Power Talisman — les mondes 1 à 5, le mode infini et le défi du jour. Les mondes 6 à 10 sont dans mondes.js.
    Modèle 1 : niveaux 1, 3 à 7 et 10 repris des plateaux d'origine ; 2, 8 et 9 créés.
    Dans un modèle : `ronds` = position des cases, `liens` = traits, `but` = disposition à retrouver.
    Dans un niveau : `depart` = position des jetons, `solution` = meilleure solution connue (sa longueur donne l'objectif), `plus` = cases ajoutées (R1, R2 = RDS, M = monstre),
@@ -8,7 +8,7 @@
   PT.ANIMAUX = ['lapin', 'serpent', 'mouton', 'boeuf', 'cheval', 'dragon', 'chien', 'coq', 'rat', 'singe', 'tigre', 'cochon'];
   PT.MODELES = [
     {
-      nom: 'Modèle 1', titre: 'La pyramide',
+      nom: 'Monde 1', dit: 'Les bases', titre: 'La pyramide',
       ronds: { T: [7, 0], TL: [3.4, 2.9], TR: [10.6, 2.9], ML: [0.5, 6.2], MC: [7, 6.2], MR: [13.5, 6.2], B1: [-0.6, 10.6], B2: [4.4, 10.6], B3: [9.6, 10.6], B4: [14.6, 10.6] },
       liens: 'T-TL T-TR TL-TR T-MC TL-ML TL-MC TR-MC TR-MR ML-MC MC-MR ML-B1 ML-B2 MC-B2 MC-B3 MR-B3 MR-B4 B1-B2 B2-B3 B3-B4',
       but: 'T:lapin TL:serpent TR:mouton ML:boeuf MC:cheval MR:noir B1:dragon B2:chien B3:coq B4:blanc',
@@ -36,7 +36,7 @@
       ]
     },
     {
-      nom: 'Modèle 2', titre: 'La lanterne',
+      nom: 'Monde 2', dit: 'Le jeton d\'échange', titre: 'La lanterne',
       ronds: { A1: [3.6, 0], A2: [10.4, 0], B1: [0, 3.9], B2: [7, 3.9], B3: [14, 3.9], C1: [0, 8], C2: [7, 8], C3: [14, 8], D1: [0, 12.1], D2: [7, 12.1], D3: [14, 12.1], E1: [3.6, 16], E2: [10.4, 16] },
       liens: 'A1-A2 A1-B1 A1-B2 A2-B2 A2-B3 B1-C1 B2-C2 B3-C3 C1-C2 C2-C3 C1-D1 C2-D2 C3-D3 D1-E1 D2-E1 D2-E2 D3-E2 E1-E2',
       but: 'A1:rat A2:echange B1:boeuf B2:lapin B3:coq C1:serpent C2:noir C3:cheval D1:dragon D2:mouton D3:chien E1:blanc',
@@ -64,7 +64,7 @@
       ]
     },
     {
-      nom: 'Modèle 3', titre: 'La grande roue',
+      nom: 'Monde 3', dit: 'Un plus grand plateau', titre: 'La grande roue',
       ronds: { C: [7, 7], I0: [7, 3], I1: [10.8, 5.76], I2: [9.35, 10.24], I3: [4.65, 10.24], I4: [3.2, 5.76], O0: [7, -1.7], O1: [12.11, -0.04], O2: [15.27, 4.31], O3: [15.27, 9.69], O4: [12.11, 14.04], O5: [7, 15.7], O6: [1.89, 14.04], O7: [-1.27, 9.69], O8: [-1.27, 4.31], O9: [1.89, -0.04] },
       liens: 'O0-O1 O1-O2 O2-O3 O3-O4 O4-O5 O5-O6 O6-O7 O7-O8 O8-O9 O9-O0 C-I0 C-I1 C-I2 C-I3 C-I4 I0-O0 I1-O2 I1-O3 I2-O4 I3-O6 I3-O7 I4-O8',
       but: 'O0:dragon O1:serpent O2:cheval O3:mouton O4:singe O5:coq O6:chien O7:cochon O8:rat O9:blanc I0:boeuf I1:tigre I2:lapin I3:echange I4:noir',
@@ -92,7 +92,7 @@
       ]
     },
     {
-      nom: 'Modèle 4', titre: 'L\'étoile',
+      nom: 'Monde 4', dit: 'Le sens unique', titre: 'L\'étoile',
       ronds: { C: [0, 0], I0: [2.5, -4.3], I1: [5, 0], I2: [2.5, 4.3], I3: [-2.5, 4.3], I4: [-5, 0], I5: [-2.5, -4.3], E0: [0, -8.7], E1: [7.5, -4.3], E2: [7.5, 4.3], E3: [0, 8.7], E4: [-7.5, 4.3], E5: [-7.5, -4.3] },
       liens: 'I0-I1 I1-I2 I2-I3 I3-I4 I4-I5 I5-I0 E0-I5 E0-I0 E1-I0 E1-I1 E2-I1 E2-I2 E3-I2 E3-I3 E4-I3 E4-I4 E5-I4 E5-I5 C-I0 C-I5 C-I2 C-I3',
       but: 'C:noir E0:dragon E1:coq E2:lapin E4:serpent E5:cheval I0:boeuf I1:tigre I2:singe I3:echange I4:chien I5:blanc',
@@ -120,7 +120,7 @@
       ]
     },
     {
-      nom: 'Modèle 5', titre: 'Le grand sceau',
+      nom: 'Monde 5', dit: 'La clé et les cadenas', titre: 'Le grand sceau',
       ronds: { A1: [-2.4, 0], A2: [2.4, 0], B1: [-7.2, 4.8], B2: [-2.4, 4.8], B3: [2.4, 4.8], B4: [7.2, 4.8], C1: [-7.2, 9.6], C2: [-2.4, 9.6], C3: [2.4, 9.6], C4: [7.2, 9.6], D1: [-7.2, 14.4], D2: [-2.4, 14.4], D3: [2.4, 14.4], D4: [7.2, 14.4], E1: [-2.4, 19.2], E2: [2.4, 19.2] },
       liens: 'A1-A2 A1-B1 A1-B2 A2-B3 A2-B4 B1-B2 B2-B3 B3-B4 B1-C1 B2-C2 B3-C3 B4-C4 C2-C3 C1-D1 C2-D2 C3-D3 C4-D4 D1-D2 D2-D3 D3-D4 D1-E1 D2-E1 D3-E2 D4-E2 E1-E2',
       but: 'A1:dragon A2:tigre B1:serpent B2:lapin B3:coq B4:cheval C1:boeuf C2:noir C3:echange C4:rat D1:mouton D2:singe D3:chien D4:cochon E1:blanc',
@@ -345,7 +345,8 @@
   ];
   const mots = s => (s || '').split(' ').filter(Boolean), pose = s => Object.fromEntries(mots(s).map(p => p.split(':')));
   PT.niveau = function (m, i) {
-    const M = PT.MODELES[m], N = M.niveaux[i], rouges = mots(N.rouges), ponts = mots(N.ponts), sens = mots(N.sens), verrous = mots(N.verrous), but = pose(M.but), ronds = { ...M.ronds, ...N.plus };
+    const M = PT.MODELES[m], N = M.niveaux[i]; if (N.ronds) return PT.niveauLibre(M, N);
+    const rouges = mots(N.rouges), ponts = mots(N.ponts), sens = mots(N.sens), verrous = mots(N.verrous), but = pose(M.but), ronds = { ...M.ronds, ...N.plus };
     if (N.sansNoir) for (const k in but) if (but[k] === 'noir') delete but[k];
     const dirige = l => { const [a, b] = l.split('-'); return sens.find(x => x === a + '>' + b || x === b + '>' + a); };
     const liens = mots(M.liens).map(l => rouges.includes(l) ? l + '!' : ponts.includes(l) ? l.replace('-', '~') : verrous.includes(l) ? l.replace('-', '=') : dirige(l) || l).concat(mots(N.liens));

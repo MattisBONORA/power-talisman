@@ -6,15 +6,22 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 
 ## Dans le jeu
 
-- **5 modèles de 10 niveaux**, qui se débloquent l'un après l'autre. Le dixième niveau de chaque modèle a une case monstre.
-- **Mode infini**, ouvert après le modèle 5 : 132 épreuves aux formes géométriques, de plus en plus dures, puis des variantes.
+- **10 mondes de 10 niveaux**, qui se débloquent l'un après l'autre :
+  - 1 à 5 : la pyramide, la lanterne, la grande roue, l'étoile et le grand sceau posent les règles (jeton d'échange, ponts, sens uniques, clé et cadenas) ;
+  - 6, le mirage : le modèle s'affiche quelques secondes, puis il faut s'en souvenir ;
+  - 7, le cristal : le plateau est en 3D et on le fait tourner ;
+  - 8, les portails : on saute d'une case à sa jumelle ;
+  - 9, le lac gelé : un jeton file tout droit jusqu'au premier obstacle, il faut donc poser des butoirs ;
+  - 10, l'horloge : une roue fait avancer d'un cran tout un anneau de jetons.
+- **Deux affichages au choix** dans les options : le plateau en plein écran, où le bouton Modèle montre la solution par transparence, ou le modèle toujours visible à côté.
+- **Mode infini**, ouvert après le monde 5 : 132 épreuves aux formes géométriques, de plus en plus dures, puis des variantes.
 - **Défi du jour** : un niveau différent chaque jour.
 - **Atelier** : dessine ton plateau, mélange-le, vérifie qu'il est faisable et partage-le avec un code.
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne. On crée une partie, on envoie le lien ou le code, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés, sans compte.
 - **Une étoile par niveau**, de plus en plus belle : bronze (niveau fini), argent (objectif de temps ou de coups), or (les deux), cristal (la meilleure solution connue, dans le temps et sans indice). Le chrono part dès que le niveau s'affiche, et chaque indice ajoute 10 secondes.
 - **Compte Google**, si on veut : la progression est alors sauvegardée en ligne et suit d'un appareil à l'autre. Sans compte, elle reste sur l'appareil.
 - **Un maximum de coups conseillé** : 4 fois la meilleure solution connue du niveau. Le jeu prévient quand on l'atteint, et on peut continuer quand même.
-- Des nouveautés qui comptent : sur les 40 niveaux des modèles 2 à 5, on n'a trouvé aucune solution sans le jeton d'échange dans 6 d'entre eux, et s'en passer fait rater l'objectif de coups dans 30 autres.
+- Des nouveautés qui comptent : sur les 40 niveaux des mondes 2 à 5, on n'a trouvé aucune solution sans le jeton d'échange dans 6 d'entre eux, et s'en passer fait rater l'objectif de coups dans 30 autres.
 - **Indices** à tout moment. Le jeu cherche aussi loin que le maximum du niveau à partir de la position, puis répond : trouvé, trouvé mais trop loin, ou pas trouvé. S'il vaut mieux revenir en arrière, il dit de combien de coups et le bouton Annuler le fait d'un appui.
 - Reprise de la partie en cours, records de coups et de temps, musique douce.
 
@@ -26,6 +33,9 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 | Annuler | bouton Annuler | U ou Ctrl+Z |
 | Recommencer | bouton Recommencer | R |
 | Indice | bouton Indice | I |
+| Voir le modèle | bouton Modèle, ou la miniature | M |
+| Tourner un plateau en 3D | tirer le fond | les flèches |
+| Tourner une roue | la toucher | Tab, puis Entrée |
 
 ## Les fichiers
 
@@ -33,7 +43,8 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 | --- | --- |
 | `index.html`, `style.css` | la page et son habillage |
 | `moteur.js` | les règles, le solveur et le mélange |
-| `niveaux.js` | les 50 niveaux, les épreuves infinies et les défis du jour |
+| `niveaux.js` | les mondes 1 à 5, les épreuves infinies et les défis du jour |
+| `mondes.js` | les mondes 6 à 10 |
 | `formes.js` | les formes géométriques et les codes de niveau |
 | `dessins.js`, `plateau.js` | les jetons et le plateau |
 | `intro.js` | le chargement animé avec le dragon |

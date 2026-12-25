@@ -3,15 +3,17 @@
   const $ = id => document.getElementById(id), { U, R } = PT, CLE = 'power-talisman', INFINI = 5;
   $('symboles').innerHTML = PT.definitions();   // intro.js en a déjà posé une partie pour le dragon
 
-  /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier) */
+  /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne) */
   const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, compte: null, quand: 0 });
   let etat = NEUF();
-  let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0];   // route : position connue -> coups qui mènent au modèle
+  let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null;   // route : position connue -> coups qui mènent au modèle
 
-  const garder = () => { etat.quand = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch { } if (PT.compte) PT.compte.change(); };
+  /* pendant un versus, c'est la partie mise de côté qui est enregistrée */
+  const PARTIE = ['mode', 'm', 'i', 'n', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code'], part = () => Object.fromEntries(PARTIE.map(k => [k, etat[k]])), aGarder = () => solo ? { ...etat, ...solo } : etat;
+  const garder = () => { etat.quand = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(aGarder())); } catch { } if (PT.compte) PT.compte.change(); };
   const bruit = (...a) => etat.son && PT.bruit(...a);
-  /* un record : [meilleur nombre de coups, meilleur temps en secondes, étoiles gagnées]. Étoiles : 1 = fini, 2 = objectif de coups, 4 = objectif de temps. Une étoile gagnée reste acquise. */
-  const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)], etoiles = r => r ? (r[2] & 1) + (r[2] >> 1 & 1) + (r[2] >> 2 & 1) : 0;
+  /* un record : [meilleur nombre de coups, meilleur temps en secondes, réussites]. Réussites : 1 = fini, 2 = objectif de coups, 4 = objectif de temps, 8 = parfait. Ce qui est réussi une fois reste acquis. */
+  const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)], matiere = b => !b ? 0 : b & 8 ? 4 : (b & 6) === 6 ? 3 : b & 6 ? 2 : 1, NOM = m => PT.MATIERES[m], deNom = m => (/^[aeiou]/.test(NOM(m)) ? 'd\'' : 'de ') + NOM(m);   // 1 bronze, 2 argent, 3 or, 4 cristal
   const secondes = () => Math.floor(etat.temps / 1000), duree = s => `${s / 60 | 0}:${deuxieme(s % 60)}`;
   const modeleOuvert = m => etat.tout || m === 0 || !!rec(m - 1, 9) || (m < INFINI && [...Array(10).keys()].some(i => rec(m, i)));
   const niveauOuvert = (m, i) => etat.tout || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
@@ -31,7 +33,7 @@
   const REGLES = [
     ['glisser', 'Glisser', 'Touche un jeton relié à une case vide, ou tire-le du doigt : il suit le trait jusqu\'à la case.', trait() + en(34, PT.puits()) + PT.jeton('dragon', -34, 0, 22), () => true],
     ['modele', 'Le modèle', 'Tu gagnes quand chaque jeton est à sa place du modèle. La couleur autour d\'une case dit qui y va, et une coche confirme.', en(-30, PT.puits('serpent'), .78) + en(30, PT.puits('serpent') + PT.jeton('serpent') + coche.replace('"coche"', '""'), .78), () => true],
-    ['etoiles', 'Les trois étoiles', `Une pour finir, une pour les coups, une pour le temps (un indice ajoute ${PT.INDICE} s). Après la barre, le maximum conseillé : 12/80. Tu peux le dépasser.`, [-42, 0, 42].map((x, i) => PT.etoile(x, i === 1 ? -3 : 4, i === 1 ? 21 : 17, true)).join(''), () => true],
+    ['matieres', 'Les quatre étoiles', 'Bronze : niveau fini. Argent : objectif de temps ou de coups. Or : les deux. Cristal : la meilleure solution, sans indice.', [[-27, -14], [27, -14], [-27, 18], [27, 18]].map(([x, y], i) => PT.etoile(x, y, 16, i + 1)).join(''), () => true],
     ['blanc', 'Le jeton blanc', `${PT.REGLES.blanc} déplacements maximum par niveau : le chiffre indique ce qu'il lui reste. Il n'a droit ni à la RDS ni à la case monstre.`, trait() + en(34, PT.puits()) + PT.jeton('blanc', -34, 0, 22) + `<text class="reste" x="-34" y="8" style="font-size:22px">${PT.REGLES.blanc}</text>`, n => !chezLui(n, 'blanc')],
     ['pont2', 'Le pont fragile', `Il a ${PT.REGLES.pont} planches. Chaque jeton qui passe en fait tomber une. Sans planche, le pont est coupé. Le jeton noir n'y a pas droit.`, `<g transform="translate(0 -17) scale(.78)">${planches(3)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g><g transform="translate(0 17) scale(.78)">${planches(1)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g>`, n => aLien(n, 'pont')],
     ['noir', 'Le jeton noir', 'Il ne bouge pas, sauf sur les traits rouges. Il faut faire avec.', PT.jeton('noir', 0, 0, 27), n => Object.values(n.but).includes('noir')],
@@ -65,16 +67,16 @@
   }
 
   /* ---------- accueil ---------- */
-  const totalEtoiles = m => [...Array(10).keys()].reduce((s, i) => s + etoiles(rec(m, i)), 0);
+  const total = m => [4, 3, 2, 1].map(x => [x, [...Array(10).keys()].filter(i => rec(m, i) && matiere(rec(m, i)[2]) === x).length]).filter(e => e[1]).map(([x, n]) => `<i title="${n} étoile${n > 1 ? 's' : ''} ${deNom(x)}">${PT.astre(x)}${n}</i>`).join('');
   const prochain = m => { const i = [...Array(10).keys()].find(i => !rec(m, i)); return i ?? 0; };
-  const cadenas = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><use href="#i-cadenas" x="-12" y="-12" width="24" height="24"/></svg>', etoileSeule = `<svg viewBox="0 0 12 12" aria-hidden="true">${PT.etoile(6, 6.3, 5.8, true)}</svg>`;
+  const cadenas = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><use href="#i-cadenas" x="-12" y="-12" width="24" height="24"/></svg>';
   function accueil() {
     const q = reprise(), traits = PT.MODELES.map(M => PT.constellation(M.ronds, M.liens.split(' ').map(l => l.split('-'))));
     $('onglets').innerHTML = PT.MODELES.map((M, m) => `<button data-modele="${m}" aria-pressed="${deplie === m}" class="${modeleOuvert(m) ? '' : 'ferme'}" aria-label="${M.nom}, ${M.titre}${modeleOuvert(m) ? '' : ', verrouillé'}">${traits[m]}${modeleOuvert(m) ? '' : cadenas}</button>`).join('');
     $('modeles').innerHTML = PT.MODELES.map((M, m) => {
       const ouvert = modeleOuvert(m);
-      return `<article class="modele${ouvert ? '' : ' ferme'}${deplie === m ? ' ici' : ''}">${traits[m]}<div><h2>${M.titre}</h2><small>${ouvert ? M.nom : `Termine le modèle ${m} pour l'ouvrir`}</small></div><span class="total">${ouvert ? totalEtoiles(m) + '/30' + etoileSeule : cadenas}</span>`
-        + `<div class="dix">${[...Array(10)].map((_, i) => { const o = ouvert && niveauOuvert(m, i), r = rec(m, i), la = q.mode === 'modele' && q.m === m && q.i === i; return `<button data-m="${m}" data-i="${i}" ${o ? '' : 'disabled'} class="${la ? 'la' : ''}" aria-label="Niveau ${i + 1}${i === 9 ? ', monstre' : ''}${r ? ', ' + etoiles(r) + ' étoiles sur 3' : o ? '' : ', verrouillé'}">${i === 9 ? `<svg class="gueule" viewBox="-36 -36 72 72" aria-hidden="true">${PT.gouffre}</svg>` : `<span>${i + 1}</span>`}${r ? PT.troisEtoiles(etoiles(r)) : ''}</button>`; }).join('')}</div></article>`;
+      return `<article class="modele${ouvert ? '' : ' ferme'}${deplie === m ? ' ici' : ''}">${traits[m]}<div><h2>${M.titre}</h2><small>${ouvert ? M.nom : `Termine le modèle ${m} pour l'ouvrir`}</small></div><span class="total">${ouvert ? total(m) : cadenas}</span>`
+        + `<div class="dix">${[...Array(10)].map((_, i) => { const o = ouvert && niveauOuvert(m, i), r = rec(m, i), la = q.mode === 'modele' && q.m === m && q.i === i; return `<button data-m="${m}" data-i="${i}" ${o ? '' : 'disabled'} class="${la ? 'la' : ''}" aria-label="Niveau ${i + 1}${i === 9 ? ', monstre' : ''}${r ? `, étoile ${deNom(matiere(r[2]))}${r[1] === null ? '' : ', ' + duree(r[1])}` : o ? '' : ', verrouillé'}">${i === 9 ? `<svg class="gueule" viewBox="-36 -36 72 72" aria-hidden="true">${PT.gouffre}</svg>` : `<span>${i + 1}</span>`}${r ? PT.astre(matiere(r[2])) + (r[1] === null ? '' : `<small>${duree(r[1])}</small>`) : ''}</button>`; }).join('')}</div></article>`;
     }).join('');
     $('continuer').querySelector('span').textContent = { infini: `Épreuve infinie ${q.n}`, jour: 'Défi du jour', code: 'Niveau reçu' }[q.mode] || `${PT.MODELES[q.m].titre}, niveau ${q.i + 1}`;
     const texte = (mode, t, ferme) => { const b = document.querySelector(`#modes [data-mode=${mode}]`); b.lastElementChild.textContent = t; b.disabled = !!ferme; };
@@ -86,8 +88,11 @@
   function aller(e) {
     ecran = e; for (const x of ['accueil', 'partie', 'atelier']) $(x).hidden = x !== e;
     if (e === 'accueil') { calcul++; const q = reprise(); if (q.mode === 'modele') deplie = q.m; accueil(); }
-    scrollTo(0, 0);
+    scrollTo(0, 0); if (e === 'accueil') tenir();
   }
+  /* l'accueil ne défile jamais : si la fenêtre est vraiment trop petite, il rétrécit */
+  function tenir() { const a = $('accueil'); a.style.zoom = ''; for (let z = 1, k = 0; k < 8 && z > .45 && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1); k++) a.style.zoom = z *= .92; }
+  addEventListener('resize', () => { if (ecran === 'accueil') tenir(); });
 
   /* ---------- dessin de la partie ---------- */
   const lieu = k => { const [x, y] = niv.plateau.ronds[k]; return `translate(${x * U}px,${y * U}px)`; };
@@ -126,22 +131,27 @@
     for (const e of svg.querySelectorAll('.serrure')) e.classList.toggle('ouvert', jeu.ouvert);
     for (const k of pl.rds) elCase(k).classList.toggle('ferme', !!jeu.ferme[k]);
     choisi = null;
-    $('places').textContent = bons; viser();
-    proposer(0); $('annuler').disabled = $('refaire').disabled = !etat.coups.length; $('indice').disabled = fini();
+    if (duel) PT.versus.avance(bons); viser();
+    proposer(0); $('annuler').disabled = $('refaire').disabled = !etat.coups.length || !!(duel && fini()); $('indice').disabled = fini();
   }
   /* nombre de coups autorisés, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
   const maxi = () => niv.par && etat.mode !== 'test' ? PT.objectifs(niv.par).max : Infinity, reste = () => maxi() - etat.coups.length;
-  /* les trois compteurs, chacun avec l'étoile qu'il peut donner */
+  /* le chrono et le compteur de coups, chacun avec son objectif, et l'étoile qu'on aurait en finissant maintenant */
+  const reussites = () => { const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), dansC = !o || c <= o.coups, dansT = !o || t <= o.temps; return 1 | (dansC ? 2 : 0) | (dansT ? 4 : 0) | (o && c <= niv.par && dansT && !etat.aide ? 8 : 0); };
   function viser() {
-    const o = niv.par && PT.objectifs(niv.par), met = (id, t, passe, dit) => { const e = $(id); e.innerHTML = t === null ? '' : etoileSeule + t; e.classList.toggle('passe', !!passe); e.setAttribute('aria-label', dit); };
-    met('oCoups', o ? o.coups : null, o && etat.coups.length > o.coups, o ? `étoile jusqu'à ${o.coups} coups` : ''); met('oTemps', o ? duree(o.temps) : null, o && secondes() > o.temps, o ? `étoile jusqu'à ${duree(o.temps)}` : '');
-    met('oPlaces', Object.keys(niv.but).length, false, `étoile à ${Object.keys(niv.but).length} jetons bien placés`); $('temps').textContent = duree(secondes());
-    $('coups').textContent = etat.coups.length; $('maxi').textContent = maxi() < Infinity ? `/${maxi()}` : ''; $('coups').classList.toggle('presque', reste() <= 10);
+    const o = !duel && niv.par && PT.objectifs(niv.par), met = (id, t, passe) => { const e = $(id); e.textContent = t ? 'but ' + t : ''; e.classList.toggle('passe', !!passe); };
+    met('oCoups', o && o.coups, o && etat.coups.length > o.coups); met('oTemps', o && duree(o.temps), o && secondes() > o.temps);
+    $('temps').textContent = duree(secondes()); $('coups').textContent = etat.coups.length; $('maxi').textContent = maxi() < Infinity ? `/${maxi()}` : ''; $('coups').classList.toggle('presque', reste() <= 10);
+    const b = $('enjeu'), m = o ? matiere(reussites()) : 0; b.hidden = !o; if (b.dataset.m !== String(m)) { b.dataset.m = m; b.innerHTML = PT.astre(m); b.setAttribute('aria-label', `Étoile ${m ? deNom(m) : ''} en jeu : voir les quatre étoiles`); }
   }
-  /* le chrono : il part au premier coup et s'arrête dans les menus, les fenêtres et quand la page est cachée */
+  /* ce qu'il faut faire pour chaque étoile de ce niveau */
+  const conditions = () => { const o = PT.objectifs(niv.par), t = duree(o.temps); return ['', 'Finis le niveau.', `${o.coups} coups au plus, ou ${t} au plus.`, `${o.coups} coups au plus, et ${t} au plus.`, `${niv.par} coups au plus, ${t} au plus, sans indice.`]; };
+  function paliers() { const c = conditions(); $('lPaliers').innerHTML = [4, 3, 2, 1].map(m => `<li>${PT.astre(m)}<div><h3>${NOM(m)[0].toUpperCase() + NOM(m).slice(1)}</h3>${c[m]}</div></li>`).join(''); $('paliers').showModal(); }
+  /* le chrono : il part dès que le niveau s'affiche et s'arrête dans les menus, les fenêtres et quand la page est cachée. En versus, il ne s'arrête jamais. */
   let tic = performance.now();
   setInterval(() => {
     const t = performance.now(), passe = Math.min(1000, t - tic); tic = t;
+    if (duel) { if (ecran === 'partie' && !etat.gagne) { etat.temps = Date.now() - duel.debut; viser(); } return; }
     if (ecran !== 'partie' || !etat.parti || etat.gagne || document.hidden || document.querySelector('dialog[open]:not(#modele)')) return;
     const avant = secondes(); etat.temps += passe; if (secondes() !== avant) viser();
   }, 200);
@@ -168,25 +178,29 @@
     dire(q ? `Échange fait avec : ${PT.NOMS[q].toLowerCase()}.` : verrous && jeu.ouvert && !ouvert ? 'Clic ! Les cadenas sont ouverts.' : r === 0 ? 'Dernière planche tombée : le pont est coupé.' : r ? `Une planche est tombée : encore ${r} passage${r > 1 ? 's' : ''}.` : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc ne peut plus bouger.' : niv.plateau.rds.includes(de) ? 'Cette RDS est maintenant fermée.' : '');
     if (r !== null) bruit(130, .16, .12); bruit(niv.but[vers] === p ? 587 : 294, .12, .09);
     if (fini()) return gagner();
-    if (reste() === 0) return plein();             // prévenu une seule fois, sans être bloqué
+    if (!duel && reste() === 0) return plein();             // prévenu une seule fois, sans être bloqué
     if (!Object.keys(jeu.pos).some(k => cases(k).length)) dire('Plus aucun coup possible : annule ou recommence.');
     else if ([20, 10, 5].includes(reste())) dire(`Plus que ${reste()} coups avant le maximum.`);
   }
   function plein() { rafraichir(); dire(''); $('tplein').textContent = `${maxi()} coups joués`; if (!$('plein').open) $('plein').showModal(); }
   function gagner() {
-    const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), gagnees = 1 | (!o || c <= o.coups ? 2 : 0) | (!o || t <= o.temps ? 4 : 0), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), nouveau = etat.mode === 'modele' && etat.i === 9 && !avant;
+    if (duel) { etat.temps = Date.now() - duel.debut; etat.gagne = true; rafraichir(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13)); return PT.versus.fini(etat.temps); }
+    const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), gagnees = reussites(), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), nouveau = etat.mode === 'modele' && etat.i === 9 && !avant;
     if (cle) etat.records[cle] = [mieux(avant && avant[0], c), mieux(avant && avant[1], t), gagnees | (avant ? avant[2] : 0)];
     etat.gagne = true; garder(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13));
     if (essai) essai.reussi(etat.coups.slice());
-    $('trio').innerHTML = [[2, `${c} coups`, o && `objectif ${o.coups}`], [1, 'Réussi', ''], [4, duree(t), o && `objectif ${duree(o.temps)}`]].map(([b, x, y]) => `<div><svg viewBox="0 0 72 72" role="img" aria-label="${gagnees & b ? 'Étoile gagnée' : 'Étoile manquée'}">${PT.etoile(36, 37, 33, gagnees & b)}</svg><b>${x}</b><small>${y || ''}</small></div>`).join('');
+    const m = matiere(gagnees), tenu = b => gagnees & b ? 'oui' : 'non', cond = o && conditions();
+    $('tg').textContent = `Étoile ${deNom(m)}`; $('trio').innerHTML = PT.astre(m).replace('class="astre"', `class="astre grande g${m}"`);
+    $('mesures').innerHTML = [[4, 'Temps', duree(t), o && duree(o.temps)], [2, 'Coups', c, o && o.coups]].map(([b, x, y, z]) => `<li class="${tenu(b)}"><span>${x}</span><b>${y}</b><small>${z ? `but ${z}` : ''}</small></li>`).join('');
     const bat = [avant && avant[0] !== null && c < avant[0] && 'de coups', avant && avant[1] !== null && t < avant[1] && 'de temps'].filter(Boolean);
-    $('bilan').textContent = bat.length ? `Nouveau record ${bat.join(' et ')} !` : niv.par && c <= niv.par && !etat.aide ? 'Aucune solution plus courte n\'est connue. Bravo !' : niv.par ? `Meilleure solution connue : ${niv.par} coups.` : '';
+    $('bilan').textContent = bat.length ? `Nouveau record ${bat.join(' et ')} !` : m === 4 ? 'Parfait : aucune solution plus courte n\'est connue.' : cond ? `Pour l'étoile ${deNom(m + 1)} : ${cond[m + 1][0].toLowerCase() + cond[m + 1].slice(1)}` : '';
     $('cadeau').hidden = !nouveau; $('cadeau').textContent = etat.m < 4 ? `Modèle ${etat.m + 2} débloqué : ${(PT.MODELES[etat.m + 1] || {}).titre || ''}` : 'Mode infini débloqué !';
     $('suivant').textContent = { modele: etat.i < 9 ? 'Niveau suivant' : etat.m < 4 ? 'Passer au modèle ' + (etat.m + 2) : 'Entrer dans l\'infini', infini: 'Épreuve suivante', test: 'Retour à l\'atelier' }[etat.mode] || 'Retour au menu';
     $('sortir').hidden = !['modele', 'infini'].includes(etat.mode);
     const ici = niv; setTimeout(() => { if (ici === niv && ecran === 'partie' && fini() && !$('gagne').open) $('gagne').showModal(); }, 1100);
   }
   function obtenir() {
+    if (duel) return { ...duel.niv, solution: [], par: 0 };
     if (etat.mode === 'infini') return PT.epreuve(etat.n);
     if (etat.mode === 'jour') return PT.lirePret(PT.JOURS[((numeroJour(etat.jour) % PT.JOURS.length) + PT.JOURS.length) % PT.JOURS.length]);
     if (etat.mode === 'code') { const q = PT.decoder(etat.code.code); return q && { ...q, solution: PT.verifier(q, PT.lireCoups(etat.code.sol || '')), par: 0 }; }
@@ -199,8 +213,8 @@
     if (niv.solution.length) niv.par = niv.solution.length;
     niv = { ...niv }; forme = null; route = new Map(); baliser(PT.debut(niv), niv.solution);
     const M = PT.MODELES[etat.m];
-    [$('t1').textContent, $('t2').textContent] = { modele: [M.titre, `${M.nom}, niveau ${etat.i + 1}${etat.i === 9 ? ', monstre' : ''}`], infini: [`Épreuve ${etat.n}`, niv.nom], jour: ['Défi du jour', etat.jour.split('-').reverse().join('/')], code: [niv.nom || 'Niveau reçu', etat.code && etat.code.id.length < 14 ? etat.code.id : 'Code complet'], test: [niv.nom || 'Mon niveau', 'Essai'] }[etat.mode];
-    remettre(coups); etat.temps = temps; etat.parti = temps > 0 || etat.coups.length > 0; if (!etat.parti) etat.aide = false; garder(); aller('partie'); dessiner(); rafraichir(); dire(''); tutoriel();
+    [$('t1').textContent, $('t2').textContent] = { modele: [M.titre, `${M.nom}, niveau ${etat.i + 1}${etat.i === 9 ? ', monstre' : ''}`], infini: [`Épreuve ${etat.n}`, niv.nom], jour: ['Défi du jour', etat.jour.split('-').reverse().join('/')], code: [niv.nom || 'Niveau reçu', etat.code && etat.code.id.length < 14 ? etat.code.id : 'Code complet'], test: [niv.nom || 'Mon niveau', 'Essai'], versus: ['Versus', duel && duel.titre] }[etat.mode];
+    remettre(coups); etat.temps = temps; etat.parti = true; if (!temps && !etat.coups.length) etat.aide = false; $('indice').textContent = duel ? 'Abandonner' : 'Indice'; $('rivaux').hidden = !duel; garder(); aller('partie'); dessiner(); rafraichir(); dire(''); if (duel) return; tutoriel();
     if (!niv.solution.length) { const ici = niv; chercher(PT.debut(niv), c => { if (ici !== niv || !c) return; baliser(PT.debut(niv), c); if (!niv.par || c.length < niv.par) { niv.par = c.length; viser(); } }, true); }
   }
 
@@ -231,7 +245,7 @@
     pas();
   }
   /* le bouton Annuler propose de revenir d'un coup là où c'est encore faisable */
-  function proposer(n) { recul = n > 1 ? n : 0; $('annuler').textContent = recul ? `Annuler ${recul}` : 'Annuler'; $('annuler').classList.toggle('or', !!recul); $('indice').classList.toggle('or', !recul); }
+  function proposer(n) { recul = n > 1 ? n : 0; $('annuler').textContent = recul ? `Annuler ${recul}` : 'Annuler'; $('annuler').classList.toggle('or', !!recul); $('indice').classList.toggle('or', !recul && !duel); }
   /* L'indice regarde aussi loin que le maximum de coups à partir d'ici, même au-delà de ce qu'il reste : trouvé, trouvé mais trop loin, ou pas trouvé. */
   function indice() {
     if (!(suite && suite.length)) suite = route.get(PT.empreinte(jeu)) || null;
@@ -323,10 +337,10 @@
 
   /* ---------- boutons ---------- */
   const revenir = c => { calcul++; suite = null; tenace = ''; remettre(c); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
-  const annuler = () => { const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { etat.temps = 0; etat.parti = etat.aide = false; revenir([]); };
+  const annuler = () => { const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!duel) { etat.temps = 0; etat.aide = false; } revenir([]); };
   const lancer = (mode, plus = {}) => { Object.assign(etat, plus, { mode }); charger(); };
-  const sortir = () => { if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else aller('accueil'); };
-  $('cible').onclick = () => $('modele').showModal(); $('annuler').onclick = annuler; $('refaire').onclick = refaire; $('indice').onclick = indice;
+  const sortir = () => { if (duel) return PT.versus.abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else aller('accueil'); };
+  $('cible').onclick = () => $('modele').showModal(); $('annuler').onclick = annuler; $('refaire').onclick = refaire; $('indice').onclick = () => duel ? PT.versus.abandonner() : indice(); $('enjeu').onclick = paliers;
   $('chemin').onclick = e => { const a = e.target.closest('[data-modele]'), b = e.target.closest('[data-i]'); if (b) return lancer('modele', { m: +b.dataset.m, i: +b.dataset.i }); if (a) { deplie = +a.dataset.modele; accueil(); document.querySelector(`[data-modele="${deplie}"]`).focus({ preventScroll: true }); } };
   $('continuer').onclick = () => { const { coups, temps, ...q } = reprise(); Object.assign(etat, q); charger(coups, temps); };
   $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ infini: () => lancer('infini'), jour: () => lancer('jour', { jour: aujourdhui() }), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); }, code: () => PT.atelier.codes() })[b.dataset.mode](); };
@@ -351,7 +365,7 @@
     const k = e.key.toLowerCase();
     if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); annuler(); }
     else if (e.ctrlKey || e.metaKey) return;
-    else if (k === 'u') annuler(); else if (k === 'r') refaire(); else if (k === 'i' && !$('indice').disabled) indice(); else if (k === 'escape') sortir();
+    else if (k === 'u') annuler(); else if (k === 'r') refaire(); else if (k === 'i' && !duel && !$('indice').disabled) indice(); else if (k === 'escape') sortir();
   });
   /* le navigateur n'autorise le son qu'après un premier geste */
   const premier = () => { if (etat.musique) PT.musique(true); removeEventListener('pointerdown', premier, true); removeEventListener('keydown', premier, true); };
@@ -362,7 +376,12 @@
     get etat() { return etat; }, garder, aller, coche,
     /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
     get ecran() { return ecran; },
-    adopter: s => { etat = { ...NEUF(), son: etat.son, musique: etat.musique }; adopter(s); garder(); if (ecran === 'accueil') aller('accueil'); },
+    get garde() { return aGarder(); },
+    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
+    /* ce que le versus utilise : jouer un niveau contre la montre, revenir à l'accueil, rappeler les règles spéciales */
+    versus: (q, titre) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() }; etat.mode = 'versus'; charger(); },
+    finVersus: () => { if (solo) Object.assign(etat, solo); duel = solo = null; niv = null; aller('accueil'); },
+    rappels: q => REGLES.slice(3).filter(r => r[4](q)).map(r => `<li>${vue(r[3])}<div><h3>${r[1]}</h3>${r[2].split(/(?<=[.]) /).slice(...(r[0] === 'echange' ? [1] : [0, 1])).join(' ').replace('En plus, une', 'Une')}</div></li>`).join(''), bruit, dire,
     tester: (q, solution, reussi) => { essai = { niv: q, solution, reussi }; etat.mode = 'test'; charger(); },
     recu: (code, id, sol) => lancer('code', { code: { code, id, sol } })
   };
@@ -382,7 +401,7 @@
     etat.m = borne(etat.m, 0, 4); etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
     if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
-    for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 7)) delete etat.records[k]; }
+    for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 15)) delete etat.records[k]; }
   };
   const demarrer = d => {
     let s = d && d.records ? d : null;

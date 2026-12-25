@@ -77,6 +77,12 @@
     const b = PT.boite({ ronds }, 20);
     return `<svg class="constellation" viewBox="${b.join(' ')}" aria-hidden="true"><path d="${liens.map(([a, c]) => `M${f1(ronds[a][0] * U)} ${f1(ronds[a][1] * U)}L${f1(ronds[c][0] * U)} ${f1(ronds[c][1] * U)}`).join('')}"/>${Object.values(ronds).map(([x, y]) => `<circle cx="${f1(x * U)}" cy="${f1(y * U)}" r="15"/>`).join('')}</svg>`;
   };
-  PT.etoile = (x, y, r, pleine) => { const p = (q, s) => (x + q * Math.sin(s * Math.PI / 5)).toFixed(1) + ' ' + (y - q * Math.cos(s * Math.PI / 5)).toFixed(1); return [...Array(5)].map((_, k) => `<path class="${pleine ? 'pleine' : 'creuse'}" d="M${x} ${y}L${p(r * .45, 2 * k - 1)}L${p(r, 2 * k)}Z"/><path class="${pleine ? 'pleine clair' : 'creuse'}" d="M${x} ${y}L${p(r, 2 * k)}L${p(r * .45, 2 * k + 1)}Z"/>`).join(''); };
-  PT.troisEtoiles = n => `<svg class="etoiles" viewBox="0 0 34 11" aria-hidden="true">${[0, 1, 2].map(k => PT.etoile(6 + k * 11, 6, 5.300, k < n)).join('')}</svg>`;
+  /* étoile à facettes ; m : 0 = pas encore gagnée, 1 = bronze, 2 = argent, 3 = or, 4 = cristal */
+  PT.MATIERES = ['', 'bronze', 'argent', 'or', 'cristal'];
+  PT.etoile = (x, y, r, m) => {
+    const p = (q, s) => (x + q * Math.sin(s * Math.PI / 5)).toFixed(1) + ' ' + (y - q * Math.cos(s * Math.PI / 5)).toFixed(1), tour = q => 'M' + [...Array(10)].map((_, k) => p(k % 2 ? q * .47 : q, k)).join('L') + 'Z';
+    return `<g class="etoile m${m}"><path class="bord" d="${tour(r)}" stroke-width="${(r * .3).toFixed(1)}"/>` + [...Array(5)].map((_, k) => `<path class="f${k % 2}" d="M${x} ${y}L${p(r * .47, 2 * k - 1)}L${p(r, 2 * k)}Z"/><path class="clair" d="M${x} ${y}L${p(r, 2 * k)}L${p(r * .47, 2 * k + 1)}Z"/>`).join('')
+      + (m === 4 ? `<path class="coeur" d="${tour(r * .5)}"/><path class="eclat" d="M${x - r * .42} ${y - r * .78}q${r * .05} ${r * .25} ${r * .3} ${r * .3}q${-r * .25} ${r * .05} ${-r * .3} ${r * .3}q${-r * .05} ${-r * .25} ${-r * .3} ${-r * .3}q${r * .25} ${-r * .05} ${r * .3} ${-r * .3}Z"/>` : '') + '</g>';
+  };
+  PT.astre = m => `<svg class="astre" viewBox="0 0 24 24" aria-hidden="true">${PT.etoile(12, 12.8, 9.8, m)}</svg>`;
 })(window.PT = window.PT || {});

@@ -1,7 +1,7 @@
 rules_version = '2';
-// Chacun ne peut lire et modifier que sa propre sauvegarde.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Sauvegardes : chacun ne peut lire et modifier que la sienne.
     match /sauvegardes/{uid} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -9,6 +9,39 @@ service cloud.firestore {
         && request.resource.data.donnees is string
         && request.resource.data.donnees.size() < 200000
         && request.resource.data.maj == request.time;
+    }
+
+    // Versus : il faut connaître le code pour voir une partie (aucune liste), et chacun n'écrit que sa propre fiche.
+    match /duels/{code} {
+      function fiche(uid) { return /databases/$(database)/documents/duels/$(code)/joueurs/$(uid); }
+      function partie(d) {
+        return d.keys().hasOnly(['hote', 'manche', 'force', 'niveau', 'cree', 'maj'])
+          && d.manche is int && d.force in ['facile', 'moyen', 'dur']
+          && d.niveau is string && d.niveau.size() <= 600 && d.maj == request.time;
+      }
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && code.matches('^[A-Z2-9]{5}$') && partie(request.resource.data)
+        && request.resource.data.hote == request.auth.uid && request.resource.data.manche == 0 && request.resource.data.cree == request.time;
+      allow update: if request.auth != null && exists(fiche(request.auth.uid)) && partie(request.resource.data)
+        && request.resource.data.hote == resource.data.hote && request.resource.data.cree == resource.data.cree
+        && request.resource.data.manche == resource.data.manche + 1;
+      allow delete: if request.auth != null && resource.data.hote == request.auth.uid;
+
+      match /joueurs/{uid} {
+        function joueur(d) {
+          return d.keys().hasOnly(['nom', 'manche', 'etat', 'places', 'temps', 'victoires', 'vu'])
+            && d.nom is string && d.nom.size() >= 1 && d.nom.size() <= 12
+            && d.manche is int && d.manche >= 0 && d.etat in ['attente', 'joue', 'fini', 'abandon']
+            && d.places is int && d.places >= 0 && d.places <= 24
+            && d.temps is number && d.temps >= 0 && d.temps < 86400000
+            && d.victoires is int && d.victoires >= 0 && d.victoires <= 999 && d.vu == request.time;
+        }
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == uid && joueur(request.resource.data)
+          && exists(/databases/$(database)/documents/duels/$(code));
+        allow update: if request.auth != null && request.auth.uid == uid && joueur(request.resource.data);
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
   }
 }

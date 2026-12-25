@@ -1,9 +1,13 @@
 /* Power Talisman — connexion avec Google et sauvegarde en ligne (Firebase). Sans réglage, le bouton reste caché et le jeu garde tout sur l'appareil. */
 (function (PT) {
-  /* À remplir avec la configuration du projet Firebase (Paramètres du projet > Vos applications > Web). Ces valeurs sont publiques par nature :
-     ce sont les règles de la base (firestore.rules) qui protègent les sauvegardes. */
-  const CONFIG = null;
-  const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/', $ = id => document.getElementById(id), copie = x => JSON.parse(JSON.stringify(x));
+  /* Configuration du projet Firebase (Paramètres du projet > Vos applications > Web). Ces valeurs sont publiques par nature :
+     ce sont les règles de la base (firestore.rules) qui protègent les données. Mettre null pour jouer sans connexion. */
+  const CONFIG = {
+    apiKey: 'AIzaSyACueFDXoOo3EhLYz0satwhbzND7N-xC_M', authDomain: 'power-talisman.firebaseapp.com', projectId: 'power-talisman',
+    storageBucket: 'power-talisman.firebasestorage.app', messagingSenderId: '437836712792', appId: '1:437836712792:web:454b34737af6407268f32d'
+  };
+  const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; PT.FIREBASE = CONFIG && { config: CONFIG, sdk: SDK };
+  const $ = id => document.getElementById(id), copie = x => JSON.parse(JSON.stringify(x));
   let svc = null, moi = null, pret = false, minuterie = 0, envoi = Promise.resolve();   // moi : compte connecté ; pret : sa sauvegarde a été lue
 
   /* ---------- réunir deux sauvegardes : on ne perd jamais une étoile ni un record ---------- */
@@ -24,7 +28,7 @@
   /* ---------- lire et écrire ---------- */
   function envoyer() {
     clearTimeout(minuterie); minuterie = 0; if (!moi || !pret) return Promise.resolve(false);
-    const { id } = moi, { brouillon, ...s } = copie(PT.jeu.etat);
+    const { id } = moi, { brouillon, ...s } = copie(PT.jeu.garde);
     return envoi = envoi.catch(() => { }).then(() => svc.ecrire(id, JSON.stringify(s))).then(() => { dire('Progression sauvegardée.'); return true; }, () => { dire('Pas de connexion : ta progression reste sur cet appareil et partira plus tard.'); return false; });
   }
   async function arriver(u) {
@@ -34,10 +38,10 @@
     let loin = null;
     try { const t = await svc.lire(u.id); loin = t ? JSON.parse(t) : null; } catch { if (moi && moi.id === u.id) dire('Ta sauvegarde en ligne est injoignable pour le moment.'); return moi && moi.id === u.id && (moi = null, afficher()); }
     if (!moi || moi.id !== u.id) return;
-    const ici = copie(PT.jeu.etat), autre = ici.compte && ici.compte !== u.id;   // la partie de cet appareil est celle de quelqu'un d'autre : on ne mélange pas
+    const ici = copie(PT.jeu.garde), autre = ici.compte && ici.compte !== u.id;   // la partie de cet appareil est celle de quelqu'un d'autre : on ne mélange pas
     let s = autre ? loin : loin ? PT.reunir(ici, loin) : ici;
     if (s && !autre && PT.jeu.ecran === 'partie') for (const k of ['mode', 'm', 'i', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code']) s[k] = ici[k];   // ne pas toucher à la partie en cours
-    if (autre && PT.jeu.ecran !== 'accueil') PT.jeu.aller('accueil');
+    if (autre && PT.jeu.ecran !== 'accueil' && PT.jeu.etat.mode !== 'versus') PT.jeu.aller('accueil');
     pret = true; PT.jeu.adopter(s && { ...s, brouillon: autre ? null : ici.brouillon }); PT.jeu.etat.compte = u.id; PT.jeu.garder(); await envoyer();
   }
 

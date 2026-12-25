@@ -2,7 +2,7 @@
 
 Un casse-tête à glissement : on déplace les jetons le long des traits, de case vide en case vide, pour retrouver le modèle.
 
-Jouable sur téléphone, tablette et ordinateur. Rien à installer : ouvre `index.html` dans un navigateur.
+**[▶ Jouer](https://mattisbonora.github.io/power-talisman/)**, sur téléphone, tablette ou ordinateur. Rien à installer.
 
 ## Dans le jeu
 

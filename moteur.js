@@ -78,6 +78,24 @@
     if (vers === pl.cle || (d.echange && de === pl.cle)) jeu.ouvert = true;
     return true;
   };
+  /* Plateau en 3D : toutes les façons de tourner la forme sur elle-même. Le même arrangement vu d'un autre côté est le même modèle.
+     Chaque rotation est donnée comme { case: case où elle arrive } ; la première ne change rien. */
+  PT.rotations = pl => {
+    const K = Object.keys(pl.ronds), n = K.length, c = [0, 1, 2].map(i => K.reduce((s, k) => s + pl.ronds[k][i], 0) / n), V = K.map(k => pl.ronds[k].map((x, i) => x - c[i]));
+    const sc = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], pres = (a, b) => Math.abs(a - b) < .15, L = new Set(pl.liens.flatMap(s => { const l = PT.lireLien(s); return [l.a + ' ' + l.b, l.b + ' ' + l.a]; }));
+    const r = [Object.fromEntries(K.map(k => [k, k]))], i0 = V.findIndex(v => sc(v, v) > .5), j0 = V.findIndex(v => { const x = cr(V[i0], v); return sc(x, x) > .5; }); if (j0 < 0) return r;
+    const a = V[i0], b = V[j0], w = cr(a, b), aa = sc(a, a), bb = sc(b, b), ab = sc(a, b), det = aa * bb - ab * ab;
+    const parts = V.map(v => { const p = sc(v, a), q = sc(v, b); return [(p * bb - q * ab) / det, (q * aa - p * ab) / det, sc(v, w) / sc(w, w)]; });      // chaque case écrite avec a, b et leur perpendiculaire
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      if ((i === i0 && j === j0) || !pres(sc(V[i], V[i]), aa) || !pres(sc(V[j], V[j]), bb) || !pres(sc(V[i], V[j]), ab)) continue;
+      const x = cr(V[i], V[j]), m = {}, pris = new Set();
+      const ok = parts.every(([p, q, s], k) => { const v = [0, 1, 2].map(t => p * V[i][t] + q * V[j][t] + s * x[t]), o = V.findIndex(u => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]) < .3); if (o < 0 || pris.has(o)) return false; pris.add(o); m[K[k]] = K[o]; return true; });
+      if (ok && (!pl.monstre || m[pl.monstre] === pl.monstre) && pl.liens.every(s => { const l = PT.lireLien(s); return L.has(m[l.a] + ' ' + m[l.b]); })) r.push(m);
+    }
+    return r;
+  };
+  /* le modèle vu de chaque côté, sans doublon */
+  PT.modelesTournes = (pl, but) => { const vus = new Set(); return !pl.volume ? [but] : PT.rotations(pl).map(m => Object.fromEntries(Object.entries(but).map(([k, p]) => [m[k], p]))).filter(b => { const s = Object.keys(b).sort().map(k => k + b[k]).join(); return !vus.has(s) && vus.add(s); }); };
   PT.gagne = (pos, but) => Object.keys(but).every(k => pos[k] === but[k]);
 
   /* Rejoue une solution : la rend si elle gagne vraiment, sinon une liste vide. */

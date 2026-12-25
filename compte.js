@@ -8,6 +8,7 @@
   };
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; PT.FIREBASE = CONFIG && { config: CONFIG, sdk: SDK };
   const $ = id => document.getElementById(id), copie = x => JSON.parse(JSON.stringify(x));
+  let debut, dedans = null; const pretes = new Promise(r => { debut = r; });              // pretes : on sait enfin si quelqu'un est connecté ; dedans : son compte, pour le versus et les amis
   let svc = null, moi = null, pret = false, minuterie = 0, envoi = Promise.resolve();   // moi : compte connecté ; pret : sa sauvegarde a été lue
 
   /* ---------- réunir deux sauvegardes : on ne perd jamais une étoile ni un record ---------- */
@@ -32,22 +33,22 @@
     return envoi = envoi.catch(() => { }).then(() => svc.ecrire(id, JSON.stringify(s))).then(() => { dire('Progression sauvegardée.'); return true; }, () => { dire('Pas de connexion : ta progression reste sur cet appareil et partira plus tard.'); return false; });
   }
   async function arriver(u) {
-    if (!u) { moi = null; pret = false; return afficher(); }
+    if (!u) { if (moi && PT.amis) PT.amis.changer(); moi = null; pret = false; return afficher(); }
     if (moi && moi.id === u.id) return;
-    moi = u; pret = false; afficher(); dire('Je récupère ta progression…');
+    moi = u; pret = false; afficher(); dire('Je récupère ta progression…'); if (PT.amis) PT.amis.changer();
     let loin = null;
     try { const t = await svc.lire(u.id); loin = t ? JSON.parse(t) : null; } catch { if (moi && moi.id === u.id) dire('Ta sauvegarde en ligne est injoignable pour le moment.'); return moi && moi.id === u.id && (moi = null, afficher()); }
     if (!moi || moi.id !== u.id) return;
     const ici = copie(PT.jeu.garde), autre = ici.compte && ici.compte !== u.id;   // la partie de cet appareil est celle de quelqu'un d'autre : on ne mélange pas
     let s = autre ? loin : loin ? PT.reunir(ici, loin) : ici;
-    if (s && !autre && PT.jeu.ecran === 'partie') for (const k of ['mode', 'm', 'i', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code']) s[k] = ici[k];   // ne pas toucher à la partie en cours
+    if (s && !autre && PT.jeu.ecran === 'partie') for (const k of ['mode', 'm', 'i', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde']) s[k] = ici[k];   // ne pas toucher à la partie en cours
     if (autre && PT.jeu.ecran !== 'accueil' && PT.jeu.etat.mode !== 'versus') PT.jeu.aller('accueil');
     pret = true; PT.jeu.adopter(s && { ...s, brouillon: autre ? null : ici.brouillon }); PT.jeu.etat.compte = u.id; PT.jeu.garder(); await envoyer();
   }
 
   /* ---------- branchement ---------- */
   PT.brancher = s => { svc = s; $('bCompte').hidden = false; afficher(); s.suivre(arriver); };
-  PT.compte = { change: () => { if (moi && pret && !minuterie) minuterie = setTimeout(envoyer, 4000); }, envoyer };
+  PT.compte = { change: () => { if (moi && pret && !minuterie) minuterie = setTimeout(envoyer, 4000); }, envoyer, google: async () => { await pretes; return dedans && dedans(); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden && minuterie) envoyer(); });
   $('bCompte').onclick = () => { dire(''); $('cpt').showModal(); };
   $('cEntrer').onclick = async () => {
@@ -57,20 +58,20 @@
   $('cSortir').onclick = async () => {
     dire('J\'enregistre avant de partir…');
     if (!await envoyer()) return dire('Je n\'ai pas pu enregistrer ta progression : reconnecte-toi à Internet avant de te déconnecter.');
-    await svc.sortir(); moi = null; pret = false; PT.jeu.aller('accueil'); PT.jeu.adopter(null); afficher(); dire('Déconnecté. Ta progression est sur ton compte, cet appareil repart de zéro.');
+    await svc.sortir(); moi = null; pret = false; if (PT.amis) PT.amis.changer(); PT.jeu.aller('accueil'); PT.jeu.adopter(null); afficher(); dire('Déconnecté. Ta progression est sur ton compte, cet appareil repart de zéro.');
   };
   let sur = false;
   $('cEffacer').onclick = async () => {
-    if (!sur) { sur = true; setTimeout(() => sur = false, 6000); return dire('Touche encore une fois pour effacer ta sauvegarde en ligne. Celle de cet appareil reste.'); }
+    if (!sur) { sur = true; setTimeout(() => sur = false, 6000); return dire('Touche encore une fois pour effacer ta sauvegarde, ton nom de joueur et tes amis en ligne. La progression de cet appareil reste.'); }
     sur = false; clearTimeout(minuterie); minuterie = 0; pret = false;
-    try { await envoi.catch(() => { }); await svc.effacer(moi.id); await svc.sortir(); moi = null; PT.jeu.etat.compte = null; PT.jeu.garder(); afficher(); dire('Sauvegarde en ligne effacée. Tu es déconnecté.'); } catch { pret = true; dire('Je n\'ai pas pu l\'effacer. Réessaie dans un instant.'); }
+    try { await envoi.catch(() => { }); await PT.amis.supprimer(); await svc.effacer(moi.id); await svc.sortir(); moi = null; PT.jeu.etat.compte = null; PT.jeu.garder(); afficher(); dire('Sauvegarde en ligne effacée. Tu es déconnecté.'); } catch { pret = true; dire('Je n\'ai pas pu l\'effacer. Réessaie dans un instant.'); }
   };
 
   /* ---------- Firebase, chargé seulement s'il est réglé ---------- */
-  if (CONFIG && !window.claude) addEventListener('load', async () => {
+  if (!CONFIG || window.claude) debut(); else addEventListener('load', async () => {
     try {
-      const [A, B, C] = await Promise.all(['app', 'auth', 'firestore-lite'].map(f => import(SDK + 'firebase-' + f + '.js'))), app = A.initializeApp(CONFIG), auth = B.getAuth(app), base = C.getFirestore(app), fiche = id => C.doc(base, 'sauvegardes', id);
-      auth.languageCode = 'fr';
+      const [A, B, C] = await Promise.all(['app', 'auth', 'firestore-lite'].map(f => import(SDK + 'firebase-' + f + '.js'))), app = PT.profil ? A.initializeApp(CONFIG, 'joueur' + PT.profil) : A.initializeApp(CONFIG), auth = B.getAuth(app), base = C.getFirestore(app), fiche = id => C.doc(base, 'sauvegardes', id);
+      auth.languageCode = 'fr'; await auth.authStateReady(); dedans = () => auth.currentUser && { app, uid: auth.currentUser.uid }; debut();
       PT.brancher({
         suivre: f => B.onAuthStateChanged(auth, u => f(u && { id: u.uid, nom: u.displayName || 'Joueur' })),
         entrer: () => { const g = new B.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); return B.signInWithPopup(auth, g); },
@@ -79,6 +80,6 @@
         ecrire: (id, donnees) => C.setDoc(fiche(id), { donnees, maj: C.serverTimestamp() }),
         effacer: id => C.deleteDoc(fiche(id))
       });
-    } catch { /* hors ligne : le jeu continue sans compte */ }
+    } catch { debut(); /* hors ligne : le jeu continue sans compte */ }
   });
 })(window.PT = window.PT || {});

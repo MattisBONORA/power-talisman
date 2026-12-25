@@ -3,7 +3,7 @@
 (function (PT) {
   const $ = id => document.getElementById(id), F = !window.claude && PT.FIREBASE, LIEN = 'https://mattisbonora.github.io/power-talisman/';
   const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', FORCES = { facile: ['Facile', 11, 2], moyen: ['Moyen', 17, 3], dur: ['Difficile', 27, 4] }, PLACES = 8, ABSENT = 80000;
-  let force = 'facile', liaison = null, C = null, moi = null, code = '', salle = null, fiche = null, arrets = [], infos = null, joueurs = new Map(), signes = new Map();   // signes : dernière fois qu'on a eu des nouvelles d'un joueur
+  let force = 'facile', C = null, moi = null, code = '', salle = null, fiche = null, arrets = [], infos = null, joueurs = new Map(), signes = new Map();   // signes : dernière fois qu'on a eu des nouvelles d'un joueur
   let manche = 0, phase = 'attente', places = 0, total = 0, victoires = 0, comptee = 0, fin1 = 0, annonce = '', battement = 0, envoi = 0, dernier = 0, sur = 0, travail = 0, decompte = 0;   // phase : attente, prepare, depart, joue, fini, abandon
 
   const dire = t => { $('vEtat').textContent = t; }, limite = p => Promise.race([p, new Promise((_, non) => setTimeout(non, 12000, new Error('trop long')))]);
@@ -11,16 +11,15 @@
   const propre = s => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 12);
   const el = (t, c, texte) => { const e = document.createElement(t); if (c) e.className = c; if (texte !== undefined) e.textContent = texte; return e; };   // les surnoms viennent d'autres joueurs : toujours posés comme du texte simple
 
-  /* ---------- connexion anonyme, à part du compte Google ---------- */
-  const ouvrir = () => liaison = liaison || (async () => {
-    const [A, B, D] = await Promise.all(['app', 'auth', 'firestore'].map(f => import(F.sdk + 'firebase-' + f + '.js'))), app = A.getApps().find(a => a.name === 'versus') || A.initializeApp(F.config, 'versus'), auth = B.getAuth(app);
-    await auth.authStateReady(); C = D; moi = (auth.currentUser || (await B.signInAnonymously(auth)).user).uid; return D.getFirestore(app);
-  })().catch(e => { liaison = null; throw e; });
+  const ouvrir = async () => { const i = await PT.amis.identite(true); C = i.C; moi = i.uid; return i.base; };                 // le compte Google s'il est connecté, sinon une connexion anonyme (voir amis.js)
+  const adresse = c => location.pathname + (c || PT.profil ? '?' : '') + [PT.profil && 'joueur=' + PT.profil.slice(1), c && 'duel=' + c].filter(Boolean).join('&');
   const ecrire = d => fiche && C.updateDoc(fiche, { ...d, vu: C.serverTimestamp() }).catch(() => { });
 
   /* ---------- le niveau : un plateau connu, d'autres animaux, un mélange neuf à chaque manche ---------- */
   function preparer(f) {
-    const r = Math.random, un = l => l[r() * l.length | 0], [, vise, marge] = FORCES[f], echange = PT.brasser(PT.ANIMAUX, r), autre = p => PT.estAnimal(p) ? echange[PT.ANIMAUX.indexOf(p)] : p, moiMeme = ++travail;
+    const r = Math.random, un = l => l[r() * l.length | 0], [, vise, marge] = FORCES[f];
+    if (r() < .45) { const l = PT.nouveautes(vise - marge * 1.5, vise + marge * 1.5, PT.jeu.atteint()); if (l.length) return Promise.resolve(PT.coderNouveaute(un(l), r)); }      // presque une manche sur deux, avec les objets que celui qui lance a débloqués
+    const echange = PT.brasser(PT.ANIMAUX, r), autre = p => PT.estAnimal(p) ? echange[PT.ANIMAUX.indexOf(p)] : p, moiMeme = ++travail;
     const base = () => {
       const [m, i] = f === 'facile' ? [r() * 5 | 0, 0] : f === 'moyen' ? un([[0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1]]) : [1 + r() * 4 | 0, 3 + r() * 7 | 0], q = PT.niveau(m, i), pl = q.plateau;
       const but = Object.fromEntries(Object.entries(q.but).filter(([, p]) => f !== 'facile' || (p !== 'noir' && p !== 'echange')).map(([k, p]) => [k, autre(p)]));
@@ -45,8 +44,8 @@
 
   /* ---------- entrer, inviter, partir ---------- */
   async function entrer(c, creer) {
-    const nom = propre($('vNom').value); if (!nom) { $('vNom').focus(); return dire('Écris d\'abord ton surnom.'); }
-    PT.jeu.etat.surnom = nom; PT.jeu.garder(); dire('Connexion…'); const boutons = [$('vCreer'), $('fDuel').querySelector('button')]; boutons.forEach(b => b.disabled = true);
+    if (salle) quitter(); const nom = PT.amis.nom() || propre($('vNom').value); if (!nom) { $('vNom').focus(); return dire('Écris d\'abord ton surnom.'); }
+    if (!PT.amis.nom()) { PT.jeu.etat.surnom = nom; PT.jeu.garder(); } dire('Connexion…'); const boutons = [$('vCreer'), $('fDuel').querySelector('button')]; boutons.forEach(b => b.disabled = true);
     try {
       const base = await limite(ouvrir()), heure = C.serverTimestamp();
       for (let essai = 0; ; essai++) {
@@ -62,7 +61,7 @@
       arrets = [C.onSnapshot(salle, s => { if (!s.exists()) return quitter('La partie est fermée.'); infos = s.data(); if (manche < 0) manche = infos.manche; else if (infos.manche > manche) partir(); peindre(); }, () => quitter('Connexion perdue.')),
         C.onSnapshot(C.collection(salle, 'joueurs'), nouvelles, () => { })];
       clearInterval(battement); battement = setInterval(() => { if (!document.hidden) ecrire({}); peindre(); }, 30000);
-      history.replaceState(null, '', '?duel=' + code); peindre();
+      history.replaceState(null, '', adresse(code)); PT.amis.occuper(true); peindre();
     } catch (e) { salle = fiche = null; dire(e.code === 'permission-denied' ? 'Le versus n\'est pas disponible pour le moment.' : 'Connexion impossible. Vérifie Internet, puis réessaie.'); } finally { boutons.forEach(b => b.disabled = false); }
   }
   function nouvelles(s) {
@@ -77,13 +76,13 @@
   function quitter(raison = '') {
     const s = salle, f = fiche, seul = infos && infos.hote === moi && ![...joueurs.keys()].some(id => id !== moi); travail++; clearTimeout(decompte); clearTimeout(envoi); clearInterval(battement); arrets.forEach(a => a()); arrets = []; envoi = 0;
     if (f) C.deleteDoc(f).then(() => seul && C.deleteDoc(s)).catch(() => { });
-    salle = fiche = infos = null; joueurs = new Map(); phase = 'attente'; manche = 0; history.replaceState(null, '', location.pathname); if ($('depart').open) $('depart').close();
+    salle = fiche = infos = null; joueurs = new Map(); phase = 'attente'; manche = 0; history.replaceState(null, '', adresse()); PT.amis.annuler(); PT.amis.occuper(false); if ($('depart').open) $('depart').close();
     if (PT.jeu.etat.mode === 'versus') PT.jeu.finVersus(); peindre(); dire(raison); if (raison && !$('duel').open) $('duel').showModal();
   }
   async function inviter() {
     const url = location.origin + location.pathname + '?duel=' + code, b = $('vPartager');
     if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: 'Power Talisman', text: `Rejoins-moi en versus, code ${code}`, url }); } catch { } return; }
-    try { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié'; } catch { b.textContent = url; } setTimeout(() => { b.textContent = 'Inviter'; }, 4000);
+    try { await navigator.clipboard.writeText(url); b.textContent = 'Lien copié'; } catch { b.textContent = url; } setTimeout(() => { b.textContent = 'Envoyer le lien'; }, 4000);
   }
 
   /* ---------- une manche ---------- */
@@ -93,7 +92,7 @@
     catch { if (phase === 'prepare') { phase = avant; dire('Je n\'ai pas pu lancer. Réessaie.'); peindre(); } }     // un autre joueur a pu lancer juste avant : dans ce cas la manche arrive toute seule
   }
   function partir() {
-    const niv = PT.decoder(infos.niveau); manche = infos.manche; travail++; clearTimeout(envoi); envoi = 0; if (!niv) { phase = 'attente'; return dire('Ce niveau est abîmé : relancez une manche.'); }
+    const niv = PT.lireNouveaute(infos.niveau) || PT.decoder(infos.niveau); manche = infos.manche; travail++; clearTimeout(envoi); envoi = 0; if (!niv) { phase = 'attente'; return dire('Ce niveau est abîmé : relancez une manche.'); }
     if (FORCES[infos.force]) force = infos.force; phase = 'depart'; places = 0; total = Object.keys(niv.but).length; fin1 = 0; sur = 0; annonce = ''; dire(''); ecrire({ manche, etat: 'joue', places: 0, temps: 0 });
     document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('rappels').innerHTML = PT.jeu.rappels(niv); $('tdp').textContent = manche > 1 ? `Manche ${manche}` : 'Prêts ?'; $('depart').showModal();
     const but = Date.now() + (force === 'facile' ? 4000 : 7000), moment = manche; let vu = 0;
@@ -126,7 +125,7 @@
     const ouvert = !!salle && !!infos; $('vEntree').hidden = ouvert; $('vSalon').hidden = !ouvert; if (!ouvert) { $('tv').textContent = 'Versus'; return; }
     const l = classer(), gagnant = premier(), autres = l.filter(([id]) => id !== moi && present(id)), joue = l.filter(([id, j]) => present(id) && rang(j) === 1 && id !== moi).length, repos = ['attente', 'fini', 'abandon', 'prepare'].includes(phase);
     $('tv').textContent = manche && gagnant ? gagnant === moi ? 'Tu as gagné !' : `${joueurs.get(gagnant).nom} a gagné` : manche && joue ? 'Manche en cours' : manche && phase !== 'attente' ? 'Personne n\'a fini' : 'Partie prête'; $('vLettres').textContent = code; $('vInvite').classList.toggle('petit', manche > 0);
-    $('vJoueurs').replaceChildren(...l.map(([id, j], k) => {
+    PT.amis.peindre(); $('vJoueurs').replaceChildren(...l.map(([id, j], k) => {
       const e = el('li', (id === moi ? 'moi ' : '') + (present(id) ? '' : 'absent ') + (id === gagnant ? 'premier' : '')), r = rang(j);
       const place = el('b', 'rang', r === 0 ? k + 1 : '–'); if (r === 0 && k < 3) { place.innerHTML = PT.astre(3 - k); place.setAttribute('aria-label', `${k + 1}`); }   // or, argent, bronze
       e.append(place, el('span', 'qui', j.nom + (id === moi ? ' (toi)' : '')), el('small', '', j.victoires ? `${j.victoires} victoire${j.victoires > 1 ? 's' : ''}` : ''), el('span', 'quoi', !present(id) ? 'absent' : r === 0 ? temps(j.temps) : r === 1 ? `${j.places} placés` : r === 2 ? 'abandon' : 'prêt')); return e;
@@ -141,12 +140,15 @@
   }
 
   /* ---------- boutons ---------- */
-  function montrer() { if (!$('vNom').value) $('vNom').value = propre(PT.jeu.etat.surnom); peindre(); dire(''); if (!F) { $('vEntree').innerHTML = `<p>Le versus se joue sur le lien public du jeu, ouvert dans ton navigateur.</p><a class="or bouton" target="_blank" rel="noopener" href="${LIEN}">Ouvrir le jeu</a>`; } if (!$('duel').open) $('duel').showModal(); }
+  function montrer() { if (!$('vNom').value) $('vNom').value = propre(PT.jeu.etat.surnom); peindre(); dire(''); if (F) PT.amis.ouvrir(); else { $('vEntree').innerHTML = `<p>Le versus se joue sur le lien public du jeu, ouvert dans ton navigateur.</p><a class="or bouton" target="_blank" rel="noopener" href="${LIEN}">Ouvrir le jeu</a>`; } if (!$('duel').open) $('duel').showModal(); }
   $('bVersus').onclick = montrer; $('vCreer').onclick = () => entrer('', true); $('vPartager').onclick = inviter; $('vLancer').onclick = lancer; const fuir = () => { quitter(); $('duel').close(); }; let croix = 0; $('vQuitter').onclick = fuir;
   $('vFermer').onclick = () => { if (salle && Date.now() - croix > 4000) { croix = Date.now(); return dire('Touche encore la croix pour quitter la partie.'); } croix = 0; salle ? fuir() : $('duel').close(); };   // on ne quitte pas une partie par mégarde
   $('fDuel').onsubmit = e => { e.preventDefault(); const c = $('vCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) return dire('Le code a cinq lettres ou chiffres.'); entrer(c, false); };
   for (const id of ['duel', 'depart']) $(id).addEventListener('cancel', e => { if (salle) e.preventDefault(); });   // Échap ne fait pas quitter la partie par surprise
   document.addEventListener('visibilitychange', () => { if (!document.hidden && salle) { ecrire({}); peindre(); } });
-  PT.versus = { avance, fini: finir, abandonner };
-  addEventListener('DOMContentLoaded', () => { const c = (new URLSearchParams(location.search).get('duel') || '').toUpperCase(); if (/^[A-Z2-9]{5}$/.test(c) && F) setTimeout(() => { montrer(); $('vCode').value = c; dire(`Écris ton surnom, puis touche Rejoindre (partie ${c}).`); $('vNom').focus(); }, 0); });
+  PT.versus = {
+    avance, fini: finir, abandonner, salle: () => salle && code, avec: nom => !!salle && [...joueurs].some(([id, j]) => j.nom === nom && present(id)),
+    creer: async () => { await entrer('', true); return salle && code; }, rejoindre: async c => { if (salle && code === c) return montrer(); montrer(); await entrer(c, false); }
+  };
+  addEventListener('DOMContentLoaded', () => { const c = (new URLSearchParams(location.search).get('duel') || '').toUpperCase(); if (/^[A-Z2-9]{5}$/.test(c) && F) setTimeout(() => { $('vCodes').hidden = false; montrer(); $('vCode').value = c; dire(`Touche Rejoindre pour entrer dans la partie ${c}.`); if (!$('vNom').value && !PT.jeu.etat.pseudo) $('vNom').focus(); }, 0); });
 })(window.PT = window.PT || {});

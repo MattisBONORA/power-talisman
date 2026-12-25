@@ -43,5 +43,79 @@ service cloud.firestore {
         allow delete: if request.auth != null && request.auth.uid == uid;
       }
     }
+
+    // ---------- Amis ----------
+    // comptes/{uid} : le joueur de ce compte. pseudos/{nom en minuscules} : à qui est ce nom (aucune liste possible, il faut connaître le nom).
+    // joueurs/{id} : nom et présence, visibles des amis seulement ; en dessous, sa liste d'amis et les invitations reçues.
+    function connecte() { return request.auth != null; }
+    function joueur(id) { return get(/databases/$(database)/documents/joueurs/$(id)).data; }
+    function joueurApres(id) { return getAfter(/databases/$(database)/documents/joueurs/$(id)).data; }
+    function resteJoueur(id) { return existsAfter(/databases/$(database)/documents/joueurs/$(id)); }
+    function proprio(id) { return connecte() && joueur(id).uid == request.auth.uid; }
+    function monId() { return get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.id; }
+    function lien(a, b) { return get(/databases/$(database)/documents/joueurs/$(a)/amis/$(b)).data; }
+    function lienApres(a, b) { return getAfter(/databases/$(database)/documents/joueurs/$(a)/amis/$(b)).data; }
+
+    match /comptes/{uid} {
+      allow get: if connecte() && request.auth.uid == uid;
+      allow create: if connecte() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['id'])
+        && joueurApres(request.resource.data.id).uid == uid;
+      allow delete: if connecte() && request.auth.uid == uid
+        && (!resteJoueur(resource.data.id) || joueurApres(resource.data.id).uid != uid);
+    }
+
+    match /pseudos/{cle} {
+      allow get: if connecte();
+      allow create: if connecte() && request.resource.data.keys().hasOnly(['id'])
+        && joueurApres(request.resource.data.id).uid == request.auth.uid
+        && joueurApres(request.resource.data.id).nom.lower() == cle;
+      allow delete: if proprio(resource.data.id)
+        && (!resteJoueur(resource.data.id) || joueurApres(resource.data.id).nom.lower() != cle);
+    }
+
+    match /joueurs/{id} {
+      function valide(d) {
+        return d.keys().hasOnly(['uid', 'nom', 'vu', 'ou']) && d.uid is string && d.uid.size() <= 128
+          && d.nom is string && d.nom.matches('^[A-Za-z0-9_]{3,12}$')
+          && (d.vu == request.time || d.vu == timestamp.value(0)) && d.ou in ['', 'versus'];
+      }
+      function nomReserve(d) { return getAfter(/databases/$(database)/documents/pseudos/$(d.nom.lower())).data.id == id; }
+      allow get: if connecte() && (resource.data.uid == request.auth.uid || lien(id, monId()).etat == 'amis');
+      allow create: if connecte() && id.matches('^[A-Za-z0-9]{20}$') && valide(request.resource.data)
+        && request.resource.data.uid == request.auth.uid && nomReserve(request.resource.data)
+        && getAfter(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.id == id;
+      allow update: if connecte() && resource.data.uid == request.auth.uid
+        && ((valide(request.resource.data) && request.resource.data.uid == resource.data.uid
+              && (request.resource.data.nom == resource.data.nom || nomReserve(request.resource.data)))
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'nom'])
+              && request.resource.data.uid is string && request.resource.data.uid.size() <= 128
+              && request.resource.data.nom is string && request.resource.data.nom.matches('^[A-Za-z0-9_]{3,12}$')
+              && (request.resource.data.nom == resource.data.nom || nomReserve(request.resource.data)));
+      allow delete: if connecte() && resource.data.uid == request.auth.uid
+        && !existsAfter(/databases/$(database)/documents/pseudos/$(resource.data.nom.lower()))
+        && !existsAfter(/databases/$(database)/documents/comptes/$(request.auth.uid));
+
+      // Une demande s'écrit des deux côtés à la fois : 'envoyee' chez moi, 'recue' chez l'autre. Seul celui qui l'a reçue peut l'accepter.
+      match /amis/{autre} {
+        function forme(d) { return d.keys().hasOnly(['etat', 'nom', 'quand']) && d.nom is string && d.nom.size() <= 12 && d.quand == request.time; }
+        allow read: if proprio(id);
+        allow create: if id != autre && forme(request.resource.data)
+          && ((request.resource.data.etat == 'envoyee' && proprio(id) && lienApres(autre, id).etat == 'recue')
+            || (request.resource.data.etat == 'recue' && proprio(autre) && request.resource.data.nom == joueur(autre).nom && lienApres(autre, id).etat == 'envoyee'));
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['etat']) && request.resource.data.etat == 'amis'
+          && ((resource.data.etat == 'recue' && proprio(id) && lienApres(autre, id).etat == 'amis')
+            || (resource.data.etat == 'envoyee' && proprio(autre) && lien(autre, id).etat == 'recue' && lienApres(autre, id).etat == 'amis'));
+        allow delete: if proprio(id) || proprio(autre);
+      }
+
+      // Une invitation en versus : seulement entre amis. {de} est celui qui invite.
+      match /invitations/{de} {
+        allow list: if proprio(id);
+        allow get, delete: if proprio(id) || proprio(de);
+        allow create, update: if proprio(de) && request.resource.data.keys().hasOnly(['code', 'quand'])
+          && request.resource.data.code is string && request.resource.data.code.matches('^[A-Z2-9]{5}$')
+          && request.resource.data.quand == request.time && lien(id, de).etat == 'amis';
+      }
+    }
   }
 }

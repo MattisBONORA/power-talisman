@@ -128,7 +128,8 @@
   /* ---------- mode infini et défi du jour : épreuves composées et résolues d'avance (PT.EPREUVES, PT.JOURS) ---------- */
   PT.lirePret = ([code, coups, forme]) => ({ ...PT.decoder(code), nom: PT.FORMES[forme].nom, solution: PT.lireCoups(coups) });
   /* Après la dernière épreuve prête, on reprend les plus dures, retournées et avec d'autres animaux : elles ne finissent jamais. */
-  PT.epreuve = n => {
+  PT.epreuve = (n, monde = 5) => {
+    if (monde > 5 && n % 2 === 0) return PT.nouvelle(n / 2 - 1, monde);        // une sur deux ajoute les objets des mondes 6 à 10 que le joueur a déjà ouverts
     const L = PT.EPREUVES, N = L.length; if (n <= N) return PT.lirePret(L[n - 1]);
     const tour = (n - N - 1) / (N >> 1) | 0, q = PT.lirePret(L[(N >> 1) + (n - N - 1) % (N - (N >> 1))]), r = PT.hasard(n * 7919), betes = TOUS.slice(0, 12), autre = PT.brasser(betes, r);
     const change = o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, PT.estAnimal(p) ? autre[betes.indexOf(p)] : p])), haut = Math.max(...Object.values(q.plateau.ronds).map(p => p[1])), droite = Math.max(...Object.values(q.plateau.ronds).map(p => p[0]));

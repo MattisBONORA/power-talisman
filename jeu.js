@@ -46,7 +46,7 @@
     ['cadenas', 'La clé et le cadenas', 'Un trait à cadenas est fermé. Dès qu\'un jeton arrive sur la case à la clé, tous les cadenas s\'ouvrent, et pour de bon.', '<g class="lien verrou"><path class="sillon" d="M-46 0H8"/><path class="or" d="M-46 0H8"/></g>' + PT.jeton('tigre', -44, 0, 17) + en(6, PT.puits(), .5) + '<g class="serrure" transform="translate(-19 0)"><circle r="10"/><use href="#i-cadenas" x="-7.500" y="-8" width="15" height="15"/></g>' + en(44, PT.puits() + PT.insigneCle, .68), n => aLien(n, 'verrou')]
   ];
   function regles(l, titre, bouton) {
-    $('tr').textContent = titre; $('jouer').textContent = bouton;
+    $('tr').textContent = titre; $('jouer').textContent = bouton; $('jouer').hidden = !bouton;
     $('liste').innerHTML = l.map(r => `<li>${vue(r[3])}<div><h3>${r[1]}</h3>${r[2]}</div></li>`).join('');
     if (!$('regles').open) $('regles').showModal(); $('regles').scrollTop = 0;
   }
@@ -346,14 +346,14 @@
   $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ infini: () => lancer('infini'), jour: () => lancer('jour', { jour: aujourdhui() }), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); }, code: () => PT.atelier.codes() })[b.dataset.mode](); };
   $('suivant').onclick = () => { $('gagne').close(); if (etat.mode === 'infini') return lancer('infini', { n: etat.n + 1 }); if (etat.mode !== 'modele') return sortir(); if (etat.i < 9) return lancer('modele', { i: etat.i + 1 }); etat.m < 4 ? lancer('modele', { m: etat.m + 1, i: 0 }) : lancer('infini'); };
   $('pAnnuler').onclick = () => { $('plein').close(); revenir(etat.coups.slice(0, -10)); }; $('pRefaire').onclick = () => { $('plein').close(); refaire(); }; $('pContinuer').onclick = () => $('plein').close();
-  $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = () => { $('gagne').close(); sortir(); };
+  $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = $('gFermer').onclick = () => { $('gagne').close(); sortir(); };
   $('jouer').onclick = () => $('regles').close();
   const majOptions = () => { $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
   $('oMusique').onclick = () => { etat.musique = !etat.musique; PT.musique(etat.musique); majOptions(); garder(); };
   $('oSon').onclick = () => { etat.son = !etat.son; majOptions(); garder(); bruit(440); };
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-ouvre]'), f = e.target.closest('[data-ferme]');
-    if (o) o.dataset.ouvre === 'regles' ? regles(REGLES, 'Les règles', 'Fermer') : (majOptions(), $('options').showModal());
+    if (o) o.dataset.ouvre === 'regles' ? regles(REGLES, 'Les règles', '') : (majOptions(), $('options').showModal());
     if (f) f.closest('dialog').close();
     if (e.target.closest('[data-retour]')) ecran === 'partie' ? sortir() : aller('accueil');
   });

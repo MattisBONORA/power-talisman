@@ -262,6 +262,11 @@ input::placeholder{color:#6f918a}
 /* ---------- fenêtres ---------- */
 dialog{border:1.5px solid var(--or);padding:26px 22px 20px;width:min(480px,calc(100vw - 28px));max-height:calc(100% - 28px);overflow:auto;border-radius:22px;color:var(--ivoire);
  background:radial-gradient(100% 60% at 50% 0,#226660,transparent),linear-gradient(#134340,#0a2928);box-shadow:inset 0 0 0 5px rgb(4 18 17/.5),inset 0 0 0 6px rgb(220 178 100/.4),0 20px 60px rgb(0 0 0/.6)}
+/* la croix reste en haut à droite, même quand on descend dans la fenêtre */
+dialog>.croix{position:sticky;top:-12px;z-index:3;display:grid;place-content:center;width:44px;height:44px;min-height:0;margin:-12px -10px -32px auto;padding:0;border-radius:50%;border:1.5px solid rgb(220 178 100/.55);background:#123b38}
+.croix svg{width:20px;height:20px;fill:none;stroke:var(--or2);stroke-width:2.4;stroke-linecap:round}dialog>.croix+h2{padding:0 38px;text-wrap:balance}
+dialog::-webkit-scrollbar{width:12px}dialog::-webkit-scrollbar-track{margin:20px 0;background:none}dialog::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:9px;background:rgb(220 178 100/.55) content-box}
+@supports not selector(::-webkit-scrollbar){dialog{scrollbar-width:thin;scrollbar-color:rgb(220 178 100/.55) transparent}}
 dialog::backdrop{background:rgb(3 13 13/.78)}
 dialog h2{font-size:32px;color:var(--or2);text-align:center}
 dialog>button,dialog form button,dialog div>button{width:100%;min-height:52px;margin-top:10px}
@@ -301,7 +306,7 @@ dialog h3{font-size:20px;margin-bottom:3px;color:var(--or2)}
 @media(max-width:480px){dialog{padding:20px 18px 16px}dialog ul{gap:13px;margin:14px 0 8px}dialog h2{font-size:28px}dialog li{grid-template-columns:86px 1fr;gap:13px;font-size:14.5px;line-height:1.36}dialog li svg{width:86px;height:56px}}
 @media(max-height:600px){dialog ul{gap:9px;margin:10px 0 4px}dialog h3{font-size:18px;margin-bottom:1px}dialog h2{font-size:25px}dialog>button{min-height:46px;margin-top:6px}}
 @media(min-width:700px) and (min-height:700px){   /* tablette et ordinateur : fenêtres plus grandes */
- dialog{width:min(600px,calc(100vw - 40px));padding:32px 32px 26px}dialog h2{font-size:38px}dialog li{grid-template-columns:140px 1fr;gap:20px;font-size:17px}dialog li svg{width:140px;height:80px}dialog h3{font-size:23px}
+ dialog{width:min(600px,calc(100vw - 40px));padding:32px 32px 26px}dialog>.croix{top:-20px;margin:-20px -21px -24px auto}dialog h2{font-size:38px}dialog li{grid-template-columns:140px 1fr;gap:20px;font-size:17px}dialog li svg{width:140px;height:80px}dialog h3{font-size:23px}
  dialog>button,dialog form button,dialog div>button{min-height:58px;font-size:18px}#grand{height:min(56vh,540px)}.grande{width:176px;height:176px}#mesures b{font-size:38px}#mesures span,#mesures small{font-size:16px}#paliers li{grid-template-columns:76px 1fr;font-size:18px}#paliers li svg{width:70px;height:70px}#duel #vJoueurs li{font-size:18px}#vForce button{min-height:50px;font-size:17px}#rebours{font-size:150px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

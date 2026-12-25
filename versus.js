@@ -123,7 +123,7 @@
   const classer = () => [...joueurs].sort(([, a], [, b]) => rang(a) - rang(b) || (rang(a) === 0 ? a.temps - b.temps : rang(a) === 1 ? b.places - a.places : 0) || a.nom.localeCompare(b.nom));
   const premier = () => { const t = classer()[0]; return t && rang(t[1]) === 0 ? t[0] : null; };
   function peindre() {
-    const ouvert = !!salle && !!infos; $('vEntree').hidden = ouvert; $('vSalon').hidden = !ouvert; $('vFermer').hidden = ouvert; if (!ouvert) { $('tv').textContent = 'Versus'; return; }
+    const ouvert = !!salle && !!infos; $('vEntree').hidden = ouvert; $('vSalon').hidden = !ouvert; if (!ouvert) { $('tv').textContent = 'Versus'; return; }
     const l = classer(), gagnant = premier(), autres = l.filter(([id]) => id !== moi && present(id)), joue = l.filter(([id, j]) => present(id) && rang(j) === 1 && id !== moi).length, repos = ['attente', 'fini', 'abandon', 'prepare'].includes(phase);
     $('tv').textContent = manche && gagnant ? gagnant === moi ? 'Tu as gagné !' : `${joueurs.get(gagnant).nom} a gagné` : manche && joue ? 'Manche en cours' : manche && phase !== 'attente' ? 'Personne n\'a fini' : 'Partie prête'; $('vLettres').textContent = code; $('vInvite').classList.toggle('petit', manche > 0);
     $('vJoueurs').replaceChildren(...l.map(([id, j], k) => {
@@ -142,7 +142,8 @@
 
   /* ---------- boutons ---------- */
   function montrer() { if (!$('vNom').value) $('vNom').value = propre(PT.jeu.etat.surnom); peindre(); dire(''); if (!F) { $('vEntree').innerHTML = `<p>Le versus se joue sur le lien public du jeu, ouvert dans ton navigateur.</p><a class="or bouton" target="_blank" rel="noopener" href="${LIEN}">Ouvrir le jeu</a>`; } if (!$('duel').open) $('duel').showModal(); }
-  $('bVersus').onclick = montrer; $('vCreer').onclick = () => entrer('', true); $('vPartager').onclick = inviter; $('vLancer').onclick = lancer; $('vQuitter').onclick = () => { quitter(); $('duel').close(); };
+  $('bVersus').onclick = montrer; $('vCreer').onclick = () => entrer('', true); $('vPartager').onclick = inviter; $('vLancer').onclick = lancer; const fuir = () => { quitter(); $('duel').close(); }; let croix = 0; $('vQuitter').onclick = fuir;
+  $('vFermer').onclick = () => { if (salle && Date.now() - croix > 4000) { croix = Date.now(); return dire('Touche encore la croix pour quitter la partie.'); } croix = 0; salle ? fuir() : $('duel').close(); };   // on ne quitte pas une partie par mégarde
   $('fDuel').onsubmit = e => { e.preventDefault(); const c = $('vCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) return dire('Le code a cinq lettres ou chiffres.'); entrer(c, false); };
   for (const id of ['duel', 'depart']) $(id).addEventListener('cancel', e => { if (salle) e.preventDefault(); });   // Échap ne fait pas quitter la partie par surprise
   document.addEventListener('visibilitychange', () => { if (!document.hidden && salle) { ecrire({}); peindre(); } });

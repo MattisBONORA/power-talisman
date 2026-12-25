@@ -132,7 +132,7 @@
     for (const k of pl.rds) elCase(k).classList.toggle('ferme', !!jeu.ferme[k]);
     choisi = null;
     if (duel) PT.versus.avance(bons); viser();
-    proposer(0); $('annuler').disabled = $('refaire').disabled = !etat.coups.length || !!(duel && fini()); $('indice').disabled = fini();
+    proposer(0); $('annuler').disabled = !etat.coups.length || !!(duel && fini()); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini();
   }
   /* nombre de coups autorisés, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
   const maxi = () => niv.par && etat.mode !== 'test' ? PT.objectifs(niv.par).max : Infinity, reste = () => maxi() - etat.coups.length;

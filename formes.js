@@ -1,0 +1,138 @@
+/* Power Talisman — formes géométriques, codes de niveau, épreuves tirées au sort. */
+(function (PT) {
+  const rangs = (pas, haut, ...n) => n.flatMap((k, i) => [...Array(k).keys()].map(j => [(j - (k - 1) / 2) * pas, i * haut]));
+  const anneau = (r, n, a0 = 0, cy = 0) => [...Array(n).keys()].map(k => { const a = (a0 + k * 360 / n) * Math.PI / 180; return [r * Math.sin(a), cy - r * Math.cos(a)]; });
+  /* p : cases (x compté depuis l'axe de symétrie) ; d : deux cases plus proches que d sont reliées ; sans : traits retirés */
+  const loin = p => Math.max(Math.abs(p[0]), Math.abs(p[1])), ecart = (f, a, b) => Math.hypot(f[a][0] - f[b][0], f[a][1] - f[b][1]);
+  PT.FORMES = [
+    { nom: 'Triangle', p: rangs(5, 4.3, 1, 2, 3, 4), d: 5.1 },
+    { nom: 'Étoile à six branches', p: [[0, 0], ...anneau(5, 6, 30), ...anneau(8.66, 6)], d: 5.1 },
+    { nom: 'Carré', p: [[-7.4, -7.4], [0, -7.4], [7.4, -7.4], [-7.4, 0], [0, 0], [7.4, 0], [-7.4, 7.4], [0, 7.4], [7.4, 7.4], [-3.7, -3.7], [3.7, -3.7], [-3.7, 3.7], [3.7, 3.7]], d: 7.5, sans: (a, b, f) => ecart(f, a, b) > 6 && !(loin(f[a]) > 7 && loin(f[b]) > 7) },
+    { nom: 'Cœur', p: [[-4.7, 0], [4.7, 0], ...rangs(4.7, 4.1, 4, 3, 2, 1).map(([x, y]) => [x, y + 4.1])], d: 4.8 },
+    { nom: 'Roue', p: [[0, 0], ...anneau(4.5, 6), ...anneau(9, 6)], d: 9.1, sans: (a, b, f) => ecart(f, a, b) > 4.7 && !(Math.hypot(...f[a]) > 8 && Math.hypot(...f[b]) > 8) },
+    { nom: 'Losange', p: rangs(5.6, 3.5, 1, 2, 3, 4, 3, 2, 1), d: 5.7 },
+    { nom: 'Étoile à cinq branches', p: [[0, 0], ...anneau(4.4, 5, 36), ...anneau(8.8, 5)], d: 6.1 },
+    { nom: 'Sablier', p: rangs(4.8, 4.2, 4, 3, 2, 3, 4), d: 4.9 },
+    { nom: 'Octogone', p: [...anneau(8.4, 8, 22.5), ...anneau(4.3, 4)], d: 6.6 },
+    { nom: 'Hexagone', p: rangs(4.8, 4.2, 2, 3, 4, 3, 2), d: 4.9 },
+    { nom: 'Diamant', p: rangs(4.8, 4.2, 3, 4, 3, 2, 1), d: 4.9 },
+    { nom: 'Huit', p: [[0, 0], ...anneau(4.5, 6), ...anneau(4.5, 6, 0, 9).slice(1), [0, 9]], d: 4.6 },
+    { nom: 'Double anneau', p: [...anneau(4, 5), ...anneau(8.5, 10)], d: 5.4 },
+    { nom: 'Grand sceau', p: [[-2.4, 0], [2.4, 0], ...rangs(4.8, 4.8, 4, 4, 4).map(([x, y]) => [x, y + 4.8]), [-2.4, 19.2], [2.4, 19.2]], d: 6.9, sans: (a, b, f) => ecart(f, a, b) > 5 && !(Math.abs(f[a][0]) + Math.abs(f[b][0]) > 9 && (f[a][1] < 1 || f[b][1] > 19)) }
+  ];
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  PT.tracer = f => {
+    const p = f.p.map(q => q.map(v => Math.round(v * 10) / 10)), liens = [];
+    for (let a = 0; a < p.length; a++) for (let b = a + 1; b < p.length; b++) if (dist(p[a], p[b]) <= f.d && !(f.sans && f.sans(a, b, f.p))) liens.push([a, b]);
+    return { p, liens };
+  };
+
+  /* ---------- code d'un niveau : cases, traits, modèle et départ, tassés dans une suite de lettres ---------- */
+  const TOUS = PT.JETONS_CODE = ['lapin', 'serpent', 'mouton', 'boeuf', 'cheval', 'dragon', 'chien', 'coq', 'rat', 'singe', 'tigre', 'cochon', 'blanc', 'noir', 'echange'];
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', TYPES = ['-', '!', '~', '>', '='];
+  PT.coder = (niv, nom = '') => {
+    const pl = niv.plateau, ids = Object.keys(pl.ronds), xs = ids.map(k => pl.ronds[k][0]), ys = ids.map(k => pl.ronds[k][1]), x0 = Math.min(...xs), y0 = Math.min(...ys); let b = '';
+    const ecrire = (v, n) => b += Math.max(0, Math.min(2 ** n - 1, Math.round(v))).toString(2).padStart(n, '0');
+    ecrire(1, 3); ecrire(ids.length, 5);
+    for (const k of ids) {
+      ecrire((pl.ronds[k][0] - x0) * 10, 8); ecrire((pl.ronds[k][1] - y0) * 10, 8);
+      ecrire(pl.rds.includes(k) ? 1 : k === pl.monstre ? 2 : k === pl.cle ? 3 : 0, 2); ecrire(TOUS.indexOf(niv.but[k]) + 1, 4); ecrire(TOUS.indexOf(niv.depart[k]) + 1, 4);
+    }
+    ecrire(pl.liens.length, 6);
+    for (const s of pl.liens) { const l = PT.lireLien(s); ecrire(ids.indexOf(l.a), 5); ecrire(ids.indexOf(l.b), 5); ecrire(l.rouge ? 1 : l.pont ? 2 : l.sens ? 3 : l.verrou ? 4 : 0, 3); }
+    const t = [...nom].slice(0, 24).map(c => c.charCodeAt(0)).filter(c => c > 31 && c < 1024); ecrire(t.length, 5); t.forEach(c => ecrire(c, 10));
+    return b.match(/.{1,6}/g).map(x => ALPHA[parseInt(x.padEnd(6, '0'), 2)]).join('');
+  };
+  /* Lit un code venu de n'importe où : tout est contrôlé, null si quelque chose cloche. */
+  PT.decoder = code => {
+    if (typeof code !== 'string' || code.length > 600 || /[^\w-]/.test(code)) return null;
+    const b = [...code].map(c => ALPHA.indexOf(c).toString(2).padStart(6, '0')).join(''); let i = 0, court = false;
+    const lire = n => { if (i + n > b.length) court = true; const v = parseInt(b.slice(i, i + n) || '0', 2); i += n; return v; };
+    if (lire(3) !== 1) return null;
+    const n = lire(5), pl = { ronds: {}, liens: [], rds: [] }, but = {}, depart = {}, id = k => 'N' + k;
+    if (n < 3 || n > 24) return null;
+    for (let k = 0; k < n; k++) {
+      pl.ronds[id(k)] = [lire(8) / 10, lire(8) / 10]; const g = lire(2), p = lire(4), q = lire(4);
+      if (g === 1) pl.rds.push(id(k)); else if (g === 2) { if (pl.monstre) return null; pl.monstre = id(k); } else if (g === 3) { if (pl.cle) return null; pl.cle = id(k); }
+      if (g === 1 || g === 2) { if (p || q) return null; }
+      if (p) but[id(k)] = TOUS[p - 1]; if (q) depart[id(k)] = TOUS[q - 1];
+    }
+    const vus = new Set();
+    for (let k = lire(6); k > 0; k--) { const a = lire(5), c = lire(5), t = lire(3); if (a >= n || c >= n || a === c || t > 4 || vus.has(a + c * 32) || vus.has(c + a * 32)) return null; vus.add(a + c * 32); pl.liens.push(t === 1 ? id(a) + '-' + id(c) + '!' : id(a) + TYPES[t] + id(c)); }
+    let nom = ''; for (let k = lire(5); k > 0; k--) nom += String.fromCharCode(lire(10));
+    const A = Object.values(but).sort(), B = Object.values(depart).sort(), P = Object.values(pl.ronds);
+    if (court || A.length < 2 || A.join() !== B.join() || new Set(A).size !== A.length || !A.some(PT.estAnimal)) return null;
+    if (P.some((p, x) => P.some((q, y) => y > x && dist(p, q) < 3))) return null;
+    return { nom: nom.replace(/[\u0000-\u001f\u007f-\u009f]/g, ''), plateau: pl, but, depart };
+  };
+  const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
+  PT.coderCoups = (niv, c) => { const ids = Object.keys(niv.plateau.ronds); return c.map(m => m.map(k => B36[ids.indexOf(k)]).join('')).join(''); };
+  PT.lireCoups = s => (s.match(/../g) || []).map(m => [...m].map(c => 'N' + B36.indexOf(c)));
+
+  /* ---------- composer un plateau : toujours symétrique, toujours une forme reconnaissable ---------- */
+  function solide(n, sauf, liens) {               // reste relié même si on retire n'importe quelle case
+    for (let sans = -1; sans < n; sans++) {
+      const reste = [...Array(n).keys()].filter(k => k !== sans && k !== sauf), vu = new Set([reste[0]]), f = [reste[0]];
+      for (const k of f) for (const [a, b] of liens) { const v = a === k ? b : b === k ? a : -1; if (v >= 0 && v !== sans && v !== sauf && !vu.has(v)) { vu.add(v); f.push(v); } }
+      if (vu.size < reste.length) return false;
+    }
+    return true;
+  }
+  function impair(n, sauf, liens) {               // il faut un cycle impair, sinon la moitié des dispositions sont impossibles
+    const c = Array(n).fill(-1), d = sauf === 0 ? 1 : 0, f = [d]; c[d] = 0;
+    for (const k of f) for (const [a, b] of liens) { const v = a === k ? b : b === k ? a : -1; if (v < 0 || v === sauf) continue; if (c[v] < 0) { c[v] = 1 - c[k]; f.push(v); } else if (c[v] === c[k]) return true; }
+    return false;
+  }
+  /* o = { forme, vides, noir, echange, ponts, rouge, rds, sens, verrou, monstre, serre } */
+  PT.composer = function (o, r) {
+    const { p, liens: tous } = PT.tracer(PT.FORMES[o.forme]), n = p.length, miroir = p.map(a => p.findIndex(b => Math.abs(a[0] + b[0]) < .15 && Math.abs(a[1] - b[1]) < .15));
+    const cleL = (a, b) => a < b ? a + ',' + b : b + ',' + a, vu = new Set(), paires = [];   // chaque trait avec son reflet
+    for (const [a, b] of tous) { if (vu.has(cleL(a, b))) continue; const m = [miroir[a], miroir[b]], g = [[a, b]]; vu.add(cleL(a, b)); if (!vu.has(cleL(...m))) { vu.add(cleL(...m)); g.push(m); } paires.push(g); }
+    const axe = [...Array(n).keys()].filter(k => miroir[k] === k), noir = o.noir ? PT.brasser(axe.length ? axe : [...Array(n).keys()], r).find(k => { const l = tous.filter(x => !x.includes(k)); return solide(n, k, l) && impair(n, k, l); }) : -1;
+    if (noir === undefined) return null;
+    if (!impair(n, noir, tous.filter(l => !l.includes(noir)))) return null;
+    let garde = PT.brasser(paires, r); const libres = g => g.flat().filter(l => !l.includes(noir));
+    const cx = [0, p.reduce((x, q) => x + q[1], 0) / n], bord = g => dist([(p[g[0][0]][0] + p[g[0][1]][0]) / 2, (p[g[0][0]][1] + p[g[0][1]][1]) / 2], cx) + r() * 3, rang = new Map(garde.map(g => [g, bord(g)]));
+    for (const g of garde.slice().sort((a, b) => rang.get(a) - rang.get(b))) {   // l'intérieur d'abord, pour garder le contour ; on allège par paires de traits pour durcir, sans jamais casser la symétrie
+      if (libres(garde).length <= (n - (noir >= 0)) * (o.serre || 1.3)) break;
+      const t = garde.filter(x => x !== g), l = libres(t);
+      if (p.every((_, k) => t.flat().filter(x => x.includes(k)).length > 1) && solide(n, noir, l) && impair(n, noir, l)) garde = t;
+    }
+    const type = new Map(), choisir = (nb, t, ok) => { for (const g of PT.brasser(garde, r)) { if (nb <= 0) break; if (type.has(g) || !ok(g)) continue; type.set(g, t); nb--; } };
+    const loin = g => g.every(l => !l.includes(noir));
+    if (o.rouge && noir >= 0) choisir(1, 'rouge', g => g.some(l => l.includes(noir)));
+    const reste = () => garde.filter(g => !type.has(g) || type.get(g) === 'pont').flat().filter(l => !l.includes(noir));
+    choisir(o.verrou || 0, 'verrou', g => loin(g) && solide(n, noir, reste().filter(l => !g.includes(l))) && impair(n, noir, reste().filter(l => !g.includes(l))));
+    choisir(o.sens || 0, 'sens', loin); choisir(o.ponts || 0, 'pont', loin);
+    const N = k => 'N' + k, ronds = {}, pl = { ronds, liens: [], rds: [] }; p.forEach((q, k) => ronds[N(k)] = q);
+    for (const g of garde) { const t = type.get(g), inv = r() < .5; for (const [a, b] of g) { const [x, y] = inv && t === 'sens' ? [b, a] : [a, b]; pl.liens.push(N(x) + (t === 'pont' ? '~' : t === 'sens' ? '>' : t === 'verrou' ? '=' : '-') + N(y) + (t === 'rouge' ? '!' : '')); } }
+    let num = n; const jeu = k => k !== noir, surTrait = (q, [a, b]) => { const u = p[a], v = p[b], L = dist(u, v), t = ((q[0] - u[0]) * (v[0] - u[0]) + (q[1] - u[1]) * (v[1] - u[1])) / L / L; return t > 0 && t < 1 && dist(q, [u[0] + t * (v[0] - u[0]), u[1] + t * (v[1] - u[1])]) < 2; };
+    const libre = q => Object.values(ronds).every(z => dist(z, q) > 3.75) && !garde.flat().some(l => surTrait(q, l));
+    const accroche = (bas, fleche) => {           // une case en plus, au-dessus ou au-dessous, sur l'axe ou en double de chaque côté
+      const s = bas ? 1 : -1, c = [];
+      for (let k = 0; k < n; k++) { const m = miroir[k]; if (!jeu(k) || p[k][0] > .1) continue; const q = [p[k][0], p[k][1] + s * 4.2];
+        if (m === k && !fleche && libre(q)) c.push([[q, [k]]]);
+        else if (m !== k && jeu(m)) { const y = Math.abs(p[k][0]), e = [0, p[k][1] + s * Math.max(2.4, Math.sqrt(Math.max(0, 18 - y * y)))]; if (y < 5.2 && libre(e)) c.push([[e, [k, m]]]); if (!fleche && !bas && libre(q)) c.push([[q, [k]], [[-q[0], q[1]], [m]]]); } }
+      return c.length ? c[r() * c.length | 0] : null;
+    };
+    if (o.rds) { const c = accroche(false, o.rds === 2) || accroche(true, o.rds === 2); if (!c) return null; for (const [q, l] of c) { const k = N(num++); ronds[k] = q.map(v => Math.round(v * 10) / 10); pl.rds.push(k); if (o.rds === 2) { const inv = r() < .5 ? l : l.slice().reverse(); pl.liens.push(N(inv[0]) + '>' + k, k + '>' + N(inv[1])); } else l.forEach(x => pl.liens.push(N(x) + '-' + k)); } }
+    if (o.monstre) { const c = accroche(true, false); if (!c) return null; const [q, l] = c[0], k = N(num++); ronds[k] = q.map(v => Math.round(v * 10) / 10); pl.monstre = k; l.forEach(x => pl.liens.push(N(x) + '-' + k)); }
+    if ([...type.values()].includes('verrou')) pl.cle = N(PT.brasser([...Array(n).keys()].filter(jeu), r)[0]);
+    const places = PT.brasser([...Array(n).keys()].filter(jeu), r).slice(o.vides || 1), sorte = ['blanc'].concat(o.echange ? 'echange' : []), but = {};
+    if (noir >= 0) but[N(noir)] = 'noir';
+    const noms = sorte.concat(PT.brasser(TOUS.slice(0, 12), r)); places.slice(0, noms.length).forEach((k, i) => but[N(k)] = noms[i]);
+    const x0 = Math.min(...Object.values(ronds).map(q => q[0])), y0 = Math.min(...Object.values(ronds).map(q => q[1])); for (const k in ronds) ronds[k] = [+(ronds[k][0] - x0).toFixed(1), +(ronds[k][1] - y0).toFixed(1)];
+    return { nom: PT.FORMES[o.forme].nom, plateau: pl, but };
+  };
+
+  /* ---------- mode infini et défi du jour : épreuves composées et résolues d'avance (PT.EPREUVES, PT.JOURS) ---------- */
+  PT.lirePret = ([code, coups, forme]) => ({ ...PT.decoder(code), nom: PT.FORMES[forme].nom, solution: PT.lireCoups(coups) });
+  /* Après la dernière épreuve prête, on reprend les plus dures, retournées et avec d'autres animaux : elles ne finissent jamais. */
+  PT.epreuve = n => {
+    const L = PT.EPREUVES, N = L.length; if (n <= N) return PT.lirePret(L[n - 1]);
+    const tour = (n - N - 1) / (N >> 1) | 0, q = PT.lirePret(L[(N >> 1) + (n - N - 1) % (N - (N >> 1))]), r = PT.hasard(n * 7919), betes = TOUS.slice(0, 12), autre = PT.brasser(betes, r);
+    const change = o => Object.fromEntries(Object.entries(o).map(([k, p]) => [k, PT.estAnimal(p) ? autre[betes.indexOf(p)] : p])), haut = Math.max(...Object.values(q.plateau.ronds).map(p => p[1])), droite = Math.max(...Object.values(q.plateau.ronds).map(p => p[0]));
+    for (const k in q.plateau.ronds) { const p = q.plateau.ronds[k]; q.plateau.ronds[k] = tour % 2 ? [p[0], +(haut - p[1]).toFixed(1)] : [+(droite - p[0]).toFixed(1), p[1]]; }
+    return { ...q, but: change(q.but), depart: change(q.depart) };
+  };
+})(typeof window === 'undefined' ? module.exports : (window.PT = window.PT || {}));

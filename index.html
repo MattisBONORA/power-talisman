@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Power Talisman</title>
 <link rel="artifact-thumbnail" href="thumb.png">
-<meta name="claude:search" content="Power Talisman est un casse-tête à glissement. On déplace des talismans dorés le long des traits, de case vide en case vide, pour retrouver la disposition du modèle. Cinq modèles de dix niveaux se débloquent l'un après l'autre, puis un mode infini aux formes géométriques. Il y a aussi un défi du jour et un atelier pour créer ses niveaux et les partager avec un code. Plateau en laque sombre à filets d'or, musique douce. Proche du taquin, jouable au doigt, à la souris ou au clavier.">
+<meta name="claude:search" content="Power Talisman est un casse-tête à glissement. On déplace des talismans dorés le long des traits, de case vide en case vide, pour retrouver la disposition du modèle. Cinq modèles de dix niveaux se débloquent l'un après l'autre, puis un mode infini aux formes géométriques. Il y a aussi un défi du jour et un atelier pour créer ses niveaux et les partager avec un code. Trois étoiles par niveau : finir, tenir l'objectif de coups, battre le chrono. Plateau en laque sombre à filets d'or, musique douce. Proche du taquin, jouable au doigt, à la souris ou au clavier.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@500;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,26 +12,26 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="symboles"></defs></svg>
 
+<div id="intro" role="img" aria-label="Chargement de Power Talisman"><svg viewBox="-150 -150 300 300" aria-hidden="true"></svg><b>Power Talisman</b></div>
+
 <main id="accueil" class="ecran" hidden>
  <header class="titre"><div id="embleme" aria-hidden="true"></div><h1>Power Talisman</h1></header>
- <div class="corps">
-  <section id="chemin" aria-label="Modèles"></section>
-  <section id="modes" aria-label="Autres modes">
-   <button id="continuer" class="or"><b>Jouer</b><span></span></button>
-   <button data-mode="infini"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20C14 11 5 12 5 20S14 29 20 20S35 12 35 20S26 29 20 20Z"/></svg><b>Infini</b><span></span></button>
-   <button data-mode="jour"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7.500"/><path d="M20 4V8M20 32V36M4 20H8M32 20H36M8.700 8.700L11.500 11.500M28.500 28.500L31.300 31.300M8.700 31.300L11.500 28.500M28.500 11.500L31.300 8.700"/></svg><b>Défi du jour</b><span></span></button>
-   <button data-mode="atelier"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32L11 23L27 7L33 13L17 29ZM23 11L29 17M11 23L17 29"/></svg><b>Atelier</b><span>Crée ton niveau</span></button>
-   <button data-mode="code"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="7"/><path d="M20 20H36M31 20V27M25 20V25"/></svg><b>Codes</b><span>Joue un niveau</span></button>
-  </section>
- </div>
- <footer class="bas"><button data-ouvre="regles">Règles</button><button data-ouvre="options">Options</button></footer>
+ <div class="coins"><button class="rond" data-ouvre="regles" aria-label="Règles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9A3.500 3.500 0 1 1 13.500 12Q12 12.900 12 14.500M12 18.400V18.600"/></svg></button><div><button class="rond" data-ouvre="options" aria-label="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6L19 4V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg></button><button class="rond" id="bCompte" aria-label="Mon compte" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20C5.500 15.500 8.500 14.500 12 14.500S18.500 15.500 19.500 20"/></svg></button></div></div>
+ <button id="continuer" class="or"><b>Jouer</b><span></span></button>
+ <section id="chemin" aria-label="Modèles"><div id="onglets"></div><div id="modeles"></div></section>
+ <section id="modes" aria-label="Autres modes">
+  <button data-mode="infini"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20C14 11 5 12 5 20S14 29 20 20S35 12 35 20S26 29 20 20Z"/></svg><b>Infini</b><span></span></button>
+  <button data-mode="jour"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7.500"/><path d="M20 4V8M20 32V36M4 20H8M32 20H36M8.700 8.700L11.500 11.500M28.500 28.500L31.300 31.300M8.700 31.300L11.500 28.500M28.500 11.500L31.300 8.700"/></svg><b>Défi du jour</b><span></span></button>
+  <button data-mode="atelier"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32L11 23L27 7L33 13L17 29ZM23 11L29 17M11 23L17 29"/></svg><b>Atelier</b><span>Crée ton niveau</span></button>
+  <button data-mode="code"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="7"/><path d="M20 20H36M31 20V27M25 20V25"/></svg><b>Codes</b><span>Joue un niveau</span></button>
+ </section>
 </main>
 
 <main id="partie" class="ecran" hidden>
  <header class="barre"><button class="rond" data-retour aria-label="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><div class="nom"><b id="t1"></b><span id="t2"></span></div><button class="rond" data-ouvre="regles" aria-label="Règles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9A3.500 3.500 0 1 1 13.500 12Q12 12.900 12 14.500M12 18.400V18.600"/></svg></button><button class="rond" data-ouvre="options" aria-label="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6L19 4V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg></button></header>
  <section id="infos" aria-label="Modèle à retrouver et score">
   <button id="cible" aria-label="Voir le modèle à retrouver en grand"><svg id="mini" aria-hidden="true"></svg></button>
-  <dl><div><dt>Coups</dt><dd id="coups">0</dd></div><div><dt>Objectif</dt><dd id="objectif">0</dd></div><div><dt>Bien placés</dt><dd id="places">0</dd></div></dl>
+  <dl><div><dt>Coups</dt><dd class="vise" id="oCoups"></dd><dd><span id="coups">0</span><small id="maxi"></small></dd></div><div><dt>Temps</dt><dd class="vise" id="oTemps"></dd><dd id="temps">0:00</dd></div><div><dt>Placés</dt><dd class="vise" id="oPlaces"></dd><dd id="places">0</dd></div></dl>
  </section>
  <section class="laque" aria-label="Plateau"><i></i><i></i><i></i><i></i><svg id="plateau"></svg><p id="message" role="status"></p></section>
  <section id="commandes" aria-label="Commandes"><button id="annuler">Annuler</button><button id="indice" class="or">Indice</button><button id="refaire">Recommencer</button></section>
@@ -48,21 +48,26 @@
 
 <dialog id="modele" aria-labelledby="tm"><h2 id="tm">À retrouver</h2><svg id="grand" role="img" aria-label="Le modèle à retrouver"></svg><button class="or" data-ferme>Fermer</button></dialog>
 
-<dialog id="gagne" aria-labelledby="tg"><h2 id="tg">Modèle retrouvé</h2><svg class="grandes" viewBox="0 0 216 76" role="img" aria-label=""></svg><p id="bilan"></p><p id="cadeau" hidden></p><button class="or" id="suivant">Niveau suivant</button><button class="lien-seul" id="encore">Rejouer</button><button class="lien-seul" id="sortir">Retour au menu</button></dialog>
+<dialog id="gagne" aria-labelledby="tg"><h2 id="tg">Modèle retrouvé</h2><div id="trio"></div><p id="bilan"></p><p id="cadeau" hidden></p><button class="or" id="suivant">Niveau suivant</button><div class="deux"><button class="lien-seul" id="encore">Rejouer</button><button class="lien-seul" id="sortir">Retour au menu</button></div></dialog>
 
 <dialog id="options" aria-labelledby="to"><h2 id="to">Options</h2><button class="reglage" id="oMusique" role="switch"><span>Musique</span><i></i></button><button class="reglage" id="oSon" role="switch"><span>Bruitages</span><i></i></button><button class="or" data-ferme>Fermer</button></dialog>
+
+<dialog id="plein" aria-labelledby="tplein"><h2 id="tplein">Maximum atteint</h2><p>Tu as joué le maximum de coups conseillé pour ce niveau. Tu peux continuer quand même, ou revenir un peu en arrière.</p><button class="or" id="pContinuer">Continuer quand même</button><button id="pAnnuler">Annuler 10 coups</button><button class="lien-seul" id="pRefaire">Recommencer</button></dialog>
+<dialog id="cpt" aria-labelledby="tcp"><h2 id="tcp">Mon compte</h2><div id="cDehors"><p>Connecte-toi pour garder ta progression et la retrouver sur tous tes appareils.</p><button class="google" id="cEntrer"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Continuer avec Google</button><p class="petit">Le jeu enregistre ta progression. La personne qui gère le jeu peut voir le nom et l'adresse des comptes connectés.</p></div><div id="cDedans" hidden><p>Connecté : <b id="cNom"></b></p><button id="cSortir">Se déconnecter</button><button class="lien-seul" id="cEffacer">Effacer ma sauvegarde en ligne</button></div><p id="cEtat" role="status"></p><button class="or" data-ferme>Fermer</button></dialog>
 
 <dialog id="codes" aria-labelledby="tc"><h2 id="tc">Jouer un code</h2><form id="fCode"><label for="cCode">Colle ou tape le code</label><input id="cCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGRE-482"><button class="or">Jouer</button></form><p id="cMessage" role="status"></p><div id="cMiens"></div><div id="cPublies"></div><button class="lien-seul" data-ferme>Fermer</button></dialog>
 
 <dialog id="publie" aria-labelledby="tp"><h2 id="tp">Niveau publié</h2><div id="pCourt"><p>Donne ce code à tes amis :</p><output id="pCode"></output><button class="or" id="pCopier">Copier le code</button></div><div id="pLong"><p id="pNote"></p><textarea id="pComplet" readonly rows="4" aria-label="Code complet"></textarea><button id="pCopier2">Copier le code complet</button></div><button class="lien-seul" data-ferme>Fermer</button></dialog>
 
+<script src="dessins.js"></script>
+<script src="intro.js"></script>
 <script src="moteur.js"></script>
 <script src="formes.js"></script>
 <script src="niveaux.js"></script>
-<script src="dessins.js"></script>
 <script src="plateau.js"></script>
 <script src="son.js"></script>
 <script src="jeu.js"></script>
 <script src="atelier.js"></script>
+<script src="compte.js"></script>
 </body>
 </html>

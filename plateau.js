@@ -7,6 +7,25 @@
     const p = Object.values(pl.ronds), x = p.map(a => a[0] * U), y = p.map(a => a[1] * U), a = Math.min(...x) - marge, b = Math.min(...y) - marge;
     return [a, b, Math.max(...x) + marge - a, Math.max(...y) + marge - b].map(f1);
   };
+  /* Resserre ou étire un peu la forme pour que les jetons soient les plus gros possible dans une zone de l × h pixels, sans que rien ne se touche. */
+  PT.ajuster = (pl, l, h, marge) => {
+    const K = Object.keys(pl.ronds), P = K.map(k => pl.ronds[k].map(v => v * U)), liens = pl.liens.map(PT.lireLien).map(x => [K.indexOf(x.a), K.indexOf(x.b), x.pont ? 86 : x.verrou ? 88 : x.sens ? 82 : 0]);
+    const pres = (Q, a, b) => Math.hypot(Q[a][0] - Q[b][0], Q[a][1] - Q[b][1]), cote = (Q, p, a, b) => {
+      const dx = Q[b][0] - Q[a][0], dy = Q[b][1] - Q[a][1], t = Math.max(0, Math.min(1, ((Q[p][0] - Q[a][0]) * dx + (Q[p][1] - Q[a][1]) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(Q[p][0] - Q[a][0] - t * dx, Q[p][1] - Q[a][1] - t * dy);
+    };
+    const place = (x, min) => x >= Math.min(min[0], min[1]) - .01;
+    const tenir = Q => K.every((_, a) => K.every((_, b) => b <= a || place(pres(Q, a, b), [78, pres(P, a, b)])))
+      && liens.every(([a, b, d]) => (!d || place(pres(Q, a, b), [d, pres(P, a, b)])) && K.every((_, p) => p === a || p === b || place(cote(Q, p, a, b), [R + 14, cote(P, p, a, b)])));
+    const etendue = i => Math.max(...P.map(p => p[i])) - Math.min(...P.map(p => p[i])), L = etendue(0), H = etendue(1); let mieux = null;
+    for (let x = .7; x < 1.301; x += .025) for (let y = .7; y < 1.301; y += .025) {
+      if (x / y > 1.26 || y / x > 1.26) continue;
+      const zoom = Math.min(l / (L * x + marge * 2), h / (H * y + marge * 2)), note = zoom * (1 - .12 * Math.abs(Math.log(x / y)));
+      if ((!mieux || note > mieux.note) && tenir(P.map(p => [p[0] * x, p[1] * y]))) mieux = { note, x, y };
+    }
+    const { x, y } = mieux || { x: 1, y: 1 };
+    return { ...pl, ronds: Object.fromEntries(K.map(k => [k, [pl.ronds[k][0] * x, pl.ronds[k][1] * y]])) };
+  };
   PT.definitions = () => PT.symboles() + `
     <radialGradient id="puits" cx=".5" cy=".38" r=".7"><stop stop-color="#04110f"/><stop offset=".62" stop-color="#0a2422"/><stop offset="1" stop-color="#174642"/></radialGradient>
     <linearGradient id="filet" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#fbeab8"/><stop offset=".45" stop-color="#c8994a"/><stop offset="1" stop-color="#7a5620"/></linearGradient>

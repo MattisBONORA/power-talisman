@@ -2,7 +2,13 @@
 (function (PT) {
   /* Limites à ajuster facilement */
   PT.REGLES = { blanc: 3, pont: 3, echange: 1 };   // coups du blanc, passages d'un pont fragile, échanges par niveau
-  PT.ESSAIS = [[2.5, 90000], [4, 60000], [1.7, 120000]];   // réglages successifs du solveur pour un indice : [poids, positions max]
+  /* Les deux objectifs d'un niveau, calculés depuis la meilleure solution connue (`par` coups) : 20 % de coups en plus, et un temps en secondes qui laisse plus de réflexion quand le niveau est long.
+     `max` est le nombre de coups autorisés, volontairement large : quatre fois la meilleure solution. */
+  PT.objectifs = par => ({ coups: Math.ceil(par * 1.2), temps: Math.max(45, Math.ceil(par * (4 + par / 30) / 5) * 5), max: par * 4 });
+  PT.INDICE = 10;   // secondes ajoutées au chrono par indice
+  /* Recherches successives pour un indice : [poids, positions max, largeur]. La première est rapide, les suivantes vont chercher les chemins très longs. */
+  PT.ESSAIS = [[2.5, 60000], [0, 200000, 1000], [0, 450000, 4000]];
+  PT.ESSAIS_LONGS = [[4, 200000], [0, 800000, 12000]];     // quand le joueur redemande un indice au même endroit
   const JETONS = ['blanc', 'noir', 'echange'];
   PT.estAnimal = p => !!p && !JETONS.includes(p);
 
@@ -60,73 +66,133 @@
   /* Rejoue une solution : la rend si elle gagne vraiment, sinon une liste vide. */
   PT.verifier = (niv, coups) => { const j = PT.debut(niv); return coups.length && coups.every(m => PT.appliquer(niv.plateau, j, ...m)) && PT.gagne(j.pos, niv.but) ? coups : []; };
 
-  /* ---------- solveur : A* pondéré, avance par petits paquets. poids 1 = minimum exact ---------- */
-  PT.solveur = function (pl, jeu, but, poids = 3, max = 200000) {
+  /* ---------- solveur : A* pondéré, avance par petits paquets. poids 1 = presque toujours le minimum ----------
+     Avec `large`, la recherche avance coup par coup en ne gardant que les `large` meilleures positions : elle trouve les chemins très longs.
+     Avec `limite`, elle abandonne tout chemin qui dépasserait ce nombre de coups.
+     Tout est rangé dans de grands tableaux de nombres : c'est moins joli, mais bien plus rapide sur un téléphone. */
+  const HASARD = [12345, 67890].map(z => Int32Array.from({ length: 160 * 32 }, () => { z = z + 0x6D2B79F5 | 0; let t = Math.imul(z ^ z >>> 15, 1 | z); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return (t ^ t >>> 14) | 0; }));
+  const reserve = [];                             // tableaux d'une recherche finie, prêts à resservir
+  const tables = taille => {
+    const i = reserve.findIndex(r => r.taille >= taille); if (i >= 0) return reserve.splice(i, 1)[0];
+    return { taille, cap: 0, tete: new Int32Array(1 << 16) };
+  };
+  const agrandir = (r, cap) => {
+    const plus = (A, k, n) => { const t = new A(n); if (r[k]) t.set(r[k]); r[k] = t; };
+    plus(Uint8Array, 'etats', cap * r.taille); plus(Uint16Array, 'g', cap); plus(Uint16Array, 'h', cap); plus(Uint16Array, 'coup', cap);
+    for (const k of ['pere', 'h1', 'h2', 'suite']) plus(Int32Array, k, cap);
+    r.cap = cap; r.index = new Int32Array(cap * 2).fill(-1);
+  };
+  PT.solveur = function (pl, jeu, but, poids = 3, max = 200000, large = 0, limite = Infinity) {
     const pions = Object.values(but), ids = Object.keys(pl.ronds), n = ids.length, idx = Object.fromEntries(ids.map((k, i) => [k, i]));
-    const ponts = pl.liens.filter(s => s.includes('~')), rds = (pl.rds || []).map(k => idx[k]), P = ponts.length;
-    const iR = n + P, iB = iR + rds.length, iE = iB + 1, iO = iE + 1, clef = pl.cle && pl.liens.some(x => x.includes('=')) ? idx[pl.cle] : -1, tB = pions.indexOf('blanc'), tE = pions.indexOf('echange');
+    const ponts = pl.liens.filter(s => s.includes('~')), rds = (pl.rds || []).map(k => idx[k]);
+    const iR = n + ponts.length, iB = iR + rds.length, iE = iB + 1, iO = iE + 1, T = iO + 1;   // places, puis compteurs : ponts, RDS fermées, blanc, échange, cadenas ouvert
+    const clef = pl.cle && pl.liens.some(x => x.includes('=')) ? idx[pl.cle] : -1, tB = pions.indexOf('blanc'), tE = pions.indexOf('echange');
     const sortie = pions.map(() => ids.map(() => [])), troc = ids.map(() => []);
     for (const s of pl.liens) {
-      const l = PT.lireLien(s), a = idx[l.a], b = idx[l.b], j = ponts.indexOf(s);
-      pions.forEach((p, t) => { if (PT.droit(pl, l, l.a, p)) sortie[t][a].push([b, j, l.verrou]); if (PT.droit(pl, l, l.b, p)) sortie[t][b].push([a, j, l.verrou]); });
+      const l = PT.lireLien(s), a = idx[l.a], b = idx[l.b], j = ponts.indexOf(s), v = l.verrou ? 1 : 0;
+      if (l.pont && !jeu.ponts[s]) continue;      // pont tombé : plus personne n'y passera
+      pions.forEach((p, t) => { if (!jeu.ferme[l.b] && PT.droit(pl, l, l.a, p)) sortie[t][a].push(b, j, v); if (!jeu.ferme[l.a] && PT.droit(pl, l, l.b, p)) sortie[t][b].push(a, j, v); });
       if (lienEchange(pl, l)) { troc[a].push(b); troc[b].push(a); }
     }
-    const animal = pions.map(PT.estAnimal);
-    const cible = pions.map(p => idx[Object.keys(but).find(k => but[k] === p)]);
+    const animal = pions.map(PT.estAnimal), roue = ids.map((_, i) => rds.indexOf(i)), cible = pions.map(p => idx[Object.keys(but).find(k => but[k] === p)]);
+    /* distance de chaque case au but. Hors d'atteinte en marchant, un animal peut encore y arriver grâce au jeton d'échange : on compte alors 2000 (1000 pour le jeton lui-même). */
+    const LOIN = pions.map((p, t) => animal[t] ? 2000 : t === tE ? 1000 : 9000);
     const dist = pions.map((p, t) => {
-      const d = Array(n).fill(99); d[cible[t]] = 0; const f = [cible[t]];
+      const d = Array(n).fill(LOIN[t]); d[cible[t]] = 0; const f = [cible[t]];
       for (let i = 0; i < f.length; i++) for (let u = 0; u < n; u++)
-        if (d[u] === 99 && sortie[t][u].some(m => m[0] === f[i])) { d[u] = d[f[i]] + 1; f.push(u); }
+        if (d[u] === LOIN[t] && sortie[t][u].some((x, q) => q % 3 === 0 && x === f[i])) { d[u] = d[f[i]] + 1; f.push(u); }
       return d;
     });
-    const s0 = new Uint8Array(iO + 1);            // places, puis compteurs : ponts, RDS fermées, blanc, échange, cadenas ouvert
+    const perdu = (h, ech) => h >= (ech ? 4000 : 1000);
+    const [Z1, Z2] = HASARD, R = tables(T); if (!R.cap) agrandir(R, 1 << 14); R.index.fill(-1); R.tete.fill(-1);
+    const s0 = new Uint8Array(T);
     for (const k in jeu.pos) if (jeu.pos[k]) s0[idx[k]] = pions.indexOf(jeu.pos[k]) + 1;
     ponts.forEach((s, j) => s0[n + j] = jeu.ponts[s]); rds.forEach((_, j) => s0[iR + j] = jeu.ferme[pl.rds[j]] ? 1 : 0);
     s0[iB] = tB < 0 ? 0 : jeu.blanc; s0[iE] = tE < 0 ? 0 : jeu.echange; s0[iO] = clef >= 0 && jeu.ouvert ? 1 : 0;
-    let h0 = 0; for (let i = 0; i < n; i++) if (s0[i]) h0 += dist[s0[i] - 1][i];
-    const cle = s => String.fromCharCode(...s);
-    const vus = new Map([[cle(s0), 0]]), piles = [], noeuds = [{ s: s0, g: 0, h: h0, p: -1, m: 0 }];
-    let bas = 0, explores = 0, fini = h0 >= 99 ? false : null, coupe = false;
-    const range = (i, f) => { f = Math.round(f * 4); (piles[f] || (piles[f] = [])).push(i); if (f < bas) bas = f; };
-    range(0, poids * h0);
-    const chemin = i => { const r = []; for (; noeuds[i].p >= 0; i = noeuds[i].p) r.push([ids[noeuds[i].m >> 5], ids[noeuds[i].m & 31]]); return r.reverse(); };
-    const ajouter = (s, g, h, i, u, v) => {
-      const k = cle(s), o = vus.get(k); if (o !== undefined && o <= g) return;
-      vus.set(k, g); noeuds.push({ s, g, h, p: i, m: u << 5 | v });
-      range(noeuds.length - 1, g + poids * (h && s[iE] ? h - 1 : h));   // un échange peut rapprocher deux pions d'un coup
+    let couche = [], apres = [], rang = 0, tri = false, N = 0, bas = 65535, explores = 0, fini = null, coupe = false, nc = 0, x1 = 0, x2 = 0, b0 = 0;
+    const C = new Uint8Array(24), met = (c, v) => { const w = R.etats[b0 + c]; x1 ^= Z1[c * 32 + w] ^ Z1[c * 32 + v]; x2 ^= Z2[c * 32 + w] ^ Z2[c * 32 + v]; C[nc++] = c; C[nc++] = v; };
+    const place = (a, b) => { const M = R.index.length - 1; let t = (a ^ Math.imul(b, 31)) & M, o; while ((o = R.index[t]) >= 0 && !(R.h1[o] === a && R.h2[o] === b)) t = t + 1 & M; return t; };
+    const poser = (g, h, p, coup, ech) => {       // range la position C, tirée de la position p, si on ne la connaît pas déjà en aussi court
+      if (g + h % 1000 - (ech ? 1 : 0) > limite) return;   // trop loin du but pour les coups qui restent
+      let t = place(x1, x2); const o = R.index[t]; if (o >= 0 && R.g[o] <= g) return;
+      if (N >= R.cap) { agrandir(R, R.cap * 2); for (let i = 0; i < N; i++) R.index[place(R.h1[i], R.h2[i])] = i; t = place(x1, x2); }
+      const i = N++, d = i * T; if (p >= 0) R.etats.copyWithin(d, p * T, p * T + T); else R.etats.set(s0, d);
+      for (let q = 0; q < nc; q += 2) R.etats[d + C[q]] = C[q + 1];
+      R.g[i] = g; R.h[i] = h; R.pere[i] = p; R.coup[i] = coup; R.h1[i] = x1; R.h2[i] = x2; R.index[t] = i;
+      if (large) { apres.push(i); return; }
+      const reste = h % 1000 + (h >= 1000 ? 6 : 0), f = Math.min(65534, Math.round((g + poids * (reste && R.etats[d + iE] ? reste - 1 : reste)) * 4));   // un échange peut rapprocher deux pions d'un coup
+      R.suite[i] = R.tete[f]; R.tete[f] = i; if (f < bas) bas = f;
     };
+    let h0 = 0; for (let i = 0; i < n; i++) if (s0[i]) h0 += dist[s0[i] - 1][i];
+    for (let i = 0; i < T; i++) { x1 ^= Z1[i * 32 + s0[i]]; x2 ^= Z2[i * 32 + s0[i]]; }
+    const uB = tB < 0 ? -1 : s0.subarray(0, n).indexOf(tB + 1);
+    /* à distance égale du but, mieux vaut garder ses ponts, ses roues de secours, son échange et ses coups de jeton blanc */
+    const note = i => { const d = i * T; let k = R.h[i] * 4 - 3 * R.etats[d + iB] - 4 * R.etats[d + iE]; for (let q = n; q < iR; q++) k -= R.etats[d + q]; for (let q = iR; q < iB; q++) k += 3 * R.etats[d + q]; return k; };
+    const finir = r => { fini = r; if (reserve.length < 2) reserve.push(R); return r; };
+    if (perdu(h0, s0[iE]) || (uB >= 0 && dist[tB][uB] > s0[iB])) fini = false; else poser(0, h0, -1, 0, s0[iE]);
     return {
       get explores() { return explores; }, get coupe() { return coupe; },
       avancer(budget = 5000) {                    // undefined : à poursuivre ; null : pas trouvé ; sinon la liste des coups
         if (fini !== null) return fini || null;
         while (budget-- > 0) {
-          while (bas < piles.length && !(piles[bas] && piles[bas].length)) bas++;
-          if (bas >= piles.length || explores > max) { coupe = explores > max; fini = false; return null; }
-          const i = piles[bas].pop(), N = noeuds[i], S = N.s;
-          if (N.h === 0) return fini = chemin(i);
-          if (vus.get(cle(S)) < N.g) continue;
-          explores++;
+          let i;
+          if (large) {
+            if (rang >= couche.length) { couche = apres.sort((a, b) => note(a) - note(b) || R.h1[a] - R.h1[b]); apres = []; rang = 0; if (couche.length > large) { couche.length = large; tri = true; } }
+            if (!couche.length || explores > max) { coupe = tri || couche.length > 0; finir(false); return null; }
+            i = couche[rang++];
+          } else {
+            while (bas < 65535 && R.tete[bas] < 0) bas++;
+            if (bas >= 65535 || explores > max) { coupe = bas < 65535; finir(false); return null; }
+            i = R.tete[bas]; R.tete[bas] = R.suite[i];
+          }
+          const h = R.h[i], g = R.g[i];
+          if (h === 0) { const r = []; for (let q = i; R.pere[q] >= 0; q = R.pere[q]) r.push([ids[R.coup[q] >> 5], ids[R.coup[q] & 31]]); return finir(r.reverse()); }
+          if (R.index[place(R.h1[i], R.h2[i])] !== i) continue;   // retrouvée depuis par un chemin plus court
+          explores++; b0 = i * T;
           for (let u = 0; u < n; u++) {
-            const t = S[u] - 1; if (t < 0 || (t === tB && !S[iB])) continue;
-            for (const [v, j, verrou] of sortie[t][u]) {
-              if (S[v] || (j >= 0 && !S[n + j]) || (verrou && !S[iO])) continue;
-              const rv = rds.indexOf(v); if (rv >= 0 && S[iR + rv]) continue;
-              const h = N.h - dist[t][u] + dist[t][v]; if (h >= 99) continue;
-              const s = S.slice(); s[v] = t + 1; s[u] = 0;
-              if (t === tB) s[iB]--; if (j >= 0) s[n + j]--;
-              const ru = rds.indexOf(u); if (ru >= 0) s[iR + ru] = 1; if (v === clef) s[iO] = 1;
-              ajouter(s, N.g + 1, h, i, u, v);
+            const t = R.etats[b0 + u] - 1; if (t < 0 || (t === tB && !R.etats[b0 + iB])) continue;
+            const E = sortie[t][u], dt = dist[t], ech = R.etats[b0 + iE];
+            for (let e = 0; e < E.length; e += 3) {
+              const v = E[e], j = E[e + 1], S = R.etats;
+              if (S[b0 + v] || (j >= 0 && !S[b0 + n + j]) || (E[e + 2] && !S[b0 + iO]) || (roue[v] >= 0 && S[b0 + iR + roue[v]])) continue;
+              const nh = h - dt[u] + dt[v]; if (perdu(nh, ech) || (t === tB && dt[v] >= S[b0 + iB])) continue;
+              nc = 0; x1 = R.h1[i]; x2 = R.h2[i]; met(v, t + 1); met(u, 0);
+              if (t === tB) met(iB, S[b0 + iB] - 1); if (j >= 0) met(n + j, S[b0 + n + j] - 1);
+              if (roue[u] >= 0) met(iR + roue[u], 1); if (v === clef && !S[b0 + iO]) met(iO, 1);
+              poser(g + 1, nh, i, u << 5 | v, ech);
             }
-            if (t === tE && S[iE]) for (const v of troc[u]) {
-              const w = S[v] - 1; if (w < 0 || !animal[w]) continue;
-              const h = N.h - dist[t][u] + dist[t][v] - dist[w][v] + dist[w][u]; if (h >= 99) continue;
-              const s = S.slice(); s[v] = t + 1; s[u] = w + 1; s[iE] = 0; if (v === clef || u === clef) s[iO] = 1; ajouter(s, N.g + 1, h, i, u, v);
+            if (t === tE && ech) for (const v of troc[u]) {
+              const w = R.etats[b0 + v] - 1; if (w < 0 || !animal[w]) continue;
+              const nh = h - dt[u] + dt[v] - dist[w][v] + dist[w][u]; if (perdu(nh, 0)) continue;
+              nc = 0; x1 = R.h1[i]; x2 = R.h2[i]; met(v, t + 1); met(u, w + 1); met(iE, 0);
+              if ((v === clef || u === clef) && !R.etats[b0 + iO]) met(iO, 1); poser(g + 1, nh, i, u << 5 | v, 0);
             }
           }
         }
         return undefined;
       }
     };
+  };
+  /* Raccourcit une solution trop longue en refaisant de petits bouts de chemin. */
+  function* raccourcir(pl, jeu, but, coups, budget) {
+    const copie = j => JSON.parse(JSON.stringify(j)), rejouer = c => { const j = copie(jeu), r = [copie(j)]; for (const m of c) { if (!PT.appliquer(pl, j, ...m)) return null; r.push(copie(j)); } return PT.gagne(j.pos, but) ? r : null; };
+    let etapes = rejouer(coups);
+    for (const w of [24, 36]) for (let i = coups.length - w; i > -w && budget > 0; i -= 8) {
+      const a = Math.max(0, i), b = Math.min(coups.length, a + w), vise = Object.fromEntries(Object.entries(etapes[b].pos).filter(e => e[1]));
+      const s = PT.solveur(pl, etapes[a], vise, 1.3, 6000); let c; while ((c = s.avancer(300)) === undefined) yield; budget -= s.explores;
+      if (!c || c.length >= b - a) continue;
+      const n = [...coups.slice(0, a), ...c, ...coups.slice(b)], e = rejouer(n); if (e) { coups = n; etapes = e; }
+    }
+    return coups;
+  }
+  /* Cherche une solution par petites tranches : { coups, sur }. Sans coups, `sur` dit si c'est vraiment perdu dans la limite de coups (tout a été essayé) ou seulement introuvable. */
+  PT.trouver = function* (pl, jeu, but, essais = PT.ESSAIS, limite = Infinity) {
+    for (const e of essais) {
+      const [poids, max, large = 0] = e, s = PT.solveur(pl, jeu, but, poids, max, large, limite); let c; while ((c = s.avancer(300)) === undefined) yield e;
+      if (c) return { coups: c.length > 30 ? yield* raccourcir(pl, jeu, but, c, 120000) : c, sur: true };
+      if (!s.coupe) return { coups: null, sur: true };
+    }
+    return { coups: null, sur: false };
   };
   PT.resoudre = (niv, poids, max) => PT.solveur(niv.plateau, PT.debut(niv), niv.but, poids, max).avancer(Infinity);
 

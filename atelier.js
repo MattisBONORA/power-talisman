@@ -102,11 +102,11 @@
   /* ---------- vérification et mélange ---------- */
   const tranches = (moi, f) => { const pas = () => { if (moi !== travail) return; const t = performance.now(); let r; do r = f(); while (r === undefined && performance.now() - t < 14); if (r === undefined) setTimeout(pas); }; setTimeout(pas); };
   function verifier() {
-    const moi = ++travail, niv = niveau(); let e = 0, s = null;
+    const moi = ++travail, niv = niveau(), recherche = PT.trouver(niv.plateau, PT.debut(niv), niv.but);
     if (PT.gagne(niv.depart, niv.but)) return dire('Le départ est identique au modèle : mélange les jetons.');
     tranches(moi, () => {
-      s = s || PT.solveur(niv.plateau, PT.debut(niv), niv.but, ...PT.ESSAIS[e]); const c = s.avancer(300); if (c === undefined) return;
-      if (c === null) { if (s.coupe && ++e < PT.ESSAIS.length) { s = null; return; } outils(); dire(s.coupe ? 'Je n\'ai pas trouvé de solution. Réussis-le toi-même avec « Essayer » pour pouvoir le publier.' : 'Impossible à finir : change le départ ou ajoute des traits.'); return true; }
+      const r = recherche.next(); if (!r.done) return; const c = r.value.coups;
+      if (!c) { outils(); dire(!r.value.sur ? 'Je n\'ai pas trouvé de solution. Réussis-le toi-même avec « Essayer » pour pouvoir le publier.' : 'Impossible à finir : change le départ ou ajoute des traits.'); return true; }
       b.solution = c; garder(); outils(); dire(`Faisable en ${c.length} coups.`); return true;
     });
   }

@@ -1,16 +1,18 @@
 /* Power Talisman — accueil, partie, tutoriel, sauvegarde. */
 {
   const $ = id => document.getElementById(id), { U, R } = PT, CLE = 'power-talisman', INFINI = 5;
-  $('symboles').innerHTML = PT.definitions();
+  $('symboles').innerHTML = PT.definitions();   // intro.js en a déjà posé une partie pour le dragon
 
   /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier) */
-  let etat = { v: 2, mode: 'modele', m: 0, i: 0, n: 1, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false };
-  let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null;   // route : position connue -> coups qui mènent au modèle
+  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, compte: null, quand: 0 });
+  let etat = NEUF();
+  let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0];   // route : position connue -> coups qui mènent au modèle
 
-  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch { } };
+  const garder = () => { etat.quand = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch { } if (PT.compte) PT.compte.change(); };
   const bruit = (...a) => etat.son && PT.bruit(...a);
-  const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)];
-  const nbEtoiles = (c, par) => !par || c <= Math.ceil(par * 1.25) ? 3 : c <= par * 2 ? 2 : 1;
+  /* un record : [meilleur nombre de coups, meilleur temps en secondes, étoiles gagnées]. Étoiles : 1 = fini, 2 = objectif de coups, 4 = objectif de temps. Une étoile gagnée reste acquise. */
+  const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)], etoiles = r => r ? (r[2] & 1) + (r[2] >> 1 & 1) + (r[2] >> 2 & 1) : 0;
+  const secondes = () => Math.floor(etat.temps / 1000), duree = s => `${s / 60 | 0}:${deuxieme(s % 60)}`;
   const modeleOuvert = m => etat.tout || m === 0 || !!rec(m - 1, 9) || (m < INFINI && [...Array(10).keys()].some(i => rec(m, i)));
   const niveauOuvert = (m, i) => etat.tout || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
   const deuxieme = v => String(v).padStart(2, '0');
@@ -29,6 +31,7 @@
   const REGLES = [
     ['glisser', 'Glisser', 'Touche un jeton relié à une case vide, ou tire-le du doigt : il suit le trait jusqu\'à la case.', trait() + en(34, PT.puits()) + PT.jeton('dragon', -34, 0, 22), () => true],
     ['modele', 'Le modèle', 'Tu gagnes quand chaque jeton est à sa place du modèle. La couleur autour d\'une case dit qui y va, et une coche confirme.', en(-30, PT.puits('serpent'), .78) + en(30, PT.puits('serpent') + PT.jeton('serpent') + coche.replace('"coche"', '""'), .78), () => true],
+    ['etoiles', 'Les trois étoiles', `Une pour finir, une pour les coups, une pour le temps (un indice ajoute ${PT.INDICE} s). Après la barre, le maximum conseillé : 12/80. Tu peux le dépasser.`, [-42, 0, 42].map((x, i) => PT.etoile(x, i === 1 ? -3 : 4, i === 1 ? 21 : 17, true)).join(''), () => true],
     ['blanc', 'Le jeton blanc', `${PT.REGLES.blanc} déplacements maximum par niveau : le chiffre indique ce qu'il lui reste. Il n'a droit ni à la RDS ni à la case monstre.`, trait() + en(34, PT.puits()) + PT.jeton('blanc', -34, 0, 22) + `<text class="reste" x="-34" y="8" style="font-size:22px">${PT.REGLES.blanc}</text>`, n => !chezLui(n, 'blanc')],
     ['pont2', 'Le pont fragile', `Il a ${PT.REGLES.pont} planches. Chaque jeton qui passe en fait tomber une. Sans planche, le pont est coupé. Le jeton noir n'y a pas droit.`, `<g transform="translate(0 -17) scale(.78)">${planches(3)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g><g transform="translate(0 17) scale(.78)">${planches(1)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g>`, n => aLien(n, 'pont')],
     ['noir', 'Le jeton noir', 'Il ne bouge pas, sauf sur les traits rouges. Il faut faire avec.', PT.jeton('noir', 0, 0, 27), n => Object.values(n.but).includes('noir')],
@@ -54,29 +57,29 @@
 
   /* ce que lance le bouton Jouer : la partie en cours, ou le niveau d'après si elle est gagnée */
   function reprise() {
-    const { mode, m, i, n, coups, gagne } = etat, perdu = mode === 'test' || (mode === 'jour' && etat.jour !== aujourdhui()) || (gagne && (mode === 'jour' || mode === 'code'));
+    const { mode, m, i, n, coups, temps, gagne } = etat, perdu = mode === 'test' || (mode === 'jour' && etat.jour !== aujourdhui()) || (gagne && (mode === 'jour' || mode === 'code'));
     if (perdu) return { mode: 'modele', m, i, coups: [] };
-    if (!gagne) return { mode, m, i, n, coups };
+    if (!gagne) return { mode, m, i, n, coups, temps };
     if (mode === 'infini') return { mode, n: n + 1, coups: [] };
     return i < 9 ? { mode, m, i: i + 1, coups: [] } : m < 4 ? { mode, m: m + 1, i: 0, coups: [] } : { mode: 'infini', n, coups: [] };
   }
 
   /* ---------- accueil ---------- */
-  const totalEtoiles = m => [...Array(10).keys()].reduce((s, i) => s + (rec(m, i) ? rec(m, i)[1] : 0), 0);
+  const totalEtoiles = m => [...Array(10).keys()].reduce((s, i) => s + etoiles(rec(m, i)), 0);
   const prochain = m => { const i = [...Array(10).keys()].find(i => !rec(m, i)); return i ?? 0; };
   const cadenas = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><use href="#i-cadenas" x="-12" y="-12" width="24" height="24"/></svg>', etoileSeule = `<svg viewBox="0 0 12 12" aria-hidden="true">${PT.etoile(6, 6.3, 5.8, true)}</svg>`;
   function accueil() {
-    const ici = reprise();
-    $('chemin').innerHTML = PT.MODELES.map((M, m) => {
-      const ouvert = modeleOuvert(m), but = PT.constellation(M.ronds, M.liens.split(' ').map(l => l.split('-')));
-      return `<article class="modele${ouvert ? '' : ' ferme'}"><button data-modele="${m}" aria-expanded="${ouvert && deplie === m}" ${ouvert ? '' : 'disabled'}>${but}<div><h2>${M.titre}</h2><small>${ouvert ? M.nom : `Termine le modèle ${m} pour l'ouvrir`}</small></div><span class="total">${ouvert ? totalEtoiles(m) + '/30' + etoileSeule : cadenas}</span></button>`
-        + (ouvert && deplie === m ? `<div class="dix">${[...Array(10)].map((_, i) => { const o = niveauOuvert(m, i), r = rec(m, i), la = ici.mode === 'modele' && ici.m === m && ici.i === i; return `<button data-m="${m}" data-i="${i}" ${o ? '' : 'disabled'} class="${la ? 'la' : ''}" aria-label="Niveau ${i + 1}${i === 9 ? ', monstre' : ''}${r ? ', ' + r[1] + ' étoiles sur 3' : o ? '' : ', verrouillé'}">${i === 9 ? `<svg class="gueule" viewBox="-36 -36 72 72" aria-hidden="true">${PT.gouffre}</svg>` : `<span>${i + 1}</span>${r ? PT.troisEtoiles(r[1]) : ''}`}</button>`; }).join('')}</div>` : '') + '</article>';
+    const q = reprise(), traits = PT.MODELES.map(M => PT.constellation(M.ronds, M.liens.split(' ').map(l => l.split('-'))));
+    $('onglets').innerHTML = PT.MODELES.map((M, m) => `<button data-modele="${m}" aria-pressed="${deplie === m}" class="${modeleOuvert(m) ? '' : 'ferme'}" aria-label="${M.nom}, ${M.titre}${modeleOuvert(m) ? '' : ', verrouillé'}">${traits[m]}${modeleOuvert(m) ? '' : cadenas}</button>`).join('');
+    $('modeles').innerHTML = PT.MODELES.map((M, m) => {
+      const ouvert = modeleOuvert(m);
+      return `<article class="modele${ouvert ? '' : ' ferme'}${deplie === m ? ' ici' : ''}">${traits[m]}<div><h2>${M.titre}</h2><small>${ouvert ? M.nom : `Termine le modèle ${m} pour l'ouvrir`}</small></div><span class="total">${ouvert ? totalEtoiles(m) + '/30' + etoileSeule : cadenas}</span>`
+        + `<div class="dix">${[...Array(10)].map((_, i) => { const o = ouvert && niveauOuvert(m, i), r = rec(m, i), la = q.mode === 'modele' && q.m === m && q.i === i; return `<button data-m="${m}" data-i="${i}" ${o ? '' : 'disabled'} class="${la ? 'la' : ''}" aria-label="Niveau ${i + 1}${i === 9 ? ', monstre' : ''}${r ? ', ' + etoiles(r) + ' étoiles sur 3' : o ? '' : ', verrouillé'}">${i === 9 ? `<svg class="gueule" viewBox="-36 -36 72 72" aria-hidden="true">${PT.gouffre}</svg>` : `<span>${i + 1}</span>`}${r ? PT.troisEtoiles(etoiles(r)) : ''}</button>`; }).join('')}</div></article>`;
     }).join('');
-    const q = reprise();
     $('continuer').querySelector('span').textContent = { infini: `Épreuve infinie ${q.n}`, jour: 'Défi du jour', code: 'Niveau reçu' }[q.mode] || `${PT.MODELES[q.m].titre}, niveau ${q.i + 1}`;
     const texte = (mode, t, ferme) => { const b = document.querySelector(`#modes [data-mode=${mode}]`); b.lastElementChild.textContent = t; b.disabled = !!ferme; };
     const inf = modeleOuvert(INFINI); texte('infini', inf ? `Épreuve ${etat.n}` : 'Après le modèle\u00a05', !inf);
-    const j = etat.records['jour-' + aujourdhui()]; texte('jour', j ? `Réussi en ${j[0]} coups` : 'Chaque jour');
+    const j = etat.records['jour-' + aujourdhui()]; texte('jour', !j ? 'Chaque jour' : j[1] === null ? 'Réussi' : `${j[0]} coups, ${duree(j[1])}`);
   }
   $('embleme').innerHTML = `<svg viewBox="-165 -66 330 132">${PT.rosace([-66, -66, 132, 132])}${[['serpent', -128, 10, 25], ['tigre', 128, 10, 25], ['boeuf', -78, -2, 34], ['coq', 78, -2, 34], ['dragon', 0, -4, 52]].map(([p, x, y, r]) => `<circle cx="${x + 1}" cy="${y + 5}" r="${r}" fill="#020b0a" opacity=".45"/>` + PT.jeton(p, x, y, r)).join('')}</svg>`;
 
@@ -89,7 +92,9 @@
   /* ---------- dessin de la partie ---------- */
   const lieu = k => { const [x, y] = niv.plateau.ronds[k]; return `translate(${x * U}px,${y * U}px)`; };
   function dessiner() {
-    const pl = niv.plateau, svg = $('plateau'), b = PT.boite(pl, R + 12), ordre = Object.keys(jeu.pos).filter(k => jeu.pos[k]);
+    const svg = $('plateau'), marge = R + 9; taille = [svg.clientWidth, svg.clientHeight]; forme = forme || niv.plateau;
+    niv.plateau = taille[0] > 50 && taille[1] > 50 ? PT.ajuster(forme, ...taille, marge) : forme;
+    const pl = niv.plateau, b = PT.boite(pl, marge), ordre = Object.keys(jeu.pos).filter(k => jeu.pos[k]);
     svg.setAttribute('viewBox', b.join(' ')); svg.classList.remove('fini');
     const { fond, dessus } = PT.dessinerTraits(pl);
     svg.innerHTML = PT.rosace(b) + fond
@@ -98,6 +103,8 @@
       + dessus + (pl.cle ? `<g transform="translate(${pl.ronds[pl.cle][0] * U} ${pl.ronds[pl.cle][1] * U})">${PT.insigneCle}</g>` : '');
     const [boite, mini] = PT.miniature(pl, niv.but); for (const x of ['mini', 'grand']) { $(x).setAttribute('viewBox', boite); $(x).innerHTML = mini; }
   }
+  /* écran tourné ou fenêtre agrandie : on redessine à la bonne taille */
+  new ResizeObserver(() => { const s = $('plateau'); if (ecran !== 'partie' || !niv || geste || (Math.abs(s.clientWidth - taille[0]) < 4 && Math.abs(s.clientHeight - taille[1]) < 4)) return; dessiner(); rafraichir(); if (fini()) s.classList.add('fini'); }).observe($('plateau'));
   const elPion = p => $('plateau').querySelector(`[data-p="${p}"]`), elCase = k => $('plateau').querySelector(`[data-r="${k}"]`);
   const ou = p => Object.keys(jeu.pos).find(k => jeu.pos[k] === p), cases = k => PT.destinations(niv.plateau, jeu, k);
 
@@ -119,9 +126,26 @@
     for (const e of svg.querySelectorAll('.serrure')) e.classList.toggle('ouvert', jeu.ouvert);
     for (const k of pl.rds) elCase(k).classList.toggle('ferme', !!jeu.ferme[k]);
     choisi = null;
-    $('coups').textContent = etat.coups.length; $('places').textContent = bons + '/' + Object.keys(niv.but).length; $('objectif').textContent = niv.par || '–';
-    $('annuler').disabled = $('refaire').disabled = !etat.coups.length; $('indice').disabled = fini();
+    $('places').textContent = bons; viser();
+    proposer(0); $('annuler').disabled = $('refaire').disabled = !etat.coups.length; $('indice').disabled = fini();
   }
+  /* nombre de coups autorisés, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
+  const maxi = () => niv.par && etat.mode !== 'test' ? PT.objectifs(niv.par).max : Infinity, reste = () => maxi() - etat.coups.length;
+  /* les trois compteurs, chacun avec l'étoile qu'il peut donner */
+  function viser() {
+    const o = niv.par && PT.objectifs(niv.par), met = (id, t, passe, dit) => { const e = $(id); e.innerHTML = t === null ? '' : etoileSeule + t; e.classList.toggle('passe', !!passe); e.setAttribute('aria-label', dit); };
+    met('oCoups', o ? o.coups : null, o && etat.coups.length > o.coups, o ? `étoile jusqu'à ${o.coups} coups` : ''); met('oTemps', o ? duree(o.temps) : null, o && secondes() > o.temps, o ? `étoile jusqu'à ${duree(o.temps)}` : '');
+    met('oPlaces', Object.keys(niv.but).length, false, `étoile à ${Object.keys(niv.but).length} jetons bien placés`); $('temps').textContent = duree(secondes());
+    $('coups').textContent = etat.coups.length; $('maxi').textContent = maxi() < Infinity ? `/${maxi()}` : ''; $('coups').classList.toggle('presque', reste() <= 10);
+  }
+  /* le chrono : il part au premier coup et s'arrête dans les menus, les fenêtres et quand la page est cachée */
+  let tic = performance.now();
+  setInterval(() => {
+    const t = performance.now(), passe = Math.min(1000, t - tic); tic = t;
+    if (ecran !== 'partie' || !etat.parti || etat.gagne || document.hidden || document.querySelector('dialog[open]:not(#modele)')) return;
+    const avant = secondes(); etat.temps += passe; if (secondes() !== avant) viser();
+  }, 200);
+  addEventListener('pagehide', () => garder()); document.addEventListener('visibilitychange', () => { if (document.hidden) garder(); });
   function offrir(e, oui) {
     e.classList.toggle('offert', oui); if (e.dataset.p) return;
     if (oui) { e.setAttribute('tabindex', 0); e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Aller sur cette case'); } else ['tabindex', 'role', 'aria-label'].forEach(a => e.removeAttribute(a));
@@ -139,20 +163,24 @@
     const p = jeu.pos[de], q = jeu.pos[vers], d = cases(de).find(x => x.vers === vers), ouvert = jeu.ouvert; calcul++;
     if (!PT.appliquer(niv.plateau, jeu, de, vers)) return rafraichir();
     suite = suite && suite.length && suite[0][0] === de && suite[0][1] === vers ? suite.slice(1) : null;
-    etat.coups.push([de, vers]); garder(); rafraichir();
+    etat.coups.push([de, vers]); etat.parti = true; garder(); rafraichir();
     const r = d.lien in jeu.ponts ? jeu.ponts[d.lien] : null, verrous = aLien(niv, 'verrou');
     dire(q ? `Échange fait avec : ${PT.NOMS[q].toLowerCase()}.` : verrous && jeu.ouvert && !ouvert ? 'Clic ! Les cadenas sont ouverts.' : r === 0 ? 'Dernière planche tombée : le pont est coupé.' : r ? `Une planche est tombée : encore ${r} passage${r > 1 ? 's' : ''}.` : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc ne peut plus bouger.' : niv.plateau.rds.includes(de) ? 'Cette RDS est maintenant fermée.' : '');
     if (r !== null) bruit(130, .16, .12); bruit(niv.but[vers] === p ? 587 : 294, .12, .09);
     if (fini()) return gagner();
+    if (reste() === 0) return plein();             // prévenu une seule fois, sans être bloqué
     if (!Object.keys(jeu.pos).some(k => cases(k).length)) dire('Plus aucun coup possible : annule ou recommence.');
+    else if ([20, 10, 5].includes(reste())) dire(`Plus que ${reste()} coups avant le maximum.`);
   }
+  function plein() { rafraichir(); dire(''); $('tplein').textContent = `${maxi()} coups joués`; if (!$('plein').open) $('plein').showModal(); }
   function gagner() {
-    const c = etat.coups.length, cle = cleNiveau(), avant = cle && etat.records[cle], n = nbEtoiles(c, niv.par), nouveau = etat.mode === 'modele' && etat.i === 9 && !avant;
-    if (cle && (!avant || c < avant[0])) etat.records[cle] = [c, Math.max(n, avant ? avant[1] : 0)];
+    const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), gagnees = 1 | (!o || c <= o.coups ? 2 : 0) | (!o || t <= o.temps ? 4 : 0), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), nouveau = etat.mode === 'modele' && etat.i === 9 && !avant;
+    if (cle) etat.records[cle] = [mieux(avant && avant[0], c), mieux(avant && avant[1], t), gagnees | (avant ? avant[2] : 0)];
     etat.gagne = true; garder(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13));
     if (essai) essai.reussi(etat.coups.slice());
-    const e = $('gagne').querySelector('.grandes'); e.innerHTML = [0, 1, 2].map(i => PT.etoile(36 + i * 72, i === 1 ? 35 : 42, 33, i < n)).join(''); e.setAttribute('aria-label', n + (n > 1 ? ' étoiles' : ' étoile') + ' sur 3');
-    $('bilan').textContent = `${c} coups` + (niv.par ? `, pour un objectif de ${niv.par}.` : '.') + (avant && c < avant[0] ? ` Ton record était de ${avant[0]}.` : '');
+    $('trio').innerHTML = [[2, `${c} coups`, o && `objectif ${o.coups}`], [1, 'Réussi', ''], [4, duree(t), o && `objectif ${duree(o.temps)}`]].map(([b, x, y]) => `<div><svg viewBox="0 0 72 72" role="img" aria-label="${gagnees & b ? 'Étoile gagnée' : 'Étoile manquée'}">${PT.etoile(36, 37, 33, gagnees & b)}</svg><b>${x}</b><small>${y || ''}</small></div>`).join('');
+    const bat = [avant && avant[0] !== null && c < avant[0] && 'de coups', avant && avant[1] !== null && t < avant[1] && 'de temps'].filter(Boolean);
+    $('bilan').textContent = bat.length ? `Nouveau record ${bat.join(' et ')} !` : niv.par && c <= niv.par && !etat.aide ? 'Aucune solution plus courte n\'est connue. Bravo !' : niv.par ? `Meilleure solution connue : ${niv.par} coups.` : '';
     $('cadeau').hidden = !nouveau; $('cadeau').textContent = etat.m < 4 ? `Modèle ${etat.m + 2} débloqué : ${(PT.MODELES[etat.m + 1] || {}).titre || ''}` : 'Mode infini débloqué !';
     $('suivant').textContent = { modele: etat.i < 9 ? 'Niveau suivant' : etat.m < 4 ? 'Passer au modèle ' + (etat.m + 2) : 'Entrer dans l\'infini', infini: 'Épreuve suivante', test: 'Retour à l\'atelier' }[etat.mode] || 'Retour au menu';
     $('sortir').hidden = !['modele', 'infini'].includes(etat.mode);
@@ -165,45 +193,73 @@
     if (etat.mode === 'test') return essai && { ...essai.niv, solution: essai.solution || [], par: (essai.solution || []).length };
     return PT.niveau(etat.m, etat.i);
   }
-  function charger(coups = []) {
-    calcul++; suite = null; if (etat.mode !== 'test') essai = null;
-    niv = obtenir(); if (!niv) { etat.mode = 'modele'; etat.code = null; niv = obtenir(); coups = []; }
+  function charger(coups = [], temps = 0) {
+    calcul++; suite = null; tenace = ''; if (etat.mode !== 'test') essai = null;
+    niv = obtenir(); if (!niv) { etat.mode = 'modele'; etat.code = null; niv = obtenir(); coups = []; temps = 0; }
     if (niv.solution.length) niv.par = niv.solution.length;
-    route = new Map(); baliser(PT.debut(niv), niv.solution);
+    niv = { ...niv }; forme = null; route = new Map(); baliser(PT.debut(niv), niv.solution);
     const M = PT.MODELES[etat.m];
     [$('t1').textContent, $('t2').textContent] = { modele: [M.titre, `${M.nom}, niveau ${etat.i + 1}${etat.i === 9 ? ', monstre' : ''}`], infini: [`Épreuve ${etat.n}`, niv.nom], jour: ['Défi du jour', etat.jour.split('-').reverse().join('/')], code: [niv.nom || 'Niveau reçu', etat.code && etat.code.id.length < 14 ? etat.code.id : 'Code complet'], test: [niv.nom || 'Mon niveau', 'Essai'] }[etat.mode];
-    remettre(coups); garder(); aller('partie'); dessiner(); rafraichir(); dire(''); tutoriel();
-    if (!niv.solution.length) { const ici = niv; chercher(PT.debut(niv), c => { if (ici !== niv || !c) return; baliser(PT.debut(niv), c); if (!niv.par || c.length < niv.par) { niv.par = c.length; $('objectif').textContent = niv.par; } }, true); }
+    remettre(coups); etat.temps = temps; etat.parti = temps > 0 || etat.coups.length > 0; if (!etat.parti) etat.aide = false; garder(); aller('partie'); dessiner(); rafraichir(); dire(''); tutoriel();
+    if (!niv.solution.length) { const ici = niv; chercher(PT.debut(niv), c => { if (ici !== niv || !c) return; baliser(PT.debut(niv), c); if (!niv.par || c.length < niv.par) { niv.par = c.length; viser(); } }, true); }
   }
 
   /* ---------- solveur en tâche de fond ---------- */
-  function chercher(depart, fin, libre) {
-    const moi = libre ? null : ++calcul, ici = niv, essais = PT.ESSAIS; let e = 0, s = null, sur = false;
-    depart = JSON.parse(JSON.stringify(depart));
+  function chercher(depart, fin, libre, essais, limite = Infinity, muet = false) {
+    const moi = libre ? null : ++calcul, ici = niv, recherche = PT.trouver(niv.plateau, JSON.parse(JSON.stringify(depart)), niv.but, essais, limite); let lent = false;
     const pas = () => {
       if (ici !== niv || (moi !== null && moi !== calcul)) return;
-      if (!s) s = PT.solveur(niv.plateau, depart, niv.but, ...essais[e]);
-      const t = performance.now(); let c;
-      do c = s.avancer(300); while (c === undefined && performance.now() - t < 14);
-      if (c === undefined) return setTimeout(pas);
-      if (c === null) { sur = !s.coupe; if (!sur && ++e < essais.length) { s = null; return setTimeout(pas); } }
-      fin(c, sur);
+      const t = performance.now(); let r;
+      do r = recherche.next(); while (!r.done && performance.now() - t < 14);
+      if (r.done) return fin(r.value.coups, r.value.sur);
+      if (!libre && !muet && !lent && r.value && r.value[2]) { lent = true; dire('Je cherche un chemin plus long…'); }
+      setTimeout(pas);
     };
     setTimeout(pas);
   }
   const baliser = (depart, c) => { const j = JSON.parse(JSON.stringify(depart)); c.forEach((m, i) => { const k = PT.empreinte(j), r = route.get(k); if (!r || r.length > c.length - i) route.set(k, c.slice(i)); PT.appliquer(niv.plateau, j, ...m); }); };
   /* combien de coups annuler pour retrouver une position dont on connaît la solution */
-  function reculer() { const j = PT.debut(niv); let bon = 0; etat.coups.forEach((m, i) => { PT.appliquer(niv.plateau, j, ...m); if (route.has(PT.empreinte(j))) bon = i + 1; }); return etat.coups.length - bon; }
+  function reculer() { const j = PT.debut(niv); let bon = 0; etat.coups.forEach((m, i) => { PT.appliquer(niv.plateau, j, ...m); const r = route.get(PT.empreinte(j)); if (r && i + 1 + r.length <= maxi()) bon = i + 1; }); return etat.coups.length - bon; }
+  /* Le plus petit retour en arrière qui laisse assez de coups pour finir. Si annuler k coups suffit, en annuler plus suffit aussi : on coupe en deux à chaque essai. */
+  function remonter(fin) {
+    const total = etat.coups.length, place = maxi() - total; let bas = Math.max(1, 1 - place), haut = reculer();
+    const pas = () => {
+      if (haut <= bas) { chasse = 0; return fin(haut); }
+      const k = bas + haut >> 1, j = PT.debut(niv); etat.coups.slice(0, total - k).forEach(m => PT.appliquer(niv.plateau, j, ...m));
+      chercher(j, c => { if (c) { baliser(j, c); haut = k; } else bas = k + 1; pas(); }, false, [[2.5, 40000], [0, 40000, 500]], place + k, true); chasse = calcul;
+    };
+    pas();
+  }
+  /* le bouton Annuler propose de revenir d'un coup là où c'est encore faisable */
+  function proposer(n) { recul = n > 1 ? n : 0; $('annuler').textContent = recul ? `Annuler ${recul}` : 'Annuler'; $('annuler').classList.toggle('or', !!recul); $('indice').classList.toggle('or', !recul); }
+  /* L'indice regarde aussi loin que le maximum de coups à partir d'ici, même au-delà de ce qu'il reste : trouvé, trouvé mais trop loin, ou pas trouvé. */
   function indice() {
     if (!(suite && suite.length)) suite = route.get(PT.empreinte(jeu)) || null;
+    const ici = PT.empreinte(jeu); if (ici === tenace) tenace = '*';       // deuxième appui après « trop loin » : on montre quand même
+    let loin = null; if (tenace !== '*' && suite && suite.length > reste()) { loin = suite; suite = null; }
     if (suite && suite.length) {
       const [a, b] = suite[0], p = jeu.pos[a], g = elPion(p);
       if (g.classList.contains('aide')) return jouer(a, b);
-      rafraichir(); g.classList.add('aide'); choisi = a; offrir(cibleDe({ vers: b, echange: !!jeu.pos[b] }), true);
-      return dire(jeu.pos[b] ? 'Échange ces deux jetons.' : `${PT.NOMS[p]} : va vers la case qui clignote.`);
+      etat.temps += PT.INDICE * 1000; etat.parti = etat.aide = true; garder(); rafraichir(); g.classList.add('aide'); choisi = a; offrir(cibleDe({ vers: b, echange: !!jeu.pos[b] }), true);
+      return dire((jeu.pos[b] ? 'Échange ces deux jetons.' : `${PT.NOMS[p]} : va vers la case qui clignote.`) + ` (+${PT.INDICE}\u00a0s)`);
     }
-    dire('Je cherche…');
-    chercher(jeu, (c, sur) => { if (c && c.length) { baliser(jeu, c); suite = c; return indice(); } const n = reculer(); dire(n ? `${sur ? 'Position sans issue' : 'Je ne trouve pas d\'issue'} : annule ${n} coup${n > 1 ? 's' : ''} pour repartir du bon pied.` : 'Je ne trouve pas de solution à ce niveau.'); });
+    if (chasse && chasse === calcul) return;       // déjà en train de chercher
+    const encore = ici === seche, essais = encore ? PT.ESSAIS_LONGS : PT.ESSAIS; seche = ''; dire('Je cherche…');
+    const bilan = (c, sur) => {
+      chasse = 0;
+      if (c && c.length) { baliser(jeu, c); suite = c; return indice(); }
+      if (!sur && !encore) seche = ici; if (!etat.coups.length) return conclure(0, sur); dire(loin ? 'Trouvé, mais trop loin. Je cherche où revenir…' : 'Pas trouvé. Je cherche où revenir…'); remonter(n => conclure(n, sur));
+    };
+    const conclure = (n, sur) => {
+      const annule = `annule ${n} coup${n > 1 ? 's' : ''}`; proposer(n);
+      if (loin) { tenace = ici; suite = loin; dire(`Trouvé, mais trop loin : ${loin.length} coups, ${reste() > 0 ? `il t'en reste ${reste()}` : 'maximum dépassé'}. ${annule[0].toUpperCase() + annule.slice(1)}, ou retouche Indice pour continuer.`); }
+      else if (sur) dire(n ? `Pas de solution d'ici${maxi() < Infinity ? `, même en ${maxi()} coups` : ''} : ${annule}.` : 'Ce niveau n\'a pas de solution.');
+      else dire((encore ? 'Je n\'ai toujours pas trouvé.' : 'Pas trouvé. Retouche Indice pour chercher plus loin') + (encore ? (n ? ` Le plus sûr : ${annule}.` : '') : n ? `, ou ${annule}.` : '.'));
+    };
+    const serrer = () => { chercher(jeu, bilan, false, essais, reste()); chasse = calcul; };     // un chemin trop long est connu : en existe-t-il un qui tient dans ce qu'il reste ?
+    const trop = c => { loin = c; baliser(jeu, c); if (reste() > 0) serrer(); else bilan(null, true); };
+    if (loin) return trop(loin);
+    chercher(jeu, (c, sur) => c && c.length > reste() && tenace !== '*' ? trop(c) : bilan(c, sur), false, essais, maxi()); chasse = calcul;
   }
 
   /* ---------- gestes ---------- */
@@ -266,15 +322,16 @@
   });
 
   /* ---------- boutons ---------- */
-  const revenir = c => { calcul++; suite = null; remettre(c); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
-  const annuler = () => { if (etat.coups.length) revenir(etat.coups.slice(0, -1)); }, refaire = () => revenir([]);
+  const revenir = c => { calcul++; suite = null; tenace = ''; remettre(c); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
+  const annuler = () => { const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { etat.temps = 0; etat.parti = etat.aide = false; revenir([]); };
   const lancer = (mode, plus = {}) => { Object.assign(etat, plus, { mode }); charger(); };
   const sortir = () => { if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else aller('accueil'); };
   $('cible').onclick = () => $('modele').showModal(); $('annuler').onclick = annuler; $('refaire').onclick = refaire; $('indice').onclick = indice;
-  $('chemin').onclick = e => { const a = e.target.closest('[data-modele]'), b = e.target.closest('[data-i]'); if (b) return lancer('modele', { m: +b.dataset.m, i: +b.dataset.i }); if (a) { deplie = deplie === +a.dataset.modele ? -1 : +a.dataset.modele; accueil(); document.querySelector(`[data-modele="${a.dataset.modele}"]`).focus({ preventScroll: true }); } };
-  $('continuer').onclick = () => { const { coups, ...q } = reprise(); Object.assign(etat, q); charger(coups); };
+  $('chemin').onclick = e => { const a = e.target.closest('[data-modele]'), b = e.target.closest('[data-i]'); if (b) return lancer('modele', { m: +b.dataset.m, i: +b.dataset.i }); if (a) { deplie = +a.dataset.modele; accueil(); document.querySelector(`[data-modele="${deplie}"]`).focus({ preventScroll: true }); } };
+  $('continuer').onclick = () => { const { coups, temps, ...q } = reprise(); Object.assign(etat, q); charger(coups, temps); };
   $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ infini: () => lancer('infini'), jour: () => lancer('jour', { jour: aujourdhui() }), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); }, code: () => PT.atelier.codes() })[b.dataset.mode](); };
   $('suivant').onclick = () => { $('gagne').close(); if (etat.mode === 'infini') return lancer('infini', { n: etat.n + 1 }); if (etat.mode !== 'modele') return sortir(); if (etat.i < 9) return lancer('modele', { i: etat.i + 1 }); etat.m < 4 ? lancer('modele', { m: etat.m + 1, i: 0 }) : lancer('infini'); };
+  $('pAnnuler').onclick = () => { $('plein').close(); revenir(etat.coups.slice(0, -10)); }; $('pRefaire').onclick = () => { $('plein').close(); refaire(); }; $('pContinuer').onclick = () => $('plein').close();
   $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = () => { $('gagne').close(); sortir(); };
   $('jouer').onclick = () => $('regles').close();
   const majOptions = () => { $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
@@ -303,23 +360,34 @@
   /* ce que l'atelier utilise */
   PT.jeu = {
     get etat() { return etat; }, garder, aller, coche,
+    /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
+    get ecran() { return ecran; },
+    adopter: s => { etat = { ...NEUF(), son: etat.son, musique: etat.musique }; adopter(s); garder(); if (ecran === 'accueil') aller('accueil'); },
     tester: (q, solution, reussi) => { essai = { niv: q, solution, reussi }; etat.mode = 'test'; charger(); },
     recu: (code, id, sol) => lancer('code', { code: { code, id, sol } })
   };
 
   /* ---------- démarrage : on reprend les réglages, les étoiles et la partie en cours ---------- */
+  /* reprend une sauvegarde, quelle que soit sa version, et répare ce qui cloche */
+  const adopter = s => {
+    if (s && s.records && typeof s.records === 'object') {
+      if ((s.v || 1) < 2) { if (s.m === 3) { s.m = 0; s.i = 0; s.coups = []; } s.n = 1; for (const k in s.records) if (k.startsWith('inf-')) delete s.records[k]; }   // première version : l'infini a changé
+      if (s.v !== 3) {   // avant le chrono : un record valait [coups, étoiles]. Les niveaux refaits gardent l'étoile « fini », les autres aussi celle des coups.
+        s.coups = []; s.temps = 0; s.gagne = false;
+        for (const k in s.records) { const [m, i] = k.split('-').map(Number), c = s.records[k][0], pareil = m === 1 && ![8, 9].includes(i); s.records[k] = [pareil ? c : null, null, pareil && c <= PT.objectifs(PT.niveau(0, i - 1).solution.length).coups ? 3 : 1]; }
+      }
+      etat = { ...etat, ...s, v: 3 };
+    }
+    const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
+    etat.m = borne(etat.m, 0, 4); etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
+    for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
+    if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
+    for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 7)) delete etat.records[k]; }
+  };
   const demarrer = d => {
     let s = d && d.records ? d : null;
     if (!s) try { s = JSON.parse(localStorage.getItem(CLE)); } catch { }
-    if (s && s.records) {
-      if (s.v !== 2) { if (s.m === 3) { s.m = 0; s.i = 0; s.coups = []; } s.n = 1; for (const k in s.records) if (k.startsWith('inf-')) delete s.records[k]; }   // première version : l'infini a changé
-      etat = { ...etat, ...s, v: 2 };
-    }
-    const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
-    etat.m = borne(etat.m, 0, 4); etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0);
-    for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
-    if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
-    majOptions(); aller('accueil');
+    adopter(s); majOptions(); aller('accueil');
     PT.atelier.demarrer();
   };
   addEventListener('DOMContentLoaded', () => {

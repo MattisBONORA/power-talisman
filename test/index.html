@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Power Talisman</title>
+<link rel="artifact-thumbnail" href="thumb.png">
+<meta name="claude:search" content="Power Talisman est un casse-tête à glissement. On déplace des talismans dorés le long des traits, de case vide en case vide, pour retrouver la disposition du modèle. Douze mondes de vingt-cinq niveaux se suivent sur une carte, un par animal, du grenier du rat au palais du dragon : portails, jour et nuit, lianes, rouages, plateaux en 3D, glace, modèle en miroir. Il y a aussi un mode infini aux formes géométriques. On trouve également un défi du jour et un atelier pour créer ses niveaux et les partager avec un code. Chaque niveau donne une étoile de bronze, d'argent, d'or ou de cristal selon les coups et le temps. Un mode versus oppose des amis à la vitesse. Plateau en laque sombre à filets d'or, musique douce. Proche du taquin, jouable au doigt, à la souris ou au clavier.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="symboles"></defs></svg>
+
+<div id="intro" role="img" aria-label="Chargement de Power Talisman"><svg viewBox="-150 -150 300 300" aria-hidden="true"></svg><b>Power Talisman</b></div>
+
+<div id="decor" aria-hidden="true" hidden></div>
+<main id="accueil" class="ecran" hidden>
+ <section id="menu" class="page">
+  <div class="coins"><button class="rond" data-ouvre="regles" aria-label="Règles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9A3.500 3.500 0 1 1 13.500 12Q12 12.900 12 14.500M12 18.400V18.600"/></svg></button><div><button class="rond" data-ouvre="options" aria-label="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H13M18 7H20M4 17H6M11 17H20"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button><button class="rond" id="bCompte" aria-label="Mon compte" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20C5.500 15.500 8.500 14.500 12 14.500S18.500 15.500 19.500 20"/></svg></button></div></div>
+  <header class="titre"><div id="embleme" aria-hidden="true"></div><h1>Power Talisman</h1></header>
+  <div id="lancer"><button id="continuer" class="or"><b>Jouer</b><span></span></button><button id="bVersus"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 6L26 25M33 6L14 25M29 20L21 28M11 20L19 28M26 25L33 33M14 25L7 33"/></svg><b>Versus</b><span>Classé, entre amis</span></button></div>
+  <nav id="modes" aria-label="Autres modes">
+   <button data-mode="mondes"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="9" r="4.500"/><circle cx="9" cy="30" r="4.500"/><circle cx="31" cy="30" r="4.500"/><path d="M18 13L11 26M22 13L29 26M13.500 30H26.500"/></svg><b>Mondes</b><span></span></button>
+   <button data-mode="infini"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20C14 11 5 12 5 20S14 29 20 20S35 12 35 20S26 29 20 20Z"/></svg><b>Infini</b><span></span></button>
+   <button data-mode="jour"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7.500"/><path d="M20 4V8M20 32V36M4 20H8M32 20H36M8.700 8.700L11.500 11.500M28.500 28.500L31.300 31.300M8.700 31.300L11.500 28.500M28.500 11.500L31.300 8.700"/></svg><b>Défi du jour</b><span></span></button>
+   <button data-mode="atelier"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32L11 23L27 7L33 13L17 29ZM23 11L29 17M11 23L17 29"/></svg><b>Atelier</b><span>Crée ton niveau</span></button>
+  </nav>
+  <button class="lien-seul" id="bCode">J'ai un code</button>
+ </section>
+ <section id="mondes" class="page" hidden><header class="haut"><button class="rond" data-page="menu" aria-label="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><h2>Les douze mondes</h2><i></i></header><div id="lesMondes"></div></section>
+ <section id="niveaux" class="page" hidden></section>
+</main>
+
+<main id="partie" class="ecran" hidden>
+ <header class="barre"><button class="rond" data-retour aria-label="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><button class="rond" data-ouvre="options" aria-label="Options et règles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H13M18 7H20M4 17H6M11 17H20"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button><div class="nom"><b id="t1"></b><span id="t2"></span></div><button id="enjeu"></button></header>
+ <section id="infos" aria-label="Modèle à retrouver et score">
+  <button id="cible" aria-label="Voir le modèle sur le plateau"><svg id="mini" aria-hidden="true"></svg></button>
+  <dl><div class="chrono"><dt>Temps</dt><dd id="temps">0:00</dd><dd class="vise" id="oTemps"></dd></div><div><dt>Coups</dt><dd><span id="coups">0</span><small id="maxi"></small></dd><dd class="vise" id="oCoups"></dd></div></dl>
+ </section>
+ <section class="laque" aria-label="Plateau"><i></i><i></i><i></i><i></i><ul id="rivaux" aria-label="Où en sont les autres" hidden></ul><svg id="plateau"></svg><p id="message" role="status"></p></section>
+ <section id="retenir" aria-label="Retiens le modèle" hidden><p><b id="sablier"></b><span>Retiens bien le modèle</span></p><button id="pret" class="or">C'est retenu</button></section>
+ <section id="commandes" aria-label="Commandes"><button id="bModele" aria-pressed="false">Modèle</button><button id="annuler">Annuler</button><button id="indice" class="or">Indice</button><button id="passer" hidden>Passer</button><button id="refaire">Recommencer</button></section>
+</main>
+
+<main id="atelier" class="ecran" hidden>
+ <header class="barre"><button class="rond" data-retour aria-label="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><div class="nom"><b>Atelier</b><span id="aEtape"></span></div><button class="rond" id="aAnnuler" aria-label="Annuler la dernière action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9L8 13M4 9H14A5 5 0 0 1 14 19H9"/></svg></button><button class="rond" id="aVider" aria-label="Repartir de zéro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7H19M10 7V4.500H14V7M7 7L8 19.500H16L17 7"/></svg></button></header>
+ <nav id="aEtapes" aria-label="Étapes"></nav>
+ <section class="laque" aria-label="Plateau en construction"><i></i><i></i><i></i><i></i><svg id="toile"></svg><p id="aMessage" role="status"></p></section>
+ <section id="aOutils" aria-label="Outils"></section>
+</main>
+
+<dialog id="regles" aria-labelledby="tr"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tr">Les règles</h2><ul id="liste"></ul><div id="tourne" hidden><button type="button" data-tourne="-1" aria-label="Règles d'avant" title="Règles d'avant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b aria-live="polite"></b><button type="button" data-tourne="1" aria-label="Règles d'après" title="Règles d'après"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><button class="or" id="jouer" autofocus>Jouer</button></dialog>
+
+<dialog id="gagne" aria-labelledby="tg"><button class="croix" type="button" id="gFermer" aria-label="Retour au menu" title="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tg">Modèle retrouvé</h2><div id="trio"></div><ul id="mesures"></ul><p id="bilan"></p><p id="cadeau" hidden></p><button class="or" id="suivant" autofocus>Niveau suivant</button><div class="deux"><button class="lien-seul" id="encore">Rejouer</button><button class="lien-seul" id="sortir">Retour au menu</button></div></dialog>
+
+<dialog id="monde" aria-labelledby="mTitre"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="mBete"></div><p id="mRang"></p><h2 id="mTitre"></h2><ul id="mNeuf"></ul><button class="or" id="mPartir" autofocus>C'est parti</button></dialog>
+
+<dialog id="paliers" aria-labelledby="tpa"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tpa">Les étoiles du niveau</h2><ul id="lPaliers"></ul></dialog>
+
+<dialog id="options" aria-labelledby="to"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="to">Options</h2><fieldset id="affichage"><legend>Pendant la partie</legend><button type="button" data-vue="plein"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="2" width="56" height="40" rx="5"/><path d="M30 10L17 33H43Z"/><circle cx="30" cy="10" r="5"/><circle cx="17" cy="33" r="5"/><circle cx="43" cy="33" r="5"/></svg><b>Plateau plein écran</b><span>Un bouton montre le modèle</span></button><button type="button" data-vue="modele"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="2" width="56" height="40" rx="5"/><path d="M22 2V42M12 9L7 17H17Z"/><circle cx="12" cy="9" r="2.500"/><circle cx="7" cy="17" r="2.500"/><circle cx="17" cy="17" r="2.500"/><path d="M40 13L31 31H49Z"/><circle cx="40" cy="13" r="4"/><circle cx="31" cy="31" r="4"/><circle cx="49" cy="31" r="4"/></svg><b>Modèle toujours visible</b><span>En grand, à côté du plateau</span></button></fieldset><button class="reglage" id="oSymboles" role="switch"><span>Symboles du modèle<small>Sur chaque jeton mal placé, en petit, celui qui doit y être</small></span><i></i></button><button class="reglage" id="oTrait" role="switch"><span>Montrer le chemin<small>Quand tu touches un jeton, un trait va jusqu'à sa place</small></span><i></i></button><button class="reglage" id="oMusique" role="switch"><span>Musique</span><i></i></button><button class="reglage" id="oSon" role="switch"><span>Bruitages</span><i></i></button><button id="oRegles">Voir les règles</button></dialog>
+
+<dialog id="plein" aria-labelledby="tplein"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tplein">Maximum atteint</h2><p>Tu as joué le maximum de coups conseillé pour ce niveau. Tu peux continuer quand même, ou revenir un peu en arrière.</p><button class="or" id="pContinuer" autofocus>Continuer quand même</button><button id="pAnnuler">Annuler 10 coups</button><button class="lien-seul" id="pRefaire">Recommencer</button></dialog>
+<dialog id="cpt" aria-labelledby="tcp"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tcp">Mon compte</h2><div id="cDehors"><p>Connecte-toi pour garder ta progression et la retrouver sur tous tes appareils.</p><button class="google" id="cEntrer"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>Continuer avec Google</button><p class="petit">Le jeu enregistre ta progression. La personne qui gère le jeu peut voir le nom et l'adresse des comptes connectés.</p></div><div id="cDedans" hidden><p>Connecté : <b id="cNom"></b></p><button id="cSortir">Se déconnecter</button><button class="lien-seul" id="cEffacer">Effacer mes données en ligne</button></div><a class="lien-seul" id="cDeux" target="_blank" rel="noopener" href="?joueur=2">Ouvrir un 2e joueur dans un autre onglet</a><p id="cEtat" role="status"></p></dialog>
+
+<dialog id="duel" aria-labelledby="tv"><button class="croix" type="button" id="vFermer" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tv">Versus</h2>
+ <div id="vEntree"><div id="vOnglets" role="tablist" aria-label="Avec qui jouer"><button type="button" role="tab" data-onglet="ligne" aria-selected="true">Classé en ligne</button><button type="button" role="tab" data-onglet="amis" aria-selected="false">Entre amis</button></div>
+  <div id="vNommer"><form id="fNom"><label for="aNom">Choisis ton nom de joueur</label><div class="cote"><input id="aNom" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Dragon88"><button class="or">Valider</button></div><p class="petit">C'est avec ce nom que tes amis te trouvent. Il s'affiche aussi dans les classements : prends un pseudo, pas ton vrai nom.</p></form><div class="deux"><button class="lien-seul" id="aRetour" hidden>Retour</button><button class="lien-seul" id="aEffacer" hidden>Effacer mon nom</button></div></div>
+  <div id="vLigne" hidden><div id="kMoi"><span id="kAstre"></span><div><b id="kElo">1000</b><i id="kEcart"></i><span id="kRang"></span></div></div><p id="kTexte"></p><button class="or" type="button" id="kJouer">Chercher un adversaire</button><h3 id="kTitre" hidden>Les meilleurs</h3><ol id="kHaut" class="tableau"></ol><p id="kPlace"></p></div>
+  <div id="vFiche" hidden><h3 id="fNomAmi"></h3><p id="fVide"></p><ul id="fChiffres"></ul><div id="fSuite" role="group" aria-label="Les dernières parties"></div><button class="or" type="button" id="fInviter">Inviter en versus</button><button class="lien-seul" type="button" id="fRetour">Retour à mes amis</button></div>
+  <div id="vAmis" hidden><p id="aEntete">Tu es <b id="aMoi"></b><button class="lien-seul" id="aChanger">Changer</button></p><ul id="aListe" aria-label="Mes amis"></ul><p id="aVide">Ajoute un ami avec son nom de joueur. Tu pourras l'inviter dès qu'il est en ligne.</p><form id="fAmi"><label for="aAmi">Ajouter un ami</label><div class="cote"><input id="aAmi" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Son nom de joueur"><button>Ajouter</button></div></form></div>
+   <div id="vCodes" hidden><div id="vSurnom"><label for="vNom">Ton surnom pour cette partie</label><input id="vNom" maxlength="12" autocomplete="off" spellcheck="false"></div><button id="vCreer">Créer une partie</button><form id="fDuel"><label for="vCode">Ou entre le code d'un ami</label><div class="cote"><input id="vCode" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7F2P"><button>Rejoindre</button></div></form></div>
+  <button class="lien-seul" id="vAvecCode" aria-expanded="false" aria-controls="vCodes">Jouer avec un code</button></div>
+ <div id="vSalon" hidden><div id="vInvite"><p>Donne ce code à tes amis :</p><output id="vLettres"></output><button id="vPartager">Envoyer le lien</button></div><ul id="vJoueurs"></ul><p id="vFace"></p><div id="vPresents" role="group" aria-label="Amis en ligne"></div><div id="vForce" role="group" aria-label="Difficulté"></div><button class="or" id="vLancer">Lancer</button><button class="lien-seul" id="vQuitter">Quitter la partie</button></div>
+ <p id="vEtat" role="status"></p></dialog>
+<dialog id="defi" aria-labelledby="td"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="td">Défi du jour</h2><p id="dDate"></p><ol id="dHaut" class="tableau" aria-label="Les trois meilleurs temps"></ol><p id="dMoi" role="status"></p><button class="or" id="dJouer" autofocus>Jouer</button><button class="lien-seul" id="dNom" hidden>Choisir un nom pour le classement</button></dialog>
+<div id="appel" role="alert" hidden></div>
+<dialog id="depart" aria-labelledby="tdp"><h2 id="tdp">Prêts ?</h2><output id="rebours"></output><ul id="rappels"></ul></dialog>
+
+<dialog id="codes" aria-labelledby="tc"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tc">Jouer un code</h2><form id="fCode"><label for="cCode">Colle ou tape le code</label><input id="cCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TIGRE-482"><button class="or">Jouer</button></form><p id="cMessage" role="status"></p><div id="cMiens"></div><div id="cPublies"></div></dialog>
+
+<dialog id="publie" aria-labelledby="tp"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tp">Niveau publié</h2><div id="pCourt"><p>Donne ce code à tes amis :</p><output id="pCode"></output><button class="or" id="pCopier">Copier le code</button></div><div id="pLong"><p id="pNote"></p><textarea id="pComplet" readonly rows="4" aria-label="Code complet"></textarea><button id="pCopier2">Copier le code complet</button></div></dialog>
+
+<script src="dessins.js"></script>
+<script src="intro.js"></script>
+<script src="moteur.js"></script>
+<script src="formes.js"></script>
+<script src="niveaux.js"></script>
+<script src="mondes.js"></script>
+<script src="plateau.js"></script>
+<script src="decors.js"></script>
+<script src="carte.js"></script>
+<script src="saga.js"></script>
+<script src="son.js"></script>
+<script src="jeu.js"></script>
+<script src="atelier.js"></script>
+<script src="compte.js"></script>
+<script src="bilans.js"></script>
+<script src="amis.js"></script>
+<script src="classe.js"></script>
+<script src="versus.js"></script>
+</body>
+</html>

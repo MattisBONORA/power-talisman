@@ -13,7 +13,7 @@
     { animal: 'boeuf', titre: 'Les rizières', dit: 'Le bœuf pousse, chacun sa plaque', neuf: { 1: 'pousse', 5: 'plaque' }, laque: ['#05161c', '#1d5468', '#0f3340', '#09212a'], ton: [4, .92, 'sine'] },
     { animal: 'singe', titre: 'La jungle', dit: 'Deux animaux attachés', neuf: { 1: 'cordon' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
     { animal: 'serpent', titre: 'Le désert', dit: 'Les plateaux en 3D', neuf: { 1: 'volume' }, laque: ['#1c1006', '#74501f', '#422c11', '#241707'], ton: [-1, .96, 'sawtooth'] },
-    { animal: 'tigre', titre: 'Le sommet', dit: 'Le miroir et les jumeaux', neuf: { 1: 'miroir', 5: 'jumeaux' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
+    { animal: 'tigre', titre: 'Le sommet', dit: 'Les jumeaux', neuf: { 1: 'jumeaux' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
     { animal: 'dragon', titre: 'Le palais céleste', dit: 'Le vol du dragon', neuf: { 1: 'vol' }, laque: ['#1a0608', '#6d1f26', '#3e1015', '#22080b'], ton: [-5, 1.04, 'triangle'] },
     /* au-dessus des nuages : il ne s'ouvre que lorsque les douze autres sont entièrement en cristal, et n'apprend rien de nouveau */
     { animal: 'chimere', titre: 'Le paradis', dit: 'Que des niveaux extrêmement durs', neuf: {}, laque: ['#0c1630', '#4468a6', '#26427a', '#122144'], sol: ['#3a62a4', '#e2c08a', '#a98bb4'], ton: [7, .82, 'sine'] }

@@ -20,7 +20,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
   | 8, le bœuf | Les rizières | force du bœuf, plaque d'un animal |
   | 9, le singe | La jungle | le cordon |
   | 10, le serpent | Le désert | plateaux en 3D |
-  | 11, le tigre | Le sommet | miroir, jumeaux, grandes patinoires |
+  | 11, le tigre | Le sommet | jumeaux, grandes patinoires |
   | 12, le dragon | Le palais céleste | vol du dragon |
   | 13, la chimère | Le paradis | rien de nouveau : tout ensemble |
 
@@ -39,7 +39,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Le jeton à deux faces** : deux animaux en un, il se retourne à chaque pas et doit arriver du bon côté.
 - **Le cordon** : deux animaux attachés, toujours côte à côte ; quand l'un avance, l'autre prend sa place.
 - **Les jumeaux** : deux animaux qui font le même pas dans la même direction, quand la voie est libre.
-- **Des façons de jouer différentes**, de temps en temps : *passage* (seuls les jetons du modèle comptent ; les autres, en pierre grise, sont à pousser hors du chemin), *miroir* (le modèle est montré à l'envers), *deux modèles* à réussir l'un après l'autre. Et au plus une fois par monde, un modèle à retenir de mémoire.
+- **Des façons de jouer différentes**, de temps en temps : *passage* (seuls les jetons du modèle comptent ; les autres, en pierre grise, sont à pousser hors du chemin), *deux modèles* à réussir l'un après l'autre. Et au plus une fois par monde, un modèle à retenir de mémoire.
 - **Deux affichages au choix** dans les options : le plateau en plein écran, avec un bouton Modèle, ou le modèle toujours visible à côté. Toucher le modèle l'affiche en grand sur le plateau.
 - **Sur téléphone, rien à retenir** : le modèle a la même forme que le plateau, avec de gros jetons, et ce qui est bien placé s'y efface.
 - **Sur tablette**, le modèle est toujours à droite du plateau, en grand.
@@ -47,7 +47,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Montrer le chemin**, une autre option, éteinte au départ : toucher un jeton trace un trait jusqu'à sa place.
 - **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. On peut passer une épreuve, et y revenir avec Annuler tant qu'on n'a pas joué la suivante. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise le saut du lapin, les portails, les rouages et le cordon, parfois ensemble.
 - **Défi du jour** : chaque jour un nouveau niveau, le même pour tout le monde, quel que soit le monde atteint. Les objets jamais vus sont expliqués au début. Les trois meilleurs temps sont affichés, avec ta place (« Tu es 1 202e sur 3 001 »). On peut rejouer pour faire mieux.
-- **Atelier**, ouvert après le monde 5 : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé portée ou à ramasser et porte, plaque d'un animal et grilles, rivaux, monstre, enclos, leviers et portes, jeton à deux faces, cordon, jumeaux, portails, glace, roues, pouvoirs du lapin, du bœuf et du dragon, formes en 3D), choisis comment montrer le modèle (visible, caché, en miroir ou en deux temps), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
+- **Atelier**, ouvert après le monde 5 : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé portée ou à ramasser et porte, plaque d'un animal et grilles, rivaux, monstre, enclos, leviers et portes, jeton à deux faces, cordon, jumeaux, portails, glace, roues, pouvoirs du lapin, du bœuf et du dragon, formes en 3D), choisis comment montrer le modèle (visible, caché ou en deux temps), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
 - **Classé en ligne** : le jeu te trouve un adversaire de ton niveau, vous recevez le même plateau et le premier qui finit gagne. On commence à 1 000 d'elo ; battre plus fort que soi rapporte plus. Bronze, puis argent à 1 100, or à 1 300, cristal à 1 500.
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
 - **Amis** : on choisit un nom de joueur, on ajoute ses amis avec le leur, on voit qui est en ligne et on les invite d'un appui. Le nom suit le compte Google si on en a un. Sans nom, un lien ou un code suffit toujours pour jouer entre amis.

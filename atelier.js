@@ -19,7 +19,7 @@
     if (plaque) { pl.plaque = plaque; pl.poseur = b.poseur || BETES()[0]; } if (b.faces.some(p => J.includes(p))) pl.faces = b.faces; for (const d of ['cordon', 'jumeaux']) if (b[d].length && b[d].every(p => J.includes(p))) pl[d] = b[d]; return PT.preparer(pl);
   };
   const libres = () => b.libres.filter(p => Object.values(b.but).includes(p)), compte = () => Object.fromEntries(Object.entries(b.but).filter(e => !b.libres.includes(e[1])));
-  const niveau = () => { const pl = plateau(), partiel = libres().length > 0; return JSON.parse(JSON.stringify({ nom: b.nom, memoire: b.memoire || undefined, passage: partiel || undefined, miroir: (b.miroir && !partiel && !!PT.reflet(pl)) || undefined, but2: (!partiel && b.but2) || undefined, plateau: pl, but: compte(), depart: b.depart || b.but })); };
+  const niveau = () => { const pl = plateau(), partiel = libres().length > 0; return JSON.parse(JSON.stringify({ nom: b.nom, memoire: b.memoire || undefined, passage: partiel || undefined, but2: (!partiel && b.but2) || undefined, plateau: pl, but: compte(), depart: b.depart || b.but })); };
   const coups = () => [...(b.solution || []), ...(b.but2 && b.suite || [])];
   const perime = () => { b.depart = b.solution = b.but2 = b.suite = null; travail++; };   // le plateau a changé : le départ est à refaire
 
@@ -277,7 +277,7 @@
       : e === 1 ? `${palette(permis(TRAITS), 1, 'Sorte de trait')}<div class="rangee">${b.volume ? '' : '<button data-voisines>Tout relier</button>'}${suite}</div>`
       : e === 2 ? `<div class="jetons" role="group" aria-label="Jetons">${PT.JETONS_CODE.map(p => `<button data-outil="${p}" aria-pressed="${outil[2] === p}" class="${Object.values(b.but).includes(p) || (b.faces.includes(p) && Object.values(b.but).some(q => b.faces.includes(q))) ? 'pose' : ''}" aria-label="${PT.NOMS[p]}" title="${PT.NOMS[p]}"><svg viewBox="-28 -28 56 56">${PT.jeton(p)}</svg></button>`).join('')}${`<button data-outil="gomme" aria-pressed="${outil[2] === 'gomme'}" aria-label="Gomme" title="Gomme"><svg viewBox="-28 -28 56 56"><circle r="25" fill="#0a2625" stroke="#dcb264" stroke-width="2"/><path d="M-9 -9L9 9M9 -9L-9 9" stroke="#f7e2a4" stroke-width="4" stroke-linecap="round"/></svg></button>`}</div>${palette(ROLES, 2, 'Rôle d\'un jeton').replace('class="palette"', 'class="palette roles"')}${suite}`
       : e === 3 ? `<div class="rangee" role="group" aria-label="Mélanger">${[['facile', 'Facile'], ['moyen', 'Moyen'], ['dur', 'Difficile']].map(([v, n]) => `<button data-melange="${v}" aria-pressed="false">${n}</button>`).join('')}</div><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button>${suite}</div>`
-      : `<label for="nNom">Nom du niveau</label><input id="nNom" maxlength="24" autocomplete="off" placeholder="Le secret du tigre"><div class="rangee" role="group" aria-label="Le modèle">${[['', 'Visible'], ['cache', 'Caché'], ['miroir', 'Miroir'], ['double', 'Double']].map(([v, n]) => bouton(`data-modele="${v}"`, n, v === (b.but2 ? 'double' : b.miroir ? 'miroir' : b.memoire ? 'cache' : ''))).join('')}</div><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button><button class="or" data-publier ${b.solution ? '' : 'disabled'}>Publier</button></div>`;
+      : `<label for="nNom">Nom du niveau</label><input id="nNom" maxlength="24" autocomplete="off" placeholder="Le secret du tigre"><div class="rangee" role="group" aria-label="Le modèle">${[['', 'Visible'], ['cache', 'Caché'], ['double', 'Double']].map(([v, n]) => bouton(`data-modele="${v}"`, n, v === (b.but2 ? 'double' : b.memoire ? 'cache' : ''))).join('')}</div><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button><button class="or" data-publier ${b.solution ? '' : 'disabled'}>Publier</button></div>`;
     if (e === 0) o.querySelector('.formes').scrollLeft = defile;
     if (e === 4) { $('nNom').value = b.nom; $('nNom').oninput = x => { b.nom = x.target.value; garder(); }; }
   }
@@ -359,8 +359,8 @@
     else if (d.forme) { photo(); forme(+d.forme); fin(PT.FORMES[d.forme].nom + ' : ajoute, enlève ou change des cases.'); }
     else if (d.volume) { photo(); volume(+d.volume); fin(PT.VOLUMES[d.volume].nom + ' : tire le fond pour faire tourner la forme.'); }
     else if ('modele' in d) {
-      const v = d.modele; if ((v === 'miroir' || v === 'double') && libres().length) return dire('Pas possible avec des jetons libres.'); if (v === 'miroir' && !PT.reflet(plateau())) return dire('Il faut un plateau symétrique, pareil à gauche et à droite.'); if (v === 'double') return b.depart ? doubler() : dire('Mélange d\'abord le départ.');
-      b.memoire = v === 'cache' ? SECONDES : 0; b.miroir = v === 'miroir'; b.but2 = b.suite = null; garder(); outils(); dire(v === 'cache' ? `Le modèle s'affichera ${SECONDES} secondes, puis il faudra s'en souvenir.` : v ? 'Le modèle sera montré à l\'envers, comme dans un miroir.' : 'Le modèle reste visible.');
+      const v = d.modele; if (v === 'double' && libres().length) return dire('Pas possible avec des jetons libres.'); if (v === 'double') return b.depart ? doubler() : dire('Mélange d\'abord le départ.');
+      b.memoire = v === 'cache' ? SECONDES : 0; b.miroir = false; b.but2 = b.suite = null; garder(); outils(); dire(v === 'cache' ? `Le modèle s'affichera ${SECONDES} secondes, puis il faudra s'en souvenir.` : 'Le modèle reste visible.');
     }
     else if ('sym' in d) { b.sym = !b.sym; garder(); dessiner(); outils(); dire(b.sym ? 'Tout ce que tu poses est copié de l\'autre côté.' : 'Symétrie coupée.'); }
     else if ('suite' in d) etape(b.etape + 1);

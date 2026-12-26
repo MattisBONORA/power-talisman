@@ -458,7 +458,7 @@ body:has(#partie:not([hidden])) #decor::after{background:var(--nuit);opacity:.6}
 @container(max-height:520px){#lesMondes{grid-template-columns:repeat(6,minmax(0,1fr))}#lesMondes small{display:block}#lesMondes b{font-size:clamp(13px,1.9cqw,17px)}}
 /* le treizième monde, sur toute la largeur ; l'étoile d'un monde fini */
 #lesMondes .treize{grid-column:1/-1;border-color:rgb(247 222 160/.75)}#lesMondes .treize b{font-size:clamp(18px,min(2.8cqh,5.4cqw),29px)}
-#lesMondes b{font-size:clamp(14.5px,min(2.3cqh,3.85cqw),24px)}#lesMondes .med{position:absolute;top:5px;right:6px}#lesMondes .med .astre{width:27px;height:27px}#lesMondes small:has(.astre){display:flex;align-items:center;justify-content:center;gap:4px}#lesMondes small .astre{width:17px;height:17px}
+#lesMondes b{font-size:clamp(11.5px,min(2.3cqh,3.85cqw),24px)}#lesMondes .med{position:absolute;top:5px;right:6px}#lesMondes .med .astre{width:27px;height:27px}#lesMondes small:has(.astre){display:flex;align-items:center;justify-content:center;gap:4px}#lesMondes small .astre{width:17px;height:17px}
 .enseigne .astre{grid-area:1/3/3/4;width:36px;height:36px}#ferme .astre{flex:none;width:36px;height:36px}
 @container(max-height:520px){#lesMondes .treize{grid-template:minmax(0,1fr) auto/auto auto;justify-content:center;column-gap:14px}#lesMondes .treize .medaille{grid-row:1/3}}
 /* un nouveau monde, un talisman gagné */

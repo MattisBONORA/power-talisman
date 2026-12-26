@@ -52,7 +52,8 @@
     <radialGradient id="gel" cx=".4" cy=".3" r=".85"><stop stop-color="#e9fbff"/><stop offset=".45" stop-color="#9ed6e6"/><stop offset="1" stop-color="#3f8ea6"/></radialGradient>
     <radialGradient id="abime" cx=".5" cy=".5" r=".5"><stop stop-color="#3b0a0c"/><stop offset=".55" stop-color="#19060c"/><stop offset="1" stop-color="#070308"/></radialGradient>
     <symbol id="i-cle" viewBox="-12 -12 24 24"><g fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><circle cx="-4.500" cy="0" r="4"/><path d="M-.5 0H9M6 0V4M9 0V3"/></g></symbol>
-    <symbol id="i-cadenas" viewBox="-12 -12 24 24"><path d="M-4 -1V-4.500A4 4 0 0 1 4 -4.500V-1" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="-6.500" y="-1.500" width="13" height="10" rx="2" fill="currentColor"/></symbol>`;
+    <symbol id="i-cadenas" viewBox="-12 -12 24 24"><path d="M-4 -1V-4.500A4 4 0 0 1 4 -4.500V-1" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="-6.500" y="-1.500" width="13" height="10" rx="2" fill="currentColor"/></symbol>
+    <symbol id="i-ouvert" viewBox="-12 -12 24 24"><path d="M-4 -1V-7A4 4 0 0 1 4 -7V-5" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="-6.500" y="-1.500" width="13" height="10" rx="2" fill="currentColor"/></symbol>`;
 
   /* rosace discrète gravée au centre du plateau */
   PT.rosace = ([x, y, l, h]) => {
@@ -87,7 +88,7 @@
       if (l.sens) dessus += `<g class="chevrons" data-s="${k}" data-pose="${k}" transform="${place}">${'<path d="M-8 -7L-1 0L-8 7M1 -7L8 0L1 7"/>'.repeat(2)}</g>`;
       if (l.porte) dessus += `<g class="battants${l.porte === 2 ? ' ferme' : ''}" data-d="${k}" data-pose="${k}" transform="${place}">${PT.battants}</g>`;
       if (l.astre) dessus += `<g class="signal${l.astre === 2 ? ' clos' : ''}" data-pose="${k}" data-droit="1" transform="${droit}">${l.astre === 1 ? PT.soleil : PT.lune}</g>`;
-      if (l.verrou) dessus += `<g class="serrure" data-v="${k}" data-pose="${k}" data-droit="1" transform="${droit}"><circle r="12"/><use href="#i-cadenas" x="-9" y="-9.500" width="18" height="18"/></g>`;
+      if (l.verrou) dessus += `<g class="serrure" data-v="${k}" data-pose="${k}" data-droit="1" transform="${droit}"><circle r="12"/><use class="f" href="#i-cadenas" x="-9" y="-9.500" width="18" height="18"/><use class="o" href="#i-ouvert" x="-9" y="-9.500" width="18" height="18"/></g>`;
     });
     portails(pl).forEach(([k, i, s]) => { const [x, y] = lieux[k], c = PT.PORTAILS[i % 4]; fond += `<g class="portail" data-k="${pl.liens.indexOf(s)}" transform="translate(${x} ${y})" style="--c:${c[0]}">${PT.arche}</g>`; dessus += `<g transform="translate(${x} ${y})">${PT.sceau(i)}</g>`; });
     for (const k of pl.leviers || []) dessus += `<g data-lieu="${k}" transform="${PT.surCase(lieux, k)}">${PT.insigneLevier}</g>`;
@@ -131,6 +132,13 @@
   PT.roue = `<circle class="puits" r="${R + 2}"/><g class="rayons">${[...Array(8)].map((_, a) => `<path d="M0 -11V-${R}" transform="rotate(${a * 45})"/>`).join('')}<circle r="${R - 3}"/><circle r="11"/></g><circle class="fil" r="${R + 2}"/><g class="bouchon"><circle r="${R + 1}"/><path d="M-10 -10L10 10M10 -10L-10 10"/></g>`;
   PT.insigneLevier = `<g class="insigne levier" transform="translate(-24 -24)"><circle r="13"/><path class="socle" d="M-7 6.500H7"/><g class="manche"><path d="M0 6V-4"/><circle class="boule" cy="-5.500" r="3.200"/></g></g>`;
   PT.insigneCle = `<g class="insigne" transform="translate(-24 -24)"><circle r="11.500"/><use href="#i-cle" x="-9" y="-9" width="18" height="18"/></g>`;
+  /* la clé et son gardien : le portrait de l'animal qui tient les cadenas ouverts */
+  PT.insigneGarde = p => `<g class="insigne garde-cle"><circle class="cadre" cx="${f1(-(R + 8) * .72)}" cy="${f1(-(R + 8) * .72)}" r="15.500"/>${PT.jeton(p, -(R + 8) * .72, -(R + 8) * .72, 13.500)}<g transform="translate(${f1(-(R + 8) * .72 + 19)} ${f1(-(R + 8) * .72 - 13)})"><circle r="9.500"/><use href="#i-cle" x="-7.500" y="-7.500" width="15" height="15"/></g></g>`;
+  PT.insigneDe = pl => pl.gardien ? PT.insigneGarde(pl.gardien) : PT.insigneCle;
+  /* les rivaux : même anneau, même signe pour les deux ennemis. Les couleurs suivent l'ordre du niveau, pour ne jamais se ressembler. */
+  const CLANS = [['#ff6a55', 'M2 -7L-3.500 .8H3.500L-2 7'], ['#4fc3ff', 'M-5 -5L5 5M5 -5L-5 5'], ['#ffd84d', 'M-7 -4.500L-2 0L-7 4.500M7 -4.500L2 0L7 4.500'], ['#c792ff', 'M0 -6.500V1.500M0 6V6.300'], ['#7be08a', 'M-6 -2.500H6M-6 3H6M3 -7L-3 7'], ['#ff9f43', 'M-3 -6V6M3 -6V6']];
+  PT.clan = (pl, p) => { const i = PT.couples(pl).findIndex(c => c.includes(p)); return i < 0 ? '' : PT.signeClan(i); };
+  PT.signeClan = i => `<g class="clan" style="--c:${CLANS[i][0]}"><circle class="anneau" r="${R + .8}"/><g transform="translate(${f1(R * .74)} ${f1(-R * .74)})"><circle class="pastille" r="11"/><path d="${CLANS[i][1]}"/></g></g>`;
   PT.puits = but => but ? `<circle class="puits" r="${R + 2}"/><g class="fantome">${PT.jeton(but, 0, 0, R - 2)}</g><circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="puits" r="${R + 2}"/><circle class="fil" r="${R + 2.200}"/>`;
   const FLOCON = `<g class="givre"><path d="M-${R - 9} -3L-4 -${R - 10}M-${R - 7} 6L4 -${R - 7}M${R - 9} 5L6 ${R - 10}M${R - 6} -5L-5 ${R - 6}"/></g>`;
   PT.gele = but => PT.puits(but).replace('class="puits"', 'class="puits gel"').replace(/(<circle class="puits gel"[^>]*>)/, '$1' + FLOCON);

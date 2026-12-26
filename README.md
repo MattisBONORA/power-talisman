@@ -8,13 +8,15 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 
 - **10 mondes de 10 niveaux**, qui se débloquent l'un après l'autre :
   - 1 à 5 : la pyramide, la lanterne, la grande roue, l'étoile et le grand sceau posent les règles (jeton d'échange, ponts, sens uniques, clé et cadenas) ;
-  - 6, le mirage : le modèle s'affiche quelques secondes, puis il faut s'en souvenir ;
+  - 6, le palais : chaque fois qu'un jeton arrive sur un levier, toutes les portes changent, les fermées s'ouvrent et les ouvertes se ferment ;
   - 7, le cristal : le plateau est en 3D et on le fait tourner. Le même arrangement vu d'un autre côté compte aussi (un cube se tourne de 24 façons) ;
   - 8, les portails : on saute d'une case à sa jumelle ;
   - 9, le lac gelé : un jeton file tout droit jusqu'au premier obstacle, il faut donc poser des butoirs ;
   - 10, l'horloge : une roue fait avancer d'un cran tout un anneau de jetons.
-- **Deux affichages au choix** dans les options : le plateau en plein écran, où le bouton Modèle montre la solution par transparence, ou le modèle toujours visible à côté.
-- **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise la mémoire, la 3D, les portails et la glace, parfois ensemble.
+- **Niveaux surprises**, très rares : le modèle s'affiche quelques secondes, puis il faut s'en souvenir.
+- **Deux affichages au choix** dans les options : le plateau en plein écran, avec un bouton Modèle, ou le modèle toujours visible à côté. Toucher le modèle l'affiche en grand sur le plateau.
+- **Sur téléphone, rien à retenir** : le modèle a la même forme que le plateau, avec de gros jetons, et ce qui est bien placé s'y efface. En plein écran, une pastille sur chaque jeton mal placé dit qui est attendu là, et toucher un jeton trace un trait jusqu'à sa place.
+- **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise les portes, la 3D, les portails et la glace, parfois ensemble.
 - **Défi du jour** : un niveau différent chaque jour, avec les objets des mondes déjà ouverts.
 - **Atelier** : dessine ton plateau, mélange-le, vérifie qu'il est faisable et partage-le avec un code.
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.

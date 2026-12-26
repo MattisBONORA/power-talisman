@@ -14,11 +14,12 @@
 
   /* plateau = { ronds:{id:[x,y]}, liens:[...], rds:[ids], monstre:id, cle:id }
      'A-B' trait normal · 'A-B!' trait rouge (jeton noir seul) · 'A~B' pont fragile · 'A>B' sens unique · 'A=B' cadenas (s'ouvre dès qu'un jeton arrive sur la case clé) · 'A@B' portails jumeaux
+     'A|B' porte ouverte au départ · 'A/B' porte fermée au départ : chaque fois qu'un jeton arrive sur une case à levier (leviers:[ids]), toutes les portes changent.
      En plus, dans les derniers mondes : glace:[ids] (on y glisse tout droit) et roues:{G1:[ids]} (un anneau de cases qui tourne d'un cran ; le coup s'écrit ['G1', 'G1']). */
   PT.lireLien = s => {
-    const rouge = s.endsWith('!'), t = rouge ? s.slice(0, -1) : s, sens = t.includes('>'), pont = t.includes('~'), verrou = t.includes('='), portail = t.includes('@');
-    const [a, b] = t.split(/[>~=@-]/);
-    return { a, b, rouge, sens, pont, verrou, portail };
+    const rouge = s.endsWith('!'), t = rouge ? s.slice(0, -1) : s, sens = t.includes('>'), pont = t.includes('~'), verrou = t.includes('='), portail = t.includes('@'), porte = t.includes('|') ? 1 : t.includes('/') ? 2 : 0;      // porte : 1 = ouverte au départ, 2 = fermée au départ
+    const [a, b] = t.split(/[>~=@|/-]/);
+    return { a, b, rouge, sens, pont, verrou, portail, porte };
   };
   const special = (pl, k) => k === pl.monstre || (pl.rds || []).includes(k);
   /* Le pion a-t-il le droit d'emprunter ce lien depuis `de` ? (sans regarder les compteurs ni les places prises) */
@@ -31,7 +32,7 @@
   };
   /* Sur la glace, un jeton continue tout droit : pour chaque pas 'A>B' qui arrive sur une case gelée, la case d'après dans l'alignement. À calculer une fois, sur la forme d'origine. */
   PT.aligner = pl => {
-    const suite = {}, L = pl.liens.map(PT.lireLien).filter(l => !l.rouge && !l.pont && !l.sens && !l.verrou && !l.portail), voisins = k => L.filter(l => l.a === k || l.b === k).map(l => l.a === k ? l.b : l.a);
+    const suite = {}, L = pl.liens.map(PT.lireLien).filter(l => !l.rouge && !l.pont && !l.sens && !l.verrou && !l.portail && !l.porte), voisins = k => L.filter(l => l.a === k || l.b === k).map(l => l.a === k ? l.b : l.a);
     for (const b of pl.glace || []) for (const a of voisins(b)) for (const c of voisins(b)) {
       const [x, y] = pl.ronds[b], u = [x - pl.ronds[a][0], y - pl.ronds[a][1]], v = [pl.ronds[c][0] - x, pl.ronds[c][1] - y];
       if (c !== a && (u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v) > .98) suite[a + '>' + b] = c;
@@ -43,14 +44,16 @@
     while (pl.glace && pl.glace.includes(b) && (c = pl.suite[a + '>' + b]) && !jeu.pos[c] && !jeu.ferme[c] && !(pion === 'blanc' && special(pl, c))) { via.push(c); a = b; b = c; }
     return via;
   };
-  const lienEchange = (pl, l) => !l.rouge && !l.pont && !l.sens && !l.verrou && !l.portail && !special(pl, l.a) && !special(pl, l.b);
+  PT.passe = (l, bascule) => !l.porte || (l.porte === 1) !== !!bascule;      // cette porte est-elle ouverte en ce moment ?
+  const levier = (pl, k) => !!pl.leviers && pl.leviers.includes(k);
+  const lienEchange = (pl, l) => !l.rouge && !l.pont && !l.sens && !l.verrou && !l.portail && !l.porte && !special(pl, l.a) && !special(pl, l.b);
 
   /* ---------- partie ---------- */
   PT.debut = niv => {
     const pos = {}, ponts = {}, ferme = {};
     for (const k in niv.plateau.ronds) pos[k] = niv.depart[k] || null;
     for (const s of niv.plateau.liens) if (s.includes('~')) ponts[s] = PT.REGLES.pont;
-    return { pos, ponts, ferme, blanc: PT.REGLES.blanc, echange: PT.REGLES.echange, ouvert: false };
+    return { pos, ponts, ferme, blanc: PT.REGLES.blanc, echange: PT.REGLES.echange, ouvert: false, bascule: false };
   };
   /* Destinations d'un pion : [{vers, lien, echange, via}] ; d'une roue : un seul coup, tourner d'un cran */
   PT.destinations = (pl, jeu, de) => {
@@ -60,7 +63,7 @@
     for (const s of pl.liens) {
       const l = PT.lireLien(s), vers = l.a === de ? l.b : l.b === de ? l.a : null;
       if (!vers || r.some(d => d.vers === vers)) continue;
-      if (!pos[vers]) { if (PT.droit(pl, l, de, pion) && !jeu.ferme[vers] && !(l.pont && !jeu.ponts[s]) && !(l.verrou && !jeu.ouvert)) { const via = glisser(pl, jeu, de, vers, pion), fin = via[via.length - 1]; if (!r.some(x => x.vers === fin)) r.push({ vers: fin, lien: s, via }); } }
+      if (!pos[vers]) { if (PT.droit(pl, l, de, pion) && !jeu.ferme[vers] && !(l.pont && !jeu.ponts[s]) && !(l.verrou && !jeu.ouvert) && PT.passe(l, jeu.bascule)) { const via = glisser(pl, jeu, de, vers, pion), fin = via[via.length - 1]; if (!r.some(x => x.vers === fin)) r.push({ vers: fin, lien: s, via }); } }
       else if (pion === 'echange' && jeu.echange && PT.estAnimal(pos[vers]) && lienEchange(pl, l)) r.push({ vers, lien: s, echange: true });
     }
     return r;
@@ -76,6 +79,7 @@
     [pos[de], pos[vers]] = [pos[vers], pos[de]];
     if ((pl.rds || []).includes(de)) jeu.ferme[de] = true;
     if (vers === pl.cle || (d.echange && de === pl.cle)) jeu.ouvert = true;
+    if (levier(pl, vers) || (d.echange && levier(pl, de))) jeu.bascule = !jeu.bascule;
     return true;
   };
   /* Plateau en 3D : toutes les façons de tourner la forme sur elle-même. Le même arrangement vu d'un autre côté est le même modèle.
@@ -120,11 +124,11 @@
   PT.solveur = function (pl, jeu, but, poids = 3, max = 200000, large = 0, limite = Infinity) {
     const pions = Object.values(but), ids = Object.keys(pl.ronds), n = ids.length, roues = Object.values(pl.roues || {}).map(t => t.map(k => ids.indexOf(k))), noms = ids.concat(Object.keys(pl.roues || {})), idx = Object.fromEntries(ids.map((k, i) => [k, i]));
     const ponts = pl.liens.filter(s => s.includes('~')), rds = (pl.rds || []).map(k => idx[k]);
-    const iR = n + ponts.length, iB = iR + rds.length, iE = iB + 1, iO = iE + 1, T = iO + 1;   // places, puis compteurs : ponts, RDS fermées, blanc, échange, cadenas ouvert
-    const clef = pl.cle && pl.liens.some(x => x.includes('=')) ? idx[pl.cle] : -1, tB = pions.indexOf('blanc'), tE = pions.indexOf('echange');
+    const iR = n + ponts.length, iB = iR + rds.length, iE = iB + 1, iO = iE + 1, iP = iO + 1, T = iP + 1;   // places, puis compteurs : ponts, RDS fermées, blanc, échange, cadenas ouvert, portes basculées
+    const clef = pl.cle && pl.liens.some(x => x.includes('=')) ? idx[pl.cle] : -1, tB = pions.indexOf('blanc'), tE = pions.indexOf('echange'), levs = ids.map(k => levier(pl, k)), portes = levs.includes(true);
     const sortie = pions.map(() => ids.map(() => [])), troc = ids.map(() => []);
     for (const s of pl.liens) {
-      const l = PT.lireLien(s), a = idx[l.a], b = idx[l.b], j = ponts.indexOf(s), v = l.verrou ? 1 : 0;
+      const l = PT.lireLien(s), a = idx[l.a], b = idx[l.b], j = ponts.indexOf(s), v = l.verrou ? 1 : l.porte ? 1 + l.porte : 0;
       if (l.pont && !jeu.ponts[s]) continue;      // pont tombé : plus personne n'y passera
       pions.forEach((p, t) => { if (!jeu.ferme[l.b] && PT.droit(pl, l, l.a, p)) sortie[t][a].push(b, j, v); if (!jeu.ferme[l.a] && PT.droit(pl, l, l.b, p)) sortie[t][b].push(a, j, v); });
       if (lienEchange(pl, l)) { troc[a].push(b); troc[b].push(a); }
@@ -146,7 +150,7 @@
     const s0 = new Uint8Array(T), compte = !roues.length, saut = Math.max(1, ...roues.map(C => C.length));   // une roue rapproche plusieurs jetons d'un coup, et emporte le jeton blanc sans user ses déplacements
     for (const k in jeu.pos) if (jeu.pos[k]) s0[idx[k]] = pions.indexOf(jeu.pos[k]) + 1;
     ponts.forEach((s, j) => s0[n + j] = jeu.ponts[s]); rds.forEach((_, j) => s0[iR + j] = jeu.ferme[pl.rds[j]] ? 1 : 0);
-    s0[iB] = tB < 0 ? 0 : jeu.blanc; s0[iE] = tE < 0 ? 0 : jeu.echange; s0[iO] = clef >= 0 && jeu.ouvert ? 1 : 0;
+    s0[iB] = tB < 0 ? 0 : jeu.blanc; s0[iE] = tE < 0 ? 0 : jeu.echange; s0[iO] = clef >= 0 && jeu.ouvert ? 1 : 0; s0[iP] = portes && jeu.bascule ? 1 : 0;
     let couche = [], apres = [], rang = 0, tri = false, N = 0, bas = 65535, explores = 0, fini = null, coupe = false, nc = 0, x1 = 0, x2 = 0, b0 = 0;
     const C = new Uint8Array(64), met = (c, v) => { const w = R.etats[b0 + c]; x1 ^= Z1[c * 32 + w] ^ Z1[c * 32 + v]; x2 ^= Z2[c * 32 + w] ^ Z2[c * 32 + v]; C[nc++] = c; C[nc++] = v; };
     const place = (a, b) => { const M = R.index.length - 1; let t = (a ^ Math.imul(b, 31)) & M, o; while ((o = R.index[t]) >= 0 && !(R.h1[o] === a && R.h2[o] === b)) t = t + 1 & M; return t; };
@@ -200,12 +204,12 @@
             const E = sortie[t][u], dt = dist[t], ech = R.etats[b0 + iE];
             for (let e = 0; e < E.length; e += 3) {
               let v = E[e]; const j = E[e + 1], S = R.etats;
-              if (S[b0 + v] || (j >= 0 && !S[b0 + n + j]) || (E[e + 2] && !S[b0 + iO]) || (roue[v] >= 0 && S[b0 + iR + roue[v]])) continue;
+              if (S[b0 + v] || (j >= 0 && !S[b0 + n + j]) || (E[e + 2] === 1 && !S[b0 + iO]) || (E[e + 2] > 1 && (E[e + 2] === 2) === !!S[b0 + iP]) || (roue[v] >= 0 && S[b0 + iR + roue[v]])) continue;
               if (gel) for (let a = u, c; (c = apres1[t][a * n + v]) >= 0 && !S[b0 + c]; ) { a = v; v = c; }
               let nh = h - dt[u] + dt[v]; if (compte && (perdu(nh, ech) || (t === tB && dt[v] >= S[b0 + iB]))) continue;
               nc = 0; x1 = R.h1[i]; x2 = R.h2[i]; met(v, t + 1); met(u, 0);
               if (t === tB) met(iB, S[b0 + iB] - 1); if (j >= 0) met(n + j, S[b0 + n + j] - 1);
-              if (roue[u] >= 0) met(iR + roue[u], 1); if (v === clef && !S[b0 + iO]) met(iO, 1);
+              if (roue[u] >= 0) met(iR + roue[u], 1); if (v === clef && !S[b0 + iO]) met(iO, 1); if (levs[v]) met(iP, 1 - S[b0 + iP]);
               if (!compte && perdu(nh = estimer(R.etats, b0), ech)) continue;
               poser(g + 1, nh, i, u << 5 | v, ech);
             }
@@ -213,7 +217,7 @@
               const w = R.etats[b0 + v] - 1; if (w < 0 || !animal[w]) continue;
               let nh = h - dt[u] + dt[v] - dist[w][v] + dist[w][u]; if (compte && perdu(nh, 0)) continue;
               nc = 0; x1 = R.h1[i]; x2 = R.h2[i]; met(v, t + 1); met(u, w + 1); met(iE, 0);
-              if ((v === clef || u === clef) && !R.etats[b0 + iO]) met(iO, 1); if (!compte && perdu(nh = estimer(R.etats, b0), 0)) continue; poser(g + 1, nh, i, u << 5 | v, 0);
+              if ((v === clef || u === clef) && !R.etats[b0 + iO]) met(iO, 1); if (levs[v] || levs[u]) met(iP, 1 - R.etats[b0 + iP]); if (!compte && perdu(nh = estimer(R.etats, b0), 0)) continue; poser(g + 1, nh, i, u << 5 | v, 0);
             }
           }
           for (let q = 0; q < roues.length; q++) {
@@ -281,5 +285,5 @@
   };
 
   /* Identité d'une position, compteurs compris. */
-  PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '');
+  PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '') + (jeu.bascule ? 'p' : '');
 })(typeof window === 'undefined' ? module.exports : (window.PT = window.PT || {}));

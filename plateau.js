@@ -27,7 +27,7 @@
   PT.ajuster = (pl, l, h, marge) => {
     if (pl.volume) return pl;
     const K = Object.keys(pl.ronds), P = K.map(k => pl.ronds[k].map(v => v * U)), gros = TEL ? 1.17 : 1, max = pl.roues ? 1.02 : TEL ? 1.5 : 1.26;   // un anneau qui tourne doit rester rond
-    const liens = pl.liens.map(PT.lireLien).filter(x => !x.portail).map(x => [K.indexOf(x.a), K.indexOf(x.b), TEL ? x.pont ? 98 : x.verrou ? 100 : x.sens ? 96 : 92 : x.pont ? 86 : x.verrou ? 88 : x.sens ? 82 : 0]);
+    const liens = pl.liens.map(PT.lireLien).filter(x => !x.portail).map(x => [K.indexOf(x.a), K.indexOf(x.b), TEL ? x.pont ? 98 : x.verrou ? 100 : x.porte ? 104 : x.sens ? 96 : 92 : x.pont ? 86 : x.verrou ? 88 : x.porte ? 90 : x.sens ? 82 : 0]);
     const pres = (Q, a, b) => Math.hypot(Q[a][0] - Q[b][0], Q[a][1] - Q[b][1]), cote = (Q, p, a, b) => {
       const dx = Q[b][0] - Q[a][0], dy = Q[b][1] - Q[a][1], t = Math.max(0, Math.min(1, ((Q[p][0] - Q[a][0]) * dx + (Q[p][1] - Q[a][1]) * dy) / (dx * dx + dy * dy)));
       return Math.hypot(Q[p][0] - Q[a][0] - t * dx, Q[p][1] - Q[a][1] - t * dy);
@@ -44,6 +44,7 @@
     const { x, y } = mieux || { x: 1, y: 1 };
     return { ...pl, ronds: Object.fromEntries(K.map(k => [k, [pl.ronds[k][0] * x, pl.ronds[k][1] * y]])) };
   };
+  PT.coche = '<g class="coche" transform="translate(20 20)"><circle r="10" fill="#f7e2a4" stroke="#0a2625" stroke-width="2.500"/><path d="M-4.500 .5L-1.300 4L5 -3.800" fill="none" stroke="#2a1a05" stroke-width="3" stroke-linecap="round"/></g>';
   PT.definitions = () => PT.symboles() + `
     <radialGradient id="puits" cx=".5" cy=".38" r=".7"><stop stop-color="#04110f"/><stop offset=".62" stop-color="#0a2422"/><stop offset="1" stop-color="#174642"/></radialGradient>
     <linearGradient id="filet" x1=".1" y1="0" x2=".8" y2="1"><stop stop-color="#fbeab8"/><stop offset=".45" stop-color="#c8994a"/><stop offset="1" stop-color="#7a5620"/></linearGradient>
@@ -77,17 +78,21 @@
       const l = PT.lireLien(s); if (l.portail) return;   // un portail se voit sur ses deux cases, pas entre elles
       const [x1, y1] = lieux[l.a], [x2, y2] = lieux[l.b], d = `M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}`, L = Math.hypot(x2 - x1, y2 - y1);
       const place = `translate(${f1((x1 + x2) / 2)} ${f1((y1 + y2) / 2)}) rotate(${f1(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI)})`;
-      const sorte = l.rouge ? 'rouge' : l.pont ? 'pont' : l.sens ? 'sens' : l.verrou ? 'verrou' : pl.glace && pl.glace.includes(l.a) && pl.glace.includes(l.b) ? 'gele' : '';
+      const sorte = l.rouge ? 'rouge' : l.pont ? 'pont' : l.sens ? 'sens' : l.verrou ? 'verrou' : l.porte ? 'porte' : pl.glace && pl.glace.includes(l.a) && pl.glace.includes(l.b) ? 'gele' : '';
       fond += `<g class="lien ${sorte}" data-k="${k}">` + (l.pont ? `<path class="prise" d="${d}"/><g transform="${place}">${pont(L, R + 5)}</g>` : `<path class="prise" d="${d}"/><path class="sillon" d="${d}"/><path class="or" d="${d}"/>`) + '</g>';
       if (l.sens) dessus += `<g class="chevrons" data-s="${k}" transform="${place}">${'<path d="M-8 -7L-1 0L-8 7M1 -7L8 0L1 7"/>'.repeat(2)}</g>`;
+      if (l.porte) dessus += `<g class="battants${l.porte === 2 ? ' ferme' : ''}" data-d="${k}" transform="${place}">${PT.battants}</g>`;
       if (l.verrou) dessus += `<g class="serrure" data-v="${k}" transform="translate(${f1((x1 + x2) / 2)} ${f1((y1 + y2) / 2)})"><circle r="12"/><use href="#i-cadenas" x="-9" y="-9.500" width="18" height="18"/></g>`;
     });
     portails(pl).forEach(([k, i, s]) => { const [x, y] = lieux[k], c = PT.PORTAILS[i % 4]; fond += `<g class="portail" data-k="${pl.liens.indexOf(s)}" transform="translate(${x} ${y})" style="--c:${c[0]}">${PT.arche}</g>`; dessus += `<g transform="translate(${x} ${y})">${PT.sceau(i)}</g>`; });
+    for (const k of pl.leviers || []) dessus += `<g transform="translate(${lieux[k][0]} ${lieux[k][1]})">${PT.insigneLevier}</g>`;
     return { fond, dessus };
   };
   /* portails : deux cases jumelles ont la même couleur et le même signe */
   PT.PORTAILS = [['#b99bff', 'M0 -6.500L6.500 5H-6.500Z'], ['#6be4ef', 'M-5 -5H5V5H-5Z'], ['#ff9cc4', 'M0 -7L7 0L0 7L-7 0Z'], ['#b4e86f', 'M-6 0A6 6 0 1 1 6 0A6 6 0 1 1 -6 0Z']];
   const portails = pl => pl.liens.filter(s => s.includes('@')).flatMap((s, i) => { const l = PT.lireLien(s); return [[l.a, i, s], [l.b, i, s]]; });
+  /* une porte vue de dessus : deux battants qui pivotent sur leurs gonds */
+  PT.battants = [-1, 1].map(s => `<g transform="translate(-7 ${s * 17}) scale(1 ${s})"><g class="battant"><rect x="-4" y="-17.500" width="8" height="19" rx="2.500"/><path d="M0 -13.500V-4"/></g><circle r="4.800"/></g>`).join('');
   PT.arche = `<circle class="lueur" r="${R + 13}"/><circle class="tourbillon" r="${R + 11.500}"/>`;
   PT.sceau = i => `<g class="signe" style="--c:${PT.PORTAILS[i % 4][0]}" transform="translate(${f1((R + 7) * .72)} ${f1(-(R + 7) * .72)})"><circle r="11.500"/><path d="${PT.PORTAILS[i % 4][1]}"/></g>`;
 
@@ -103,6 +108,7 @@
   const emaux = r => `<circle class="fil" r="${r + 2.2}"/><circle class="fil" r="${r + 7.2}"/>`;
   PT.gouffre = `<circle r="${R + 7}" fill="url(#filet)"/><circle r="${R + 5}" fill="#0b0508"/><circle r="${R + 3}" fill="url(#abime)"/>${[...Array(16)].map((_, a) => `<path d="M-4.200 -${R + 4}Q-1 -${R - 5} 0 -${R - 11}Q1 -${R - 5} 4.200 -${R + 4}Z" fill="${a % 2 ? '#a07632' : '#e2bd72'}" transform="rotate(${a * 22.5})"/>`).join('')}<path d="M-13 -4Q-7 -5 -3 1.500Q-9 3 -13 -4ZM13 -4Q7 -5 3 1.500Q9 3 13 -4Z" fill="#ff5a3c"/>`;
   PT.roue = `<circle class="puits" r="${R + 2}"/><g class="rayons">${[...Array(8)].map((_, a) => `<path d="M0 -11V-${R}" transform="rotate(${a * 45})"/>`).join('')}<circle r="${R - 3}"/><circle r="11"/></g><circle class="fil" r="${R + 2}"/><g class="bouchon"><circle r="${R + 1}"/><path d="M-10 -10L10 10M10 -10L-10 10"/></g>`;
+  PT.insigneLevier = `<g class="insigne levier" transform="translate(-24 -24)"><circle r="13"/><path class="socle" d="M-7 6.500H7"/><g class="manche"><path d="M0 6V-4"/><circle class="boule" cy="-5.500" r="3.200"/></g></g>`;
   PT.insigneCle = `<g class="insigne" transform="translate(-24 -24)"><circle r="11.500"/><use href="#i-cle" x="-9" y="-9" width="18" height="18"/></g>`;
   PT.puits = but => but ? `<circle class="puits" r="${R + 2}"/><g class="fantome">${PT.jeton(but, 0, 0, R - 2)}</g><circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="puits" r="${R + 2}"/><circle class="fil" r="${R + 2.200}"/>`;
   const FLOCON = `<g class="givre"><path d="M-${R - 9} -3L-4 -${R - 10}M-${R - 7} 6L4 -${R - 7}M${R - 9} 5L6 ${R - 10}M${R - 6} -5L-5 ${R - 6}"/></g>`;
@@ -114,6 +120,39 @@
     const cache = k => pl.rds.includes(k) || k === pl.monstre, ronds = Object.fromEntries(Object.entries(pl.ronds).filter(e => !cache(e[0]))), b = PT.boite({ ronds, volume: pl.volume }, R + 4);
     const l = pl.liens.map(PT.lireLien).filter(x => !x.portail && !cache(x.a) && !cache(x.b)).map(x => [x.a, x.b]).concat(Object.values(pl.roues || {}).flatMap(t => t.map((k, i) => [k, t[(i + 1) % t.length]]))).map(([a, c]) => `M${lieux[a][0]} ${lieux[a][1]}L${lieux[c][0]} ${lieux[c][1]}`).join('');
     return [b.join(' '), `<path class="trame" d="${l}"/>` + Object.keys(ronds).sort((a, c) => lieux[a][3] - lieux[c][3]).map(k => { const [x, y, s] = lieux[k]; return but[k] ? PT.jeton(but[k], x, y, (R + 3) * s) : `<circle class="trou" cx="${x}" cy="${y}" r="${f1((R - 3) * s)}"/>`; }).join('')];
+  };
+  /* Sur téléphone, le modèle dans une petite zone de l × h pixels : la même forme que le plateau, mais avec les jetons les plus gros possible.
+     Les cases vides deviennent de petits points, et les jetons voisins s'écartent un peu dans la place libérée, sans jamais changer la silhouette. */
+  PT.schema = (pl, but, l, h, ecartMax = .13) => {
+    const K = Object.keys(pl.ronds), n = K.length, gros = K.map(k => but[k] ? 1 : .34), X = K.map(k => pl.ronds[k].map(v => v * U));
+    const liens = pl.liens.map(PT.lireLien).filter(x => !x.portail).map(x => [x.a, x.b]).concat(Object.values(pl.roues || {}).flatMap(t => t.map((k, i) => [k, t[(i + 1) % t.length]]))), N = liens.map(x => x.map(k => K.indexOf(k)));
+    const bord = i => [Math.min(...X.map(p => p[i])), Math.max(...X.map(p => p[i]))], [x0, x1] = bord(0), [y0, y1] = bord(1), A = X.map(p => [p[0] - (x0 + x1) / 2, p[1] - (y0 + y1) / 2]), L = Math.max(1, x1 - x0), H = Math.max(1, y1 - y0);
+    const pas = Math.min(...N.map(([a, b]) => Math.hypot(A[a][0] - A[b][0], A[a][1] - A[b][1]))), loin = (Q, p, a, b) => { const dx = Q[b][0] - Q[a][0], dy = Q[b][1] - Q[a][1], t = Math.max(0, Math.min(1, ((Q[p][0] - Q[a][0]) * dx + (Q[p][1] - Q[a][1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(Q[p][0] - Q[a][0] - t * dx, Q[p][1] - Q[a][1] - t * dy); };
+    const passe = N.flatMap(([a, b]) => K.map((_, p) => [p, a, b]).filter(([p]) => p !== a && p !== b && loin(A, p, a, b) > pas * .3));
+    let Q = A;
+    const essayer = r => {
+      const W = Math.max(1, l - 2 * r - 4), V = Math.max(1, h - 2 * r - 4), z = Math.min(W / L, V / H), sx = Math.min(W / L, z * 1.18), sy = Math.min(V / H, z * 1.18), D = A.map(p => [p[0] * sx, p[1] * sy]), jeu = r * .1, max = ecartMax * pas * z; Q = D.map(p => p.slice());
+      for (let t = 0; t < 90; t++) {               // les jetons qui se touchent se poussent, tous en même temps : une forme symétrique le reste
+        const F = Q.map(() => [0, 0]); let choc = false;
+        for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const dx = Q[i][0] - Q[j][0], dy = Q[i][1] - Q[j][1], d = Math.hypot(dx, dy) || 1, m = r * (gros[i] + gros[j]) + jeu - d; if (m > 0) { choc = choc || m > jeu * .3; const f = m * .32 / d; F[i][0] += dx * f; F[i][1] += dy * f; F[j][0] -= dx * f; F[j][1] -= dy * f; } }
+        if (!choc) break;
+        Q = Q.map((q, i) => { let u = [0, 1].map(c => { const b = (c ? V : W) / 2 + r * (1 - gros[i]); return Math.max(-b, Math.min(b, q[c] + F[i][c])); }); const e = Math.hypot(u[0] - D[i][0], u[1] - D[i][1]); return e > max ? u.map((v, c) => D[i][c] + (v - D[i][c]) * max / e) : u; });
+      }
+      for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (Math.hypot(Q[i][0] - Q[j][0], Q[i][1] - Q[j][1]) < r * (gros[i] + gros[j]) + jeu * .3) return false;
+      return passe.every(([p, a, b]) => loin(Q, p, a, b) > r * gros[p] * .8);
+    };
+    /* à grands pas d'abord, puis plus finement */
+    let r = Math.min(Math.min(l, h) * .145, Math.sqrt(l * h / gros.reduce((s, g) => s + g * g, 0)) * .56); while (r > 3 && !essayer(r)) r *= .9;
+    for (const z of [1.07, 1.035]) if (r * z <= Math.min(l, h) * .15 && essayer(r * z)) { r *= z; break; } else essayer(r);
+    return { r, liens, lieux: Object.fromEntries(K.map((k, i) => [k, [f1(Q[i][0] + l / 2), f1(Q[i][1] + h / 2), 1, 0]])) };
+  };
+  /* ce modèle-là, dessiné : [boîte, dessin]. En 3D, il tourne avec le plateau : `lieux` donne la vue du moment. */
+  PT.modeleGros = (pl, but, l, h, lieux) => {
+    let r, S, li, b = [0, 0, l, h];
+    if (pl.volume) { const q = rayon(pl) * U; r = R * 1.25; li = lieux; S = pl.liens.map(PT.lireLien).map(x => [x.a, x.b]); b = [-q - r * 1.1, -q - r * 1.1, 2 * (q + r * 1.1), 2 * (q + r * 1.1)].map(f1); }
+    else { const s = PT.schema(pl, but, l, h); r = s.r; S = s.liens; li = s.lieux; }
+    const d = S.map(([a, c]) => `M${li[a][0]} ${li[a][1]}L${li[c][0]} ${li[c][1]}`).join('');
+    return [b.join(' '), `<path class="trame" style="stroke-width:${f1(r * .16)}" d="${d}"/>` + Object.keys(li).sort((a, c) => li[a][3] - li[c][3]).map(k => { const [x, y, s] = li[k]; return but[k] ? `<g class="vu" data-m="${k}" transform="translate(${x} ${y}) scale(${(r * s / 32).toFixed(3)})"><circle class="halo" r="35"/>${PT.jeton(but[k], 0, 0, 32)}${PT.coche}</g>` : `<circle class="trou${k === pl.monstre ? ' bouche' : ''}" style="stroke-width:${f1(r * .1)}" cx="${x}" cy="${y}" r="${f1(r * .28 * s)}"/>`; }).join(''), r];
   };
   /* silhouette d'une forme : points d'or reliés */
   PT.silhouette = m => {                          // celle d'un monde : sa forme, ou celle du niveau choisi pour le représenter

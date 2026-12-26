@@ -14,10 +14,11 @@
   /* ---------- réunir deux sauvegardes : on ne perd jamais une étoile ni un record ---------- */
   const moins = (a, b) => a === null || a === undefined ? b ?? null : b === null || b === undefined ? a : Math.min(a, b);
   PT.reunir = (a, b) => {
+    PT.actualiser(a); PT.actualiser(b);
     const recent = (b.quand || 0) > (a.quand || 0) ? b : a, r = {}, codes = new Map();
     for (const s of [a, b]) for (const k in s.records) { const x = s.records[k], y = r[k]; r[k] = y ? [moins(x[0], y[0]), moins(x[1], y[1]), x[2] | y[2]] : x.slice(); }
     for (const s of [a, b]) for (const c of s.miens || []) codes.set(JSON.stringify(c), c);
-    return { ...recent, records: r, n: Math.max(a.n || 1, b.n || 1), vus: [...new Set([...(a.vus || []), ...(b.vus || [])])], miens: [...codes.values()], tout: !!(a.tout || b.tout) };
+    return { ...recent, records: r, n: Math.max(a.n || 1, b.n || 1), vus: [...new Set([...(a.vus || []), ...(b.vus || [])])], miens: [...codes.values()], refait: Math.max(a.refait || 0, b.refait || 0), tout: !!(a.tout || b.tout) };
   };
 
   const dire = t => { $('cEtat').textContent = t; };

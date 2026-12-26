@@ -24,7 +24,7 @@
      cordon:[a, b] : deux animaux attachés, toujours voisins ; quand l'un avance, l'autre prend sa place. jumeaux:[a, b] : quand l'un fait un pas, l'autre fait le même pas dans la même direction, s'il peut.
      'A|B' porte ouverte au départ · 'A/B' porte fermée au départ : chaque fois qu'un jeton arrive sur une case à levier (leviers:[ids]), toutes les portes changent.
      'A+B' trait de jour · 'A*B' trait de nuit : à chaque coup joué, le jour et la nuit s'échangent (on commence de jour) · 'A{B' liane accrochée · 'A}B' liane décrochée : dès qu'un jeton passe par une liane, toutes changent de côté.
-     enclos:{case: animal} : seul cet animal peut y entrer. pouvoirs:[animaux] : dans ce niveau, le lapin saute par-dessus un jeton voisin, le bœuf pousse le jeton voisin d'une case, le dragon vole une fois vers n'importe quelle case vide.
+     enclos:{case: animal} : seul cet animal peut y entrer. pouvoirs:[animaux] : dans ce niveau, le lapin saute par-dessus un jeton voisin, le bœuf pousse le jeton voisin d'une case, le dragon vole une fois vers n'importe quelle case vide, le tigre ne revient jamais sur une case qu'il a quittée.
      En plus, dans les derniers mondes : glace:[ids] (on y glisse tout droit) et roues:{G1:[ids]} (un anneau de cases qui tourne d'un cran ; le coup s'écrit ['G1', 'G1']). */
   PT.lireLien = s => {
     const rouge = s.endsWith('!'), t = rouge ? s.slice(0, -1) : s, sens = t.includes('>'), pont = t.includes('~'), verrou = t.includes('='), grille = t.includes('#'), portail = t.includes('@'), porte = t.includes('|') ? 1 : t.includes('/') ? 2 : 0, astre = t.includes('+') ? 1 : t.includes('*') ? 2 : 0, liane = t.includes('{') ? 1 : t.includes('}') ? 2 : 0;      // 1 = ouvert au départ, 2 = fermé au départ
@@ -81,8 +81,13 @@
     const pos = {}, ponts = {}, ferme = {}, portes = {};
     for (const k in niv.plateau.ronds) pos[k] = niv.depart[k] || null;
     for (const s of niv.plateau.liens) if (s.includes('~')) ponts[s] = PT.REGLES.pont; else if ((niv.plateau.porteur || niv.plateau.posee) && s.includes('=')) portes[s] = false;
-    return prendre(niv.plateau, { pos, ponts, ferme, portes, porteur: null, blanc: PT.REGLES.blanc, echange: PT.REGLES.echange, vol: PT.REGLES.vol, ouvert: garde(niv.plateau, pos), bascule: false, cycle: false, liane: false });
+    return prendre(niv.plateau, { pos, ponts, ferme, portes, porteur: null, blanc: PT.REGLES.blanc, echange: PT.REGLES.echange, vol: PT.REGLES.vol, ouvert: garde(niv.plateau, pos), bascule: false, cycle: false, liane: false, traces: {} });
   };
+  /* les pas du tigre : les cases qu'il a déjà quittées lui sont fermées, à lui seul */
+  const ouTigre = pos => Object.keys(pos).find(k => pos[k] === 'tigre');
+  const foulee = (pl, jeu, de, d) => { const a = ouTigre(jeu.pos), b = ouTigre(apres(jeu.pos, de, d)); return a !== b && !!jeu.traces[b]; };
+  /* les cases voisines où le tigre ne peut pas revenir */
+  PT.traces = (pl, jeu, de) => PT.pouvoir(pl, 'tigre') && jeu.pos[de] === 'tigre' ? atteintes(pl, jeu, de).filter(d => jeu.traces[d.vers]).map(d => d.vers) : [];
   /* ---------- les rivaux ---------- */
   const TRAITS = new WeakMap(), relies = pl => { let v = TRAITS.get(pl); if (!v) { TRAITS.set(pl, v = new Set()); for (const s of pl.liens) { const l = PT.lireLien(s); if (!l.portail) v.add(l.a + ' ' + l.b).add(l.b + ' ' + l.a); } } return v; };
   PT.couples = pl => (pl.rivaux || []).map(i => PT.RIVAUX[i]);
@@ -96,7 +101,7 @@
     const s = pl.liens.find(x => { const l = PT.lireLien(x); return (l.a === ici && l.b === la) || (l.b === ici && l.a === la); }); if (!s) return null; const l = PT.lireLien(s);
     return !PT.droit(pl, l, ici, q) || (l.pont && !jeu.ponts[s]) || (l.grille && pl.plaque === de) || !PT.ouverte(pl, jeu, l, s, ici, q) || !PT.passe(l, jeu) ? null : { qui: q, de: ici, vers: la, lien: s };
   };
-  PT.destinations = (pl, jeu, de) => { const r = atteintes(pl, jeu, de); return pl.rivaux ? r.filter(d => !PT.querelle(pl, apres(jeu.pos, de, d))) : r; };
+  PT.destinations = (pl, jeu, de) => { let r = atteintes(pl, jeu, de); if (PT.pouvoir(pl, 'tigre')) r = r.filter(d => !foulee(pl, jeu, de, d)); return pl.rivaux ? r.filter(d => !PT.querelle(pl, apres(jeu.pos, de, d))) : r; };
   /* les coups que seule une rivalité interdit : [{vers, betes: les deux ennemis}] */
   PT.refus = (pl, jeu, de) => { if (!pl.rivaux) return []; const r = []; for (const d of atteintes(pl, jeu, de)) { const p = apres(jeu.pos, de, d), q = PT.querelle(pl, p); if (q) r.push({ vers: d.vers, betes: q.map(k => p[k]) }); } return r; };
   /* Destinations d'un pion : [{vers, lien, echange, via, saut, pousse, vol}] ; d'une roue : un seul coup, tourner d'un cran */
@@ -121,6 +126,7 @@
   PT.appliquer = (pl, jeu, de, vers) => {
     const d = PT.destinations(pl, jeu, de).find(x => x.vers === vers);
     if (!d) return false;
+    if (PT.pouvoir(pl, 'tigre')) { const a = ouTigre(jeu.pos); if (a && ouTigre(apres(jeu.pos, de, d)) !== a) jeu.traces = { ...jeu.traces, [a]: true }; }
     const { pos } = jeu; if (pl.liens.some(s => /[+*]/.test(s))) jeu.cycle = !jeu.cycle;
     if (d.tour) { const avant = d.tour.map(k => pos[k]); d.tour.forEach((_, i) => pos[d.tour[(i + 1) % avant.length]] = avant[i]); if (pl.gardien) jeu.ouvert = garde(pl, pos); prendre(pl, jeu); return true; }
     if (pos[de] === 'blanc') jeu.blanc--;
@@ -189,7 +195,7 @@
     const dos = pions.map(p => pions.indexOf(PT.dos(pl, p))), duo = pions.map(p => pions.indexOf(PT.compagnon(pl.cordon, p) || PT.compagnon(pl.jumeaux, p))), liesA = pions.map(p => !!PT.compagnon(pl.cordon, p)), tQ = pions.indexOf(pl.poseur) + 1, aDeux = duo.some(x => x >= 0);
     const ids = Object.keys(pl.ronds), n = ids.length, roues = Object.values(pl.roues || {}).map(t => t.map(k => ids.indexOf(k))), noms = ids.concat(Object.keys(pl.roues || {})), idx = Object.fromEntries(ids.map((k, i) => [k, i]));
     const ponts = pl.liens.filter(s => s.includes('~')), serrures = pl.porteur || pl.posee ? pl.liens.filter(s => s.includes('=')) : [], rds = (pl.rds || []).map(k => idx[k]);
-    const iR = n + ponts.length + serrures.length, plaque = pl.plaque ? idx[pl.plaque] : -1, iB = iR + rds.length, iE = iB + 1, iO = iE + 1, iP = iO + 1, iC = iP + 1, iL = iC + 1, iV = iL + 1, T = iV + 1;   // places, puis compteurs : ponts, portes à clé ouvertes, RDS fermées, blanc, échange, cadenas ouvert, portes basculées, nuit, lianes basculées, vol du dragon
+    const iR = n + ponts.length + serrures.length, plaque = pl.plaque ? idx[pl.plaque] : -1, iB = iR + rds.length, iE = iB + 1, iO = iE + 1, iP = iO + 1, iC = iP + 1, iL = iC + 1, iV = iL + 1, tT = PT.pouvoir(pl, 'tigre') ? pions.indexOf('tigre') : -1, iT = iV + 1, T = iT + (tT < 0 ? 0 : n);   // places, puis compteurs : ponts, portes à clé ouvertes, RDS fermées, blanc, échange, cadenas ouvert, portes basculées, nuit, lianes basculées, vol du dragon, cases quittées par le tigre
     const cads = pl.cle && !pl.porteur && pl.liens.some(x => x.includes('=')), clef = cads && !pl.gardien ? idx[pl.cle] : -1, poste = cads && pl.gardien ? idx[pl.cle] : -1, tG = pions.indexOf(pl.gardien) + 1, duels = PT.couples(pl).map(c => c.map(p => pions.indexOf(p) + 1)).filter(c => c[0] && c[1]), tB = pions.indexOf('blanc'), tE = pions.indexOf('echange'), levs = ids.map(k => levier(pl, k)), portes = levs.includes(true), cycle = pl.liens.some(s => /[+*]/.test(s)), lianes = pl.liens.some(s => /[{}]/.test(s));
     const tL = PT.pouvoir(pl, 'lapin') ? pions.indexOf('lapin') : -1, tP = PT.pouvoir(pl, 'boeuf') ? pions.indexOf('boeuf') : -1, tD = PT.pouvoir(pl, 'dragon') ? pions.indexOf('dragon') : -1, admis = pions.map(p => ids.map(k => accueille(pl, k, p))), lignes = ids.map(() => []);      // lignes[u] : v, c, v, c… = la case voisine et celle d'après, tout droit
     if (tL >= 0 || tP >= 0) for (const k in pl.lignes) { const [a, b] = k.split('>'); lignes[idx[a]].push(idx[b], idx[pl.lignes[k]]); }
@@ -224,7 +230,7 @@
     const s0 = new Uint8Array(T), compte = !roues.length && tP < 0 && !aDeux, saut = Math.max(tP < 0 && !aDeux ? 1 : 2, ...roues.map(C => C.length));   // une roue rapproche plusieurs jetons d'un coup, et emporte le jeton blanc sans user ses déplacements
     for (const k in jeu.pos) if (jeu.pos[k]) s0[idx[k]] = quel(jeu.pos[k]) + 1;
     ponts.forEach((s, j) => s0[n + j] = jeu.ponts[s]); serrures.forEach((s, j) => s0[n + ponts.length + j] = jeu.portes[s] ? 1 : 0); rds.forEach((_, j) => s0[iR + j] = jeu.ferme[pl.rds[j]] ? 1 : 0);
-    s0[iB] = tB < 0 ? 0 : jeu.blanc; s0[iE] = tE < 0 ? 0 : jeu.echange; s0[iO] = pl.posee ? jeu.porteur ? pions.indexOf(jeu.porteur) + 1 : 0 : cads && jeu.ouvert ? 1 : 0; s0[iP] = portes && jeu.bascule ? 1 : 0; s0[iC] = cycle && jeu.cycle ? 1 : 0; s0[iL] = lianes && jeu.liane ? 1 : 0; s0[iV] = tD < 0 ? 0 : jeu.vol;
+    s0[iB] = tB < 0 ? 0 : jeu.blanc; s0[iE] = tE < 0 ? 0 : jeu.echange; s0[iO] = pl.posee ? jeu.porteur ? pions.indexOf(jeu.porteur) + 1 : 0 : cads && jeu.ouvert ? 1 : 0; s0[iP] = portes && jeu.bascule ? 1 : 0; s0[iC] = cycle && jeu.cycle ? 1 : 0; s0[iL] = lianes && jeu.liane ? 1 : 0; s0[iV] = tD < 0 ? 0 : jeu.vol; if (tT >= 0) for (const k in jeu.traces) s0[iT + idx[k]] = 1;
     let couche = [], apres = [], rang = 0, tri = false, N = 0, bas = 65535, explores = 0, fini = null, coupe = false, nc = 0, x1 = 0, x2 = 0, b0 = 0;
     const C = new Uint8Array(64), met = (c, v) => { const w = R.etats[b0 + c]; x1 ^= Z1[c * 32 + w] ^ Z1[c * 32 + v]; x2 ^= Z2[c * 32 + w] ^ Z2[c * 32 + v]; C[nc++] = c; C[nc++] = v; };
     const place = (a, b) => { const M = R.index.length - 1; let t = (a ^ Math.imul(b, 31)) & M, o; while ((o = R.index[t]) >= 0 && !(R.h1[o] === a && R.h2[o] === b)) t = t + 1 & M; return t; };
@@ -233,9 +239,11 @@
     const fache = p => { const d = p * T; lieu.fill(-1); for (let u = 0; u < n; u++) lieu[R.etats[d + u]] = u; for (let q = 0; q < nc; q += 2) if (C[q] < n && C[q + 1]) lieu[C[q + 1]] = C[q]; return duels.some(([a, b]) => voisin[lieu[a]][lieu[b]]); };
     const auPoste = p => { let t = R.etats[p * T + poste]; for (let q = 0; q < nc; q += 2) if (C[q] === poste) t = C[q + 1]; const v = tG && t === tG ? 1 : 0; if (v !== R.etats[p * T + iO]) met(iO, v); };
     const terre = aPrendre ? idx[pl.posee] : -1, ramasse = p => { if (R.etats[p * T + iO]) return; let t = R.etats[p * T + terre]; for (let q = 0; q < nc; q += 2) if (C[q] === terre) t = C[q + 1]; if (t && animal[t - 1]) met(iO, t); };      // la clé par terre : iO dit qui l'a prise
+    /* le tigre bouge : jamais vers une case déjà quittée, et celle qu'il quitte se ferme pour lui */
+    const pister = p => { const d = p * T; for (let q = 0, m = nc; q < m; q += 2) if (C[q] < n && C[q + 1] === tT + 1) { if (R.etats[d + iT + C[q]]) return false; for (let u = 0; u < n; u++) if (R.etats[d + u] === tT + 1) { met(iT + u, 1); break; } return true; } return true; };
     const poser = (g, h, p, coup, ech) => {       // range la position C, tirée de la position p, si on ne la connaît pas déjà en aussi court
       if (g + (compte ? h % 1000 - (ech ? 1 : 0) : Math.ceil(h % 1000 / saut)) > limite) return;   // trop loin du but pour les coups qui restent
-      if (p >= 0) { if (voisin && fache(p)) return; if (poste >= 0) auPoste(p); if (terre >= 0) ramasse(p); }
+      if (p >= 0) { if (voisin && fache(p)) return; if (tT >= 0 && !pister(p)) return; if (poste >= 0) auPoste(p); if (terre >= 0) ramasse(p); }
       let t = place(x1, x2); const o = R.index[t]; if (o >= 0 && R.g[o] <= g) return;
       if (N >= R.cap) agrandir(R, R.cap * 2);
       if (N * 2 >= R.index.length) { annuaire(R, R.index.length * 4); for (let i = 0; i < N; i++) R.index[place(R.h1[i], R.h2[i])] = i; t = place(x1, x2); }
@@ -388,6 +396,7 @@
   };
   /* Mélange en jouant au hasard depuis le modèle : pour la glace, les portes et les roues, dont on ne peut pas remonter le temps. Rien ne dit que le retour existe : c'est au solveur de le vérifier. */
   PT.brouiller = function (pl, but, pas, r) {
+    if (PT.pouvoir(pl, 'tigre')) pl = { ...pl, pouvoirs: pl.pouvoirs.filter(p => p !== 'tigre') };      // pendant le mélange, le tigre va où il veut
     if (pl.posee) pl = { ...pl, posee: undefined };      // la clé par terre : portes ouvertes à tous pendant le mélange
     if (pl.gardien && r() < .6) pl = { ...pl, gardien: undefined };      // les cadenas grands ouverts pour ce mélange : sinon on ne les passerait presque jamais
     if (pl.porteur && r() < .6) pl = { ...pl, porteur: undefined }; if (pl.plaque && r() < .6) pl = PT.preparer({ ...pl, plaque: undefined, poseur: undefined, liens: pl.liens.map(s => s.replace('#', '-')) });
@@ -402,5 +411,5 @@
   };
 
   /* Identité d'une position, compteurs compris. */
-  PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '') + (jeu.bascule ? 'p' : '') + (jeu.cycle ? 'n' : '') + (jeu.liane ? 'l' : '') + (jeu.vol ? '' : 'v') + (jeu.porteur ? 'k' + jeu.porteur : '') + Object.values(jeu.portes).map(Number).join('');
+  PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '') + (jeu.bascule ? 'p' : '') + (jeu.cycle ? 'n' : '') + (jeu.liane ? 'l' : '') + (jeu.vol ? '' : 'v') + (jeu.traces ? Object.keys(jeu.traces).sort().map(k => 't' + k).join('') : '') + (jeu.porteur ? 'k' + jeu.porteur : '') + Object.values(jeu.portes).map(Number).join('');
 })(typeof window === 'undefined' ? module.exports : (window.PT = window.PT || {}));

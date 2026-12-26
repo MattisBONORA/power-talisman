@@ -140,7 +140,7 @@
   }
 
   /* ---------- boutons ---------- */
-  function montrer() { if (!$('vNom').value) $('vNom').value = propre(PT.jeu.etat.surnom); peindre(); dire(''); if (F) PT.amis.ouvrir(); else { $('vEntree').innerHTML = `<p>Le versus se joue sur le lien public du jeu, ouvert dans ton navigateur.</p><a class="or bouton" target="_blank" rel="noopener" href="${LIEN}">Ouvrir le jeu</a>`; } if (!$('duel').open) $('duel').showModal(); }
+  function montrer() { if ($('vNom') && !$('vNom').value) $('vNom').value = propre(PT.jeu.etat.surnom); peindre(); dire(''); if (F) PT.amis.ouvrir(); else { $('vEntree').innerHTML = `<p>Le versus se joue sur le lien public du jeu, ouvert dans ton navigateur.</p><a class="or bouton" target="_blank" rel="noopener" href="${LIEN}">Ouvrir le jeu</a>`; } if (!$('duel').open) $('duel').showModal(); }
   $('bVersus').onclick = montrer; $('vCreer').onclick = () => entrer('', true); $('vPartager').onclick = inviter; $('vLancer').onclick = lancer; const fuir = () => { quitter(); $('duel').close(); }; let croix = 0; $('vQuitter').onclick = fuir;
   $('vFermer').onclick = () => { if (salle && Date.now() - croix > 4000) { croix = Date.now(); return dire('Touche encore la croix pour quitter la partie.'); } croix = 0; salle ? fuir() : $('duel').close(); };   // on ne quitte pas une partie par mégarde
   $('fDuel').onsubmit = e => { e.preventDefault(); const c = $('vCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) return dire('Le code a cinq lettres ou chiffres.'); entrer(c, false); };

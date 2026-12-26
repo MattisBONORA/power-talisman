@@ -1,18 +1,21 @@
 /* Power Talisman — atelier : dessiner un niveau, le vérifier, le publier avec un code, et jouer ceux des autres. */
 {
-  const $ = id => document.getElementById(id), { U, R } = PT, PAS = 2.4, COLS = 7, LIGNES = 8, AXE = PAS * (COLS - 1) / 2, MILIEU = PAS * (LIGNES - 1) / 2, ECART = 3.6, ECART_PONT = 4.6, MAX = 24;
+  const $ = id => document.getElementById(id), { U, R } = PT, PAS = 2.4, COLS = 7, LIGNES = 8, AXE = PAS * (COLS - 1) / 2, MILIEU = PAS * (LIGNES - 1) / 2, ECART = 3.6, ECART_PONT = 4.6, MAX = 24, SECONDES = 8;      // SECONDES : combien de temps on voit un modèle caché
   const ETAPES = ['Cases', 'Traits', 'Jetons', 'Départ', 'Publier'];
   const TITRES = ['Place les cases de ton plateau', 'Relie les cases entre elles', 'Compose le modèle à retrouver', 'Mélange pour créer le départ', 'Donne un nom et publie'];
-  const neuf = () => ({ nom: '', ronds: {}, types: {}, liens: [], but: {}, depart: null, solution: null, sym: true, etape: 0 });
-  let b = neuf(), pile = [], outil = ['case', '-', 'dragon'], choix = null, travail = 0, aVenir = null;   // choix : case touchée en premier
+  const neuf = () => ({ nom: '', ronds: {}, types: {}, liens: [], roues: {}, volume: false, memoire: 0, but: {}, depart: null, solution: null, sym: true, etape: 0 });
+  let b = neuf(), pile = [], outil = ['case', '-', 'dragon'], choix = null, travail = 0, aVenir = null, vue3 = null;   // choix : case touchée en premier
 
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), dire = t => { $('aMessage').textContent = t; };
   const garder = () => { PT.jeu.etat.brouillon = b; PT.jeu.garder(); };
   const photo = () => { pile.push(JSON.stringify(b)); if (pile.length > 80) pile.shift(); };
   const special = k => b.types[k] === 'rds' || b.types[k] === 'monstre';
-  const reflet = k => { const [x, y] = b.ronds[k]; return Object.keys(b.ronds).find(q => Math.abs(b.ronds[q][0] - (2 * AXE - x)) < .15 && Math.abs(b.ronds[q][1] - y) < .15); };
-  const plateau = () => ({ ronds: b.ronds, liens: b.liens, rds: Object.keys(b.ronds).filter(k => b.types[k] === 'rds'), monstre: Object.keys(b.ronds).find(k => b.types[k] === 'monstre'), cle: Object.keys(b.ronds).find(k => b.types[k] === 'cle') });
-  const niveau = () => JSON.parse(JSON.stringify({ nom: b.nom, plateau: plateau(), but: b.but, depart: b.depart || b.but }));
+  const reflet = k => { if (b.volume) return; const [x, y] = b.ronds[k]; return Object.keys(b.ronds).find(q => Math.abs(b.ronds[q][0] - (2 * AXE - x)) < .15 && Math.abs(b.ronds[q][1] - y) < .15); };
+  const plateau = () => {
+    const de = t => Object.keys(b.ronds).filter(k => b.types[k] === t), pl = { ronds: b.ronds, liens: b.liens, rds: de('rds'), monstre: de('monstre')[0], cle: de('cle')[0] }, glace = de('glace'), leviers = de('levier');
+    if (b.volume) pl.volume = true; if (glace.length) { pl.glace = glace; pl.suite = PT.aligner(pl); } if (leviers.length) pl.leviers = leviers; if (Object.keys(b.roues).length) pl.roues = b.roues; return pl;
+  };
+  const niveau = () => JSON.parse(JSON.stringify({ nom: b.nom, memoire: b.memoire || undefined, plateau: plateau(), but: b.but, depart: b.depart || b.but }));
   const perime = () => { b.depart = b.solution = null; travail++; };   // le plateau a changé : le départ est à refaire
 
   /* ---------- modifications ---------- */
@@ -20,23 +23,47 @@
     if (Object.keys(b.ronds).length >= MAX) return `${MAX} cases au maximum.`;
     if (Object.values(b.ronds).some(q => dist(q, [x, y]) < ECART)) return 'Trop près d\'une autre case.';
     if (b.liens.some(s => surTrait([x, y], s))) return 'Un trait passe déjà ici.';
+    if (dansRoue([x, y])) return 'Cette place est à l\'intérieur d\'une roue.';
     let n = 0; while ('N' + n in b.ronds) n++; const k = 'N' + n; b.ronds[k] = [+x.toFixed(1), +y.toFixed(1)]; typer(k, type);
   }
-  function surTrait(q, s, exc = []) { const l = PT.lireLien(s); if (exc.includes(l.a) || exc.includes(l.b)) return false; return passe(q, b.ronds[l.a], b.ronds[l.b]); }
+  /* une roue : un anneau de 4 ou 6 cases posé d'un coup, toujours en entier sur le plateau */
+  const centre = t => [0, 1].map(i => t.reduce((s, k) => s + b.ronds[k][i], 0) / t.length), roueDe = k => Object.keys(b.roues).find(g => b.roues[g].includes(k));
+  const dansRoue = (q, marge = 1) => Object.values(b.roues).some(t => { const c = centre(t); return dist(q, c) < dist(b.ronds[t[0]], c) + marge; });
+  const coince = (v, a, z) => Math.min(z, Math.max(a, v));
+  function ajouterRoue(x, y, n) {
+    const r = n === 4 ? 2.4 * Math.SQRT2 : 4.7, a0 = n === 4 ? 45 : 0, lx = n === 4 ? 2.4 : 4.07, ly = n === 4 ? 2.4 : 4.7; if (b.sym && Math.abs(x - AXE) < lx + 1.8) x = AXE;
+    const cx = coince(x, lx, 2 * AXE - lx), cy = coince(y, ly, 2 * MILIEU - ly), p = [...Array(n).keys()].map(k => { const a = (a0 + k * 360 / n) * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)].map(v => +v.toFixed(1)); });
+    if (Object.keys(b.roues).length >= 4) return 'Quatre roues au maximum.'; if (Object.keys(b.ronds).length + n > MAX) return `${MAX} cases au maximum.`;
+    if (Object.values(b.ronds).some(q => dist(q, [cx, cy]) < r + 1 || p.some(z => dist(q, z) < ECART)) || b.liens.some(s => !PT.lireLien(s).portail && ecartAuTrait([cx, cy], s) < r + 1.5) || Object.values(b.roues).some(t => dist(centre(t), [cx, cy]) < r + dist(b.ronds[t[0]], centre(t)) + 1)) return 'Pas assez de place pour une roue ici.';
+    const noms = p.map(q => { let i = 0; while ('N' + i in b.ronds) i++; b.ronds['N' + i] = q; return 'N' + i; }); b.roues['G' + (Object.keys(b.roues).length + 1)] = noms;
+  }
+  const ecartAuTrait = (q, s) => { const l = PT.lireLien(s); return ecart(q, b.ronds[l.a], b.ronds[l.b]); }, ecart = (q, u, v) => { const L = dist(u, v) || 1, t = coince(((q[0] - u[0]) * (v[0] - u[0]) + (q[1] - u[1]) * (v[1] - u[1])) / L / L, 0, 1); return dist(q, [u[0] + t * (v[0] - u[0]), u[1] + t * (v[1] - u[1])]); };
+  function surTrait(q, s, exc = []) { const l = PT.lireLien(s); if (l.portail || exc.includes(l.a) || exc.includes(l.b)) return false; return passe(q, b.ronds[l.a], b.ronds[l.b]); }
   const passe = (q, u, v) => { const L = dist(u, v), t = ((q[0] - u[0]) * (v[0] - u[0]) + (q[1] - u[1]) * (v[1] - u[1])) / L / L; return t > 0 && t < 1 && dist(q, [u[0] + t * (v[0] - u[0]), u[1] + t * (v[1] - u[1])]) < 1.9; };
   function typer(k, type) {
     if (type === 'monstre' || type === 'cle') for (const q in b.types) if (b.types[q] === type) delete b.types[q];
     if (type === 'case') delete b.types[k]; else b.types[k] = type;
     if (special(k)) delete b.but[k];
   }
-  function retirerCase(k) { delete b.ronds[k]; delete b.types[k]; delete b.but[k]; b.liens = b.liens.filter(s => { const l = PT.lireLien(s); return l.a !== k && l.b !== k; }); }
+  function retirerCase(k) {
+    const g = roueDe(k); if (g) { const t = b.roues[g]; delete b.roues[g]; b.roues = Object.fromEntries(Object.values(b.roues).map((x, i) => ['G' + (i + 1), x])); return t.forEach(retirerCase); }      // une roue part en entier
+    delete b.ronds[k]; delete b.types[k]; delete b.but[k]; b.liens = b.liens.filter(s => { const l = PT.lireLien(s); return l.a !== k && l.b !== k; });
+  }
   const trouver = (x, y) => b.liens.findIndex(s => { const l = PT.lireLien(s); return (l.a === x && l.b === y) || (l.a === y && l.b === x); });
   function relier(x, y, t) {                       // crée le trait, ou change sa sorte
     const i = trouver(x, y), s = t === '!' ? `${x}-${y}!` : x + t + y;
     if (t === 'x') { if (i >= 0) b.liens.splice(i, 1); return; }
     const p = b.ronds[x], q = b.ronds[y];
+    if (roueDe(x) && roueDe(x) === roueDe(y)) return 'Ces deux cases sont déjà sur la même roue.';
+    if (t === '@') {                               // un portail relie deux cases à distance : rien ne peut le gêner
+      const autres = b.liens.filter((l, j) => j !== i && l.includes('@')).map(PT.lireLien); if (special(x) || special(y)) return 'Pas de portail sur cette case.';
+      if (autres.some(l => [l.a, l.b].some(k => k === x || k === y))) return 'Une case ne peut avoir qu\'un portail.'; if (autres.length >= 4) return 'Quatre paires de portails au maximum.';
+      if (i < 0 && b.liens.length >= 60) return '60 traits au maximum.'; i < 0 ? b.liens.push(s) : b.liens[i] = s; return;
+    }
     if (t === '~' && dist(p, q) < ECART_PONT) return 'Trop court pour un pont : écarte les deux cases.';
-    if (Object.keys(b.ronds).some(k => k !== x && k !== y && passe(b.ronds[k], p, q))) return 'Une case est sur le chemin.';
+    if ('|/'.includes(t) && dist(p, q) < ECART_PONT) return 'Trop court pour une porte : écarte les deux cases.';
+    if (!b.volume && Object.values(b.roues).some(c => ecart(centre(c), p, q) < dist(b.ronds[c[0]], centre(c)) - .3)) return 'Ce trait couperait une roue.';
+    if (!b.volume && Object.keys(b.ronds).some(k => k !== x && k !== y && passe(b.ronds[k], p, q))) return 'Une case est sur le chemin.';
     if (i < 0 && b.liens.length >= 60) return '60 traits au maximum.';
     i < 0 ? b.liens.push(s) : b.liens[i] = s;
   }
@@ -49,21 +76,25 @@
     const ks = Object.keys(b.ronds), l = [], croise = (a, c, d, e) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, c, d) * o(a, c, e) < 0 && o(d, e, a) * o(d, e, c) < 0; };
     ks.forEach((x, i) => ks.slice(i + 1).forEach(y => { const d = dist(b.ronds[x], b.ronds[y]); if (d < 7.300) l.push([d, x, y]); }));
     for (const [, x, y] of l.sort((p, q) => p[0] - q[0])) {
-      if (trouver(x, y) >= 0 || b.liens.some(s => { const m = PT.lireLien(s); return croise(b.ronds[x], b.ronds[y], b.ronds[m.a], b.ronds[m.b]); })) continue;
+      if (trouver(x, y) >= 0 || b.liens.some(s => { const m = PT.lireLien(s); return !m.portail && croise(b.ronds[x], b.ronds[y], b.ronds[m.a], b.ronds[m.b]); })) continue;
       relier(x, y, '-');
     }
   }
   function forme(i) {
     const { p, liens } = PT.tracer(PT.FORMES[i]), y = p.map(q => q[1]), dy = MILIEU - (Math.min(...y) + Math.max(...y)) / 2, garde = { nom: b.nom, sym: b.sym, etape: b.etape };
-    b = { ...neuf(), ...garde }; p.forEach((q, k) => b.ronds['N' + k] = [+(q[0] + AXE).toFixed(1), +(q[1] + dy).toFixed(1)]); b.liens = liens.map(([u, v]) => `N${u}-N${v}`);
+    b = { ...neuf(), ...garde }; vue3 = null; p.forEach((q, k) => b.ronds['N' + k] = [+(q[0] + AXE).toFixed(1), +(q[1] + dy).toFixed(1)]); b.liens = liens.map(([u, v]) => `N${u}-N${v}`);
   }
+  function volume(i) { const v = PT.VOLUMES[i]; b = { ...neuf(), nom: b.nom, sym: b.sym, etape: b.etape, volume: true }; vue3 = null; v.p.forEach((q, k) => b.ronds['N' + k] = q.slice()); b.liens = v.liens.map(([x, y]) => `N${x}-N${y}`); }
 
   /* ---------- touches sur le plateau ---------- */
   function toucherCase(k) {
     const e = b.etape;
     if (e === 0) {
       photo(); const m = b.sym && reflet(k), t = outil[0], deja = b.types[k] || 'case';
-      if (t === 'gomme') { retirerCase(k); if (m && m !== k) retirerCase(m); } else { const v = deja === t ? 'case' : t; typer(k, v); if (m && m !== k && v !== 'monstre' && v !== 'cle') typer(m, v); }
+      if (t === 'gomme') { const r = roueDe(k); retirerCase(k); if (m && m !== k && m in b.ronds && !!roueDe(m) === !!r) retirerCase(m); }
+      else if (t.startsWith('roue')) { pile.pop(); return dire('Touche un point libre pour poser la roue.'); }
+      else if (roueDe(k) && t !== 'case') { pile.pop(); return dire('Les cases d\'une roue restent simples.'); }
+      else { const v = deja === t ? 'case' : t; typer(k, v); if (m && m !== k && v !== 'monstre' && v !== 'cle') typer(m, v); }
       perime(); return fin('');
     }
     if (e === 1) {
@@ -86,14 +117,17 @@
       fin('Je vérifie que c\'est faisable…'); return verifier();
     }
   }
-  function tracer(x, y) { photo(); const e = avecReflet(x, y, outil[1]); if (e) pile.pop(); else perime(); fin(e || ''); }
+  function tracer(x, y, t = outil[1]) { photo(); const e = avecReflet(x, y, t); if (e) pile.pop(); else perime(); fin(e || ''); }
   function toucherTrait(i) {
     const l = PT.lireLien(b.liens[i]), t = outil[1]; if (b.etape !== 1) return; choix = null;
+    if (l.porte && t === '/') { tracer(l.a, l.b, l.porte === 2 ? '|' : '/'); return dire(l.porte === 2 ? 'Porte ouverte au départ.' : 'Porte fermée au départ.'); }
     l.sens && t === '>' ? tracer(l.b, l.a) : tracer(l.a, l.b);
   }
   function toucherPoint(x, y) {
     if (b.etape !== 0) return; if (outil[0] === 'gomme') return dire('Touche une case pour l\'effacer.');
-    photo(); const m = 2 * AXE - x, e = ajouterCase(x, y, outil[0]); if (e) { pile.pop(); return dire(e); }
+    photo(); const m = 2 * AXE - x;
+    if (outil[0].startsWith('roue')) { const n = +outil[0].slice(4), e = ajouterRoue(x, y, n); if (e) { pile.pop(); return dire(e); } if (b.sym && Math.abs(m - x) > .1) ajouterRoue(m, y, n); perime(); return fin('La roue est posée. Relie ses cases au reste.'); }
+    const e = ajouterCase(x, y, outil[0]); if (e) { pile.pop(); return dire(e); }
     if (b.sym && Math.abs(m - x) > .1 && !['monstre', 'cle'].includes(outil[0])) ajouterCase(m, y, outil[0]);
     perime(); fin('');
   }
@@ -112,14 +146,14 @@
   }
   function melanger(vise, nom) {
     const pb = probleme(); if (pb) return dire(pb);
-    photo(); const moi = ++travail, base = niveau(), fini = performance.now() + (vise > 30 ? 6000 : 3000); let mieux = null, k = Math.random() * 1e9 | 0, s = null, niv = null;
+    photo(); const moi = ++travail, base = niveau(), libre = !!(base.plateau.glace || base.plateau.roues || base.plateau.leviers), fini = performance.now() + (vise > 30 ? 6000 : 3000); let mieux = null, k = Math.random() * 1e9 | 0, s = null, niv = null;
     dire('Je mélange…'); $('aOutils').querySelectorAll('[data-melange]').forEach(x => x.setAttribute('aria-pressed', x.dataset.melange === nom));
     tranches(moi, () => {
       if (performance.now() > fini || (mieux && Math.abs(mieux[1].length - vise) < 3)) {
         if (!mieux) { dire('Je n\'arrive pas à mélanger ce plateau : ajoute des traits ou libère une case.'); return true; }
         b.depart = Object.fromEntries(Object.entries(mieux[0]).filter(e => e[1])); b.solution = mieux[1]; fin(`Mélangé. Faisable en ${mieux[1].length} coups.`); return true;
       }
-      if (!s) { const r = PT.hasard(k++), d = PT.melanger(base.plateau, base.but, vise * 2 + r() * vise * 8 | 0, r); if (!d || PT.gagne(d, base.but)) return; niv = { ...base, depart: d }; s = PT.solveur(niv.plateau, PT.debut(niv), niv.but, 3, 9000); }
+      if (!s) { const r = PT.hasard(k++), d = libre ? PT.brouiller(base.plateau, base.but, vise + r() * vise * 4 | 0, r) : PT.melanger(base.plateau, base.but, vise * 2 + r() * vise * 8 | 0, r); if (!d || PT.gagne(d, base.but)) return; niv = { ...base, depart: d }; s = base.plateau.roues ? PT.solveur(niv.plateau, PT.debut(niv), niv.but, 0, 30000, 500) : PT.solveur(niv.plateau, PT.debut(niv), niv.but, 3, 9000); }
       const c = s.avancer(300); if (c === undefined) return; s = null;
       if (c && c.length && (!mieux || Math.abs(c.length - vise) < Math.abs(mieux[1].length - vise))) mieux = [niv.depart, c];
     });
@@ -128,49 +162,62 @@
     const ks = Object.keys(b.ronds), n = Object.keys(b.but).length;
     if (ks.length < 4) return 'Il faut au moins 4 cases.';
     if (!b.liens.length) return 'Relie d\'abord les cases (étape Traits).';
-    const seule = ks.find(k => !b.liens.some(s => { const l = PT.lireLien(s); return l.a === k || l.b === k; })); if (seule) return 'Une case n\'est reliée à rien.';
+    const seule = ks.find(k => !roueDe(k) && !b.liens.some(s => { const l = PT.lireLien(s); return l.a === k || l.b === k; })); if (seule) return 'Une case n\'est reliée à rien.';
     if (n < 2 || !Object.values(b.but).some(PT.estAnimal)) return 'Place au moins 2 jetons, dont un animal (étape Jetons).';
     if (n >= ks.length) return 'Laisse au moins une case vide pour pouvoir bouger.';
     if (b.liens.some(s => s.includes('=')) && !b.types[plateau().cle]) return 'Il y a un cadenas mais pas de clé (étape Cases).';
+    if (b.liens.some(s => /[|/]/.test(s)) && !Object.values(b.types).includes('levier')) return 'Il y a une porte mais pas de levier (étape Cases).';
   }
 
   /* ---------- dessin ---------- */
   function dessiner() {
-    const pl = plateau(), e = b.etape, t = $('toile'), coins = { ronds: { ...b.ronds, a: [0, 0], z: [2 * AXE, 2 * MILIEU] } }, bo = PT.boite(e ? (Object.keys(b.ronds).length > 1 ? pl : coins) : coins, R + 12);
-    const { fond, dessus } = PT.dessinerTraits(pl), pos = e === 3 ? b.depart || b.but : b.but; let points = '';
-    if (e === 0) for (let i = 0; i < COLS; i++) for (let j = 0; j < LIGNES; j++) {
-      const x = i * PAS, y = j * PAS; if (Object.values(b.ronds).some(q => dist(q, [x, y]) < ECART)) continue;
+    const pl = plateau(), e = b.etape, t = $('toile'), coins = { ronds: { ...b.ronds, a: [0, 0], z: [2 * AXE, 2 * MILIEU] } }, bo = PT.boite(e ? (Object.keys(b.ronds).length > 1 ? pl : coins) : b.volume ? pl : coins, R + (b.liens.some(s => s.includes('@')) ? 17 : 12));
+    if (b.volume && !vue3) vue3 = PT.belleVue(pl); const lieux = PT.lieux(pl, vue3 || undefined), pos = e === 3 ? b.depart || b.but : b.but; let points = '';
+    if (e === 0 && !b.volume) for (let i = 0; i < COLS; i++) for (let j = 0; j < LIGNES; j++) {
+      const x = i * PAS, y = j * PAS; if (Object.values(b.ronds).some(q => dist(q, [x, y]) < ECART) || dansRoue([x, y])) continue;
       points += `<circle class="point" cx="${x * U}" cy="${y * U}" r="4.500"/><circle class="zone" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}" cx="${x * U}" cy="${y * U}" r="23" tabindex="0" role="button" aria-label="Point libre, colonne ${i + 1}, ligne ${j + 1}"/>`;
     }
-    const zones = e === 1 ? b.liens.map((s, i) => { const l = PT.lireLien(s), [x1, y1] = b.ronds[l.a], [x2, y2] = b.ronds[l.b]; return `<path d="M${x1 * U} ${y1 * U}L${x2 * U} ${y2 * U}" data-l="${i}" fill="none" stroke="transparent" stroke-width="30" style="cursor:pointer"/>`; }).join('') : '';
+    const zones = e === 1 ? b.liens.map((s, i) => { const l = PT.lireLien(s), [x1, y1] = lieux[l.a], [x2, y2] = lieux[l.b], d = `M${x1} ${y1}L${x2} ${y2}`; return (l.portail ? `<path class="fil-portail" d="${d}" style="stroke:${PT.PORTAILS[b.liens.filter((q, j) => j < i && q.includes('@')).length % 4][0]}"/>` : '') + `<path d="${d}" data-l="${i}" fill="none" stroke="transparent" stroke-width="30" style="cursor:pointer"/>`; }) : [];
     t.setAttribute('viewBox', bo.join(' ')); t.style.touchAction = 'none';
-    t.innerHTML = (e ? PT.rosace(bo) : b.sym ? `<path d="M${AXE * U} ${bo[1] + 14}V${bo[1] + bo[3] - 14}" stroke="#dcb264" stroke-opacity=".3" stroke-width="1.500" stroke-dasharray="3 7" fill="none"/>` : '') + points + fond + zones
-      + Object.keys(b.ronds).map((k, i) => { const [x, y] = b.ronds[k], p = pos[k], n = p ? PT.NOMS[p] : { rds: 'RDS', monstre: 'Case monstre', cle: 'Case clé' }[b.types[k]] || 'Case vide';
-        return `<g class="case-a${choix === k ? ' choisi' : ''}" data-c="${k}" transform="translate(${(x * U).toFixed(1)} ${(y * U).toFixed(1)})" tabindex="0" role="button" aria-label="${n}, case ${i + 1}">${PT.dessinerCase(pl, k, e >= 3 ? b.but[k] : '')}${p ? PT.jeton(p) : ''}${b.types[k] === 'cle' ? PT.insigneCle : ''}<circle class="appel" r="${R + 3}"/></g>`; }).join('') + dessus;
+    t.innerHTML = (e || b.volume ? PT.rosace(bo) : b.sym ? `<path d="M${AXE * U} ${bo[1] + 14}V${bo[1] + bo[3] - 14}" stroke="#dcb264" stroke-opacity=".3" stroke-width="1.500" stroke-dasharray="3 7" fill="none"/>` : '') + points + PT.dessinerRoues(pl, lieux).replace(/ tabindex="0" role="button" aria-label="[^"]*"/g, '');
+    const cases = Object.keys(b.ronds).map((k, i) => { const [x, y, z] = lieux[k], p = pos[k], n = p ? PT.NOMS[p] : { rds: 'RDS', monstre: 'Case monstre', cle: 'Case clé', levier: 'Case à levier', glace: 'Case gelée' }[b.types[k]] || (roueDe(k) ? 'Case de roue' : 'Case vide');
+        return [k, `<g class="case-a${choix === k ? ' choisi' : ''}" data-c="${k}" transform="translate(${x} ${y})${z === 1 ? '' : ` scale(${z})`}" tabindex="0" role="button" aria-label="${n}, case ${i + 1}">${PT.dessinerCase(pl, k, e >= 3 ? b.but[k] : '')}${p ? PT.jeton(p) : ''}${b.types[k] === 'cle' ? PT.insigneCle : ''}<circle class="appel" r="${R + 3}"/></g>`]; });
+    if (b.volume) {                                 // en 3D, ce qui est devant passe par-dessus
+      const l = cases.map(([k, h]) => [lieux[k][3], h]); b.liens.forEach((s, i) => { const m = PT.lireLien(s); l.push([Math.min(lieux[m.a][3], lieux[m.b][3]) - .01, PT.dessinerTraits({ ...pl, liens: [s] }, lieux).fond + (zones[i] || '')]); }); t.innerHTML += l.sort((x, y) => x[0] - y[0]).map(x => x[1]).join('');
+    } else { const { fond, dessus } = PT.dessinerTraits(pl, lieux); t.innerHTML += fond + zones.join('') + cases.map(x => x[1]).join('') + dessus; }
+    t.classList.toggle('volume', b.volume);
     for (const g of t.querySelectorAll('.lien')) g.classList.add('libre');
     if (aVenir) { const g = t.querySelector(aVenir); if (g) g.focus({ preventScroll: true }); aVenir = null; }
   }
 
   const bouton = (attr, t, on) => `<button ${attr} aria-pressed="${!!on}">${t}</button>`;
+  /* chaque outil montre l'objet qu'il pose */
+  const CROIX = '<path d="M-13 -13L13 13M13 -13L-13 13" fill="none" stroke="#f7e2a4" stroke-width="6" stroke-linecap="round"/>', dessin = (s, boite) => `<svg viewBox="${boite}" aria-hidden="true">${s}</svg>`;
+  const rond = s => dessin(s, '-42 -42 84 84'), brin = t => { const { fond, dessus } = PT.dessinerTraits({ ronds: { a: [-2.7, 0], z: [2.7, 0] }, liens: [`a${t}z`], rds: [] }); return dessin((fond + dessus).replace(/class="lien /g, 'class="lien libre '), '-62 -26 124 52'); };
+  const anneau = n => rond(`<circle class="piste" r="24" style="stroke-width:17"/>${[...Array(n)].map((_, k) => { const a = ((n === 4 ? 45 : 0) + k * 360 / n) * Math.PI / 180; return `<circle cx="${(24 * Math.sin(a)).toFixed(1)}" cy="${(-24 * Math.cos(a)).toFixed(1)}" r="${n === 4 ? 10 : 8.5}" fill="#0a2422" stroke="#dcb264" stroke-width="2.500"/>`; }).join('')}<g transform="scale(.36)">${PT.moyeu(30, 1)}</g>`);
+  const CASES = [['case', 'Case', () => rond(PT.puits())], ['rds', 'RDS', () => rond(PT.roue)], ['monstre', 'Monstre', () => rond(PT.gouffre)], ['cle', 'Clé', () => rond(PT.puits() + PT.insigneCle)], ['levier', 'Levier', () => rond(PT.puits() + PT.insigneLevier)], ['glace', 'Glace', () => rond(PT.gele())], ['roue4', 'Roue 4', () => anneau(4)], ['roue6', 'Roue 6', () => anneau(6)], ['gomme', 'Gomme', () => rond(CROIX)]];
+  const TRAITS = [['-', 'Normal', () => brin('-')], ['~', 'Pont', () => brin('~')], ['>', 'Sens', () => brin('>')], ['=', 'Cadenas', () => brin('=')], ['!', 'Rouge', () => brin('-').replace('class="lien libre ', 'class="lien libre rouge ')], ['/', 'Porte', () => brin('/')], ['@', 'Portails', () => dessin([-30, 30].map(x => `<g transform="translate(${x} 0) scale(.5)" style="--c:${PT.PORTAILS[0][0]}">${PT.puits()}<g class="portail">${PT.arche}</g></g>`).join(''), '-62 -26 124 52')], ['x', 'Gomme', () => dessin(CROIX, '-62 -26 124 52')]];
+  const dessins = new Map(), palette = (l, e, nom) => `<div class="palette" role="group" aria-label="${nom}">${l.map(([v, n, f]) => { if (!dessins.has(e + v)) dessins.set(e + v, f()); return bouton(`data-outil="${v}"`, dessins.get(e + v) + `<span>${n}</span>`, outil[e] === v); }).join('')}${b.volume ? '' : bouton('data-sym', dessin('<path d="M0 -28V28" fill="none" stroke="#f7e2a4" stroke-width="3" stroke-dasharray="5 6"/><path d="M-10 -18L-34 14H-10ZM10 -18L34 14H10Z" fill="none" stroke="#f7e2a4" stroke-width="4" stroke-linejoin="round"/>', e ? '-62 -30 124 60' : '-42 -42 84 84') + '<span>Symétrie</span>', b.sym)}</div>`;
+  const plat = v => { const pl = { ronds: Object.fromEntries(v.p.map((q, k) => [k, q])), liens: v.liens.map(l => l.join('-')), volume: true }; return Object.values(PT.lieux(pl, PT.belleVue(pl))).map(q => [q[0] / U, q[1] / U]); };
+  const meler = (a, z) => a.flatMap((x, i) => i % 2 ? [x, z[i >> 1] || ''] : [x]).concat(z.slice(a.length >> 1)).join('');      // une forme en 3D après deux formes à plat, pour qu'on les voie sans chercher
+  const permis = l => b.volume ? l.filter(([v]) => ['case', 'monstre', 'gomme', '-', 'x'].includes(v)) : l;      // en 3D : des cases et des traits simples, et un monstre
   function outils() {
     const e = b.etape, o = $('aOutils'), vide = !Object.keys(b.ronds).length;
     $('aEtape').textContent = TITRES[e]; $('aAnnuler').disabled = !pile.length; $('aVider').disabled = vide;
     $('aEtapes').innerHTML = ETAPES.map((x, i) => `<button data-e="${i}" ${i === e ? 'aria-current="step"' : ''}>${x}</button>`).join('');
     const suite = `<button class="or" data-suite>${ETAPES[e + 1] ? 'Continuer : ' + ETAPES[e + 1].toLowerCase() : ''}</button>`;
     const defile = o.querySelector('.formes') ? o.querySelector('.formes').scrollLeft : 0;
-    o.innerHTML = e === 0 ? `<div class="rangee formes" role="group" aria-label="Partir d'une forme">${PT.FORMES.map((f, i) => { const { p, liens } = PT.tracer(f); return `<button class="vignette" data-forme="${i}" aria-label="${f.nom}" title="${f.nom}">${PT.constellation(p, liens)}</button>`; }).join('')}</div>
-      <div class="rangee" role="group" aria-label="Sorte de case">${[['case', 'Case'], ['rds', 'RDS'], ['monstre', 'Monstre'], ['cle', 'Clé'], ['gomme', 'Gomme']].map(([v, n]) => bouton(`data-outil="${v}"`, n, outil[0] === v)).join('')}</div>
-      <div class="rangee">${bouton('data-sym', 'Symétrie', b.sym)}${suite}</div>`
-      : e === 1 ? `<div class="rangee" role="group" aria-label="Sorte de trait">${[['-', 'Normal'], ['~', 'Pont'], ['>', 'Sens'], ['=', 'Cadenas'], ['!', 'Rouge'], ['x', 'Gomme']].map(([v, n]) => bouton(`data-outil="${v}"`, n, outil[1] === v)).join('')}</div><div class="rangee"><button data-voisines>Tout relier</button>${bouton('data-sym', 'Symétrie', b.sym)}</div>${suite}`
+    o.innerHTML = e === 0 ? `<div class="rangee formes" role="group" aria-label="Partir d'une forme">${meler(PT.FORMES.map((f, i) => { const { p, liens } = PT.tracer(f); return `<button class="vignette" data-forme="${i}" aria-label="${f.nom}" title="${f.nom}">${PT.constellation(p, liens)}</button>`; }), PT.VOLUMES.map((v, i) => `<button class="vignette trois" data-volume="${i}" aria-label="${v.nom}, en 3D" title="${v.nom}, en 3D">${PT.constellation(plat(v), v.liens)}<span>3D</span></button>`))}</div>${palette(permis(CASES), 0, 'Sorte de case')}${suite}`
+      : e === 1 ? `${palette(permis(TRAITS), 1, 'Sorte de trait')}<div class="rangee">${b.volume ? '' : '<button data-voisines>Tout relier</button>'}${suite}</div>`
       : e === 2 ? `<div class="jetons" role="group" aria-label="Jetons">${PT.JETONS_CODE.map(p => `<button data-outil="${p}" aria-pressed="${outil[2] === p}" class="${Object.values(b.but).includes(p) ? 'pose' : ''}" aria-label="${PT.NOMS[p]}" title="${PT.NOMS[p]}"><svg viewBox="-28 -28 56 56">${PT.jeton(p)}</svg></button>`).join('')}${`<button data-outil="gomme" aria-pressed="${outil[2] === 'gomme'}" aria-label="Gomme" title="Gomme"><svg viewBox="-28 -28 56 56"><circle r="25" fill="#0a2625" stroke="#dcb264" stroke-width="2"/><path d="M-9 -9L9 9M9 -9L-9 9" stroke="#f7e2a4" stroke-width="4" stroke-linecap="round"/></svg></button>`}</div><div class="rangee"><button data-hasard>Au hasard</button>${suite}</div>`
       : e === 3 ? `<div class="rangee" role="group" aria-label="Mélanger">${[['facile', 'Facile'], ['moyen', 'Moyen'], ['dur', 'Difficile']].map(([v, n]) => `<button data-melange="${v}" aria-pressed="false">${n}</button>`).join('')}</div><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button>${suite}</div>`
-      : `<label for="aNom">Nom du niveau</label><input id="aNom" maxlength="24" autocomplete="off" placeholder="Le secret du tigre"><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button><button class="or" data-publier ${b.solution ? '' : 'disabled'}>Publier</button></div>`;
+      : `<label for="nNom">Nom du niveau</label><input id="nNom" maxlength="24" autocomplete="off" placeholder="Le secret du tigre"><button class="reglage" data-cache role="switch" aria-checked="${!!b.memoire}"><span>Modèle caché<small>On le voit ${SECONDES} secondes, puis on joue de mémoire</small></span><i></i></button><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button><button class="or" data-publier ${b.solution ? '' : 'disabled'}>Publier</button></div>`;
     if (e === 0) o.querySelector('.formes').scrollLeft = defile;
-    if (e === 4) { $('aNom').value = b.nom; $('aNom').oninput = x => { b.nom = x.target.value; garder(); }; }
+    if (e === 4) { $('nNom').value = b.nom; $('nNom').oninput = x => { b.nom = x.target.value; garder(); }; }
   }
   function etape(e) {
-    travail++; choix = null; b.etape = e; garder(); dessiner(); outils(); const pb = e > 2 && probleme();
-    dire(pb || ['Touche un point pour poser une case, ou pars d\'une forme.', 'Touche deux cases pour les relier, ou un trait pour le changer.', 'Choisis un jeton, puis touche sa case.', 'Choisis une difficulté, ou échange deux jetons à la main.', b.solution ? `Prêt : ${Object.keys(b.but).length} jetons, faisable en ${b.solution.length} coups.` : 'Il manque un départ vérifié : passe par l\'étape Départ.'][e]);
+    travail++; choix = null; b.etape = e; for (const i of [0, 1]) if (!permis([CASES, TRAITS][i]).some(x => x[0] === outil[i])) outil[i] = ['case', '-'][i]; garder(); dessiner(); outils(); const pb = e > 2 && probleme();
+    dire(pb || [b.volume ? 'Tire le fond pour faire tourner la forme.' : 'Touche un point pour poser une case, ou pars d\'une forme.', 'Touche deux cases pour les relier, ou un trait pour le changer.', 'Choisis un jeton, puis touche sa case.', 'Choisis une difficulté, ou échange deux jetons à la main.', b.solution ? `Prêt : ${Object.keys(b.but).length} jetons, faisable en ${b.solution.length} coups.` : 'Il manque un départ vérifié : passe par l\'étape Départ.'][e]);
     if (e === 3 && !b.depart && !pb) melanger(24, 'moyen');
   }
 
@@ -226,7 +273,14 @@
   $('fCode').onsubmit = e => { e.preventDefault(); const v = $('cCode').value; if (!v.trim()) return dc('Écris d\'abord un code.'); lire(v); };
 
   /* ---------- gestes et boutons ---------- */
-  const t = $('toile'); let tire = null, ignore = 0;
+  const t = $('toile'); let tire = null, ignore = 0, tour = null;
+  /* en 3D, tirer le fond fait tourner la forme */
+  t.addEventListener('pointerdown', e => { if (b.volume && !e.button && !(b.etape === 1 && e.target.closest('[data-c]'))) tour = { id: e.pointerId, x: e.clientX, y: e.clientY, n: 0 }; });
+  t.addEventListener('pointermove', e => {
+    if (!tour || e.pointerId !== tour.id) return; const dx = e.clientX - tour.x, dy = e.clientY - tour.y; if (!tour.n && Math.hypot(dx, dy) < 6) return;
+    if (!tour.n) try { t.setPointerCapture(e.pointerId); } catch { } tour.n++; tour.x = e.clientX; tour.y = e.clientY; const k = 3.2 / Math.min(t.clientWidth, t.clientHeight); vue3 = PT.pivoter(vue3 || PT.VUE, dx * k, -dy * k); dessiner();
+  });
+  for (const x of ['pointerup', 'pointercancel']) t.addEventListener(x, () => { if (tour && tour.n) ignore = performance.now(); tour = null; });
   t.addEventListener('pointerdown', e => { const c = e.target.closest('[data-c]'); tire = c && b.etape === 1 ? c.dataset.c : null; });
   t.addEventListener('pointerup', e => { if (!tire) return; const x = tire, v = document.elementFromPoint(e.clientX, e.clientY), c = v && v.closest('#toile [data-c]'); tire = null; if (c && c.dataset.c !== x) { ignore = performance.now(); choix = null; tracer(x, c.dataset.c); } });
   const agir = g => { if (g.dataset.c) toucherCase(g.dataset.c); else if (g.dataset.l) toucherTrait(+g.dataset.l); else if (g.dataset.x) toucherPoint(+g.dataset.x, +g.dataset.y); };
@@ -237,6 +291,8 @@
     const x = e.target.closest('button'); if (!x || x.disabled) return; const d = x.dataset;
     if (d.outil) { outil[b.etape] = d.outil; choix = null; dessiner(); outils(); }
     else if (d.forme) { photo(); forme(+d.forme); fin(PT.FORMES[d.forme].nom + ' : ajoute, enlève ou change des cases.'); }
+    else if (d.volume) { photo(); volume(+d.volume); fin(PT.VOLUMES[d.volume].nom + ' : tire le fond pour faire tourner la forme.'); }
+    else if ('cache' in d) { b.memoire = b.memoire ? 0 : SECONDES; garder(); outils(); dire(b.memoire ? `Le modèle s'affichera ${SECONDES} secondes, puis il faudra s'en souvenir.` : 'Le modèle reste visible.'); }
     else if ('sym' in d) { b.sym = !b.sym; garder(); dessiner(); outils(); dire(b.sym ? 'Tout ce que tu poses est copié de l\'autre côté.' : 'Symétrie coupée.'); }
     else if ('suite' in d) etape(b.etape + 1);
     else if ('voisines' in d) { photo(); voisines(); perime(); fin('Touche un trait pour changer sa sorte.'); }
@@ -250,11 +306,11 @@
     if (rouge) { const k = [rouge.a, rouge.b].find(q => libres.includes(q)); if (k) { b.but[k] = 'noir'; libres.splice(libres.indexOf(k), 1); } }
     const noms = ['blanc', ...(r() < .5 ? ['echange'] : []), ...PT.brasser(PT.ANIMAUX, r)]; libres.slice(0, n - (rouge ? 1 : 0)).forEach((k, i) => b.but[k] = noms[i]);
   }
-  $('aAnnuler').onclick = () => { if (!pile.length) return; const e = b.etape; travail++; choix = null; b = JSON.parse(pile.pop()); b.etape = e; fin('Annulé.'); };
+  $('aAnnuler').onclick = () => { if (!pile.length) return; const e = b.etape; travail++; choix = null; b = { ...neuf(), ...JSON.parse(pile.pop()) }; b.etape = e; vue3 = null; fin('Annulé.'); };
   $('aVider').onclick = () => { photo(); b = { ...neuf(), sym: b.sym }; outil[0] = 'case'; etape(0); };
 
   PT.atelier = {
-    ouvrir: () => { const q = PT.jeu.etat.brouillon; if (q && q.ronds) b = { ...neuf(), ...q }; etape(b.etape); },
+    ouvrir: () => { const q = PT.jeu.etat.brouillon; if (q && q.ronds) { b = { ...neuf(), ...q }; vue3 = null; } etape(b.etape); },
     revenir: () => etape(b.etape), codes,
     demarrer: () => { const c = court((location.hash || '').slice(1)); if (c) { codes(); $('cCode').value = c; lire(c); } if (window.claude && window.claude.use) partage(); }
   };

@@ -4,7 +4,7 @@
   $('symboles').innerHTML = PT.definitions();   // intro.js en a déjà posé une partie pour le dragon
 
   /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne) */
-  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, monde: 5, pseudo: '', compte: null, quand: 0, refait: 1 });
+  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, refait: 1 });
   let etat = NEUF();
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu';   // route : position connue -> coups qui mènent au modèle
 
@@ -16,7 +16,7 @@
   const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)], matiere = b => !b ? 0 : b & 8 ? 4 : (b & 6) === 6 ? 3 : b & 6 ? 2 : 1, NOM = m => PT.MATIERES[m], deNom = m => (/^[aeiou]/.test(NOM(m)) ? 'd\'' : 'de ') + NOM(m);   // 1 bronze, 2 argent, 3 or, 4 cristal
   const secondes = () => Math.floor(etat.temps / 1000), duree = s => `${s / 60 | 0}:${deuxieme(s % 60)}`;
   const LIBRE = ['localhost', '127.0.0.1'].includes(location.hostname), libre = () => LIBRE || etat.tout;      // sur l'ordinateur où on fabrique le jeu, tout est ouvert, sans toucher à la sauvegarde
-  const mondeOuvert = m => libre() || m === 0 || !!rec(m - 1, 9) || [...Array(10).keys()].some(i => rec(m, i)), infiniOuvert = () => libre() || !!rec(4, 9), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini s'ouvre après le monde 5
+  const mondeOuvert = m => libre() || m === 0 || !!rec(m - 1, 9) || [...Array(10).keys()].some(i => rec(m, i)), infiniOuvert = () => libre() || !!rec(4, 9), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini et l'atelier s'ouvrent après le monde 5
   const niveauOuvert = (m, i) => libre() || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
   const deuxieme = v => String(v).padStart(2, '0');
   const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${deuxieme(d.getMonth() + 1)}-${deuxieme(d.getDate())}`; };
@@ -85,6 +85,7 @@
     $('continuer').querySelector('span').textContent = { infini: `Épreuve infinie ${q.n}`, jour: 'Défi du jour', code: 'Niveau reçu' }[q.mode] || `${PT.MODELES[q.m].titre}, niveau ${q.i + 1}`;
     const texte = (mode, t, ferme) => { const b = document.querySelector(`#modes [data-mode=${mode}]`); b.lastElementChild.textContent = t; b.disabled = !!ferme; };
     texte('mondes', `${PT.MODELES.reduce((s, _, m) => s + faits(m), 0)} niveaux sur ${MONDES * 10}`); texte('infini', infiniOuvert() ? `Épreuve ${prochaine()}` : 'Après le monde\u00a05', !infiniOuvert());
+    texte('atelier', infiniOuvert() ? 'Crée ton niveau' : 'Après le monde\u00a05', !infiniOuvert());
     const j = etat.records['jour-' + aujourdhui()]; texte('jour', !j ? 'Chaque jour' : j[1] === null ? 'Réussi' : `${j[0]} coups, ${duree(j[1])}`);
     /* tous les mondes */
     $('lesMondes').innerHTML = PT.MODELES.map((M, m) => { const o = mondeOuvert(m), n = faits(m); return `<button data-monde="${m}" class="${o ? '' : 'ferme'}${q.mode === 'modele' && q.m === m ? ' ici' : ''}" aria-label="Monde ${m + 1}, ${M.titre} : ${M.dit}. ${o ? `${n} niveaux sur 10` : 'Verrouillé'}">${silhouettes[m]}<span class="rang">${m + 1}</span><b>${M.titre}</b><small>${M.dit}</small><span class="total">${o ? n ? total(m) : '0 sur 10' : cadenas}</span></button>`; }).join('');
@@ -239,7 +240,7 @@
     for (const k of pl.rds) elCase(k).classList.toggle('ferme', !!jeu.ferme[k]);
     choisi = null; profondeur();
     tracer();
-    if (duel) PT.versus.avance(bons); viser();
+    if (duel) arbitre().avance(bons); viser();
     proposer(0); if (etat.coups.length) passees = []; $('annuler').disabled = !(etat.coups.length || passees.length) || !!(duel && fini()); $('passer').disabled = fini(); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); $('bModele').disabled = fini() && !(TEL && !niv.memoire);
   }
   /* nombre de coups autorisés, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
@@ -297,27 +298,27 @@
   function tournerRoue(g) { const e = elRoue(g); angles[g] = (angles[g] || 0) + e.dataset.sens * 360 / e.dataset.n; e.querySelector('.dent').style.transform = `rotate(${angles[g]}deg)`; $('plateau').classList.add('roule'); setTimeout(() => $('plateau').classList.remove('roule'), 420); }
   function plein() { rafraichir(); dire(''); $('tplein').textContent = `${maxi()} coups joués`; if (!$('plein').open) $('plein').showModal(); }
   function gagner() {
-    if (duel) { etat.temps = Date.now() - duel.debut; etat.gagne = true; rafraichir(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13)); return PT.versus.fini(etat.temps); }
+    if (duel) { etat.temps = Date.now() - duel.debut; etat.gagne = true; rafraichir(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13)); return arbitre().fini(etat.temps); }
     const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), gagnees = reussites(), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), nouveau = etat.mode === 'modele' && etat.i === 9 && !avant;
     if (cle) etat.records[cle] = [mieux(avant && avant[0], c), mieux(avant && avant[1], t), gagnees | (avant ? avant[2] : 0)];
-    etat.gagne = true; garder(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13));
+    etat.gagne = true; garder(); if (etat.mode === 'jour') PT.defi.reussi(etat.jour, etat.temps, c); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13));
     if (essai) essai.reussi(etat.coups.slice());
     const m = matiere(gagnees), tenu = b => gagnees & b ? 'oui' : 'non', cond = o && conditions();
     $('tg').textContent = `Étoile ${deNom(m)}`; $('trio').innerHTML = PT.astre(m).replace('class="astre"', `class="astre grande g${m}"`);
     $('mesures').innerHTML = [[4, 'Temps', duree(t), o && duree(o.temps)], [2, 'Coups', c, o && o.coups]].map(([b, x, y, z]) => `<li class="${tenu(b)}"><span>${x}</span><b>${y}</b><small>${z ? `but ${z}` : ''}</small></li>`).join('');
     const bat = [avant && avant[0] !== null && c < avant[0] && 'de coups', avant && avant[1] !== null && t < avant[1] && 'de temps'].filter(Boolean);
     $('bilan').textContent = bat.length ? `Nouveau record ${bat.join(' et ')} !` : m === 4 ? 'Parfait : aucune solution plus courte n\'est connue.' : cond ? `Pour l'étoile ${deNom(m + 1)} : ${cond[m + 1][0].toLowerCase() + cond[m + 1].slice(1)}` : '';
-    $('cadeau').hidden = !nouveau; $('cadeau').textContent = etat.m < MONDES - 1 ? `Monde ${etat.m + 2} débloqué : ${PT.MODELES[etat.m + 1].titre}${etat.m === 4 ? ', et le mode infini aussi' : ''} !` : 'Tu as fini tous les mondes !';
-    $('suivant').textContent = { modele: etat.i < 9 ? 'Niveau suivant' : etat.m < MONDES - 1 ? 'Passer au monde ' + (etat.m + 2) : 'Entrer dans l\'infini', infini: 'Épreuve suivante', test: 'Retour à l\'atelier' }[etat.mode] || 'Retour au menu';
+    $('cadeau').hidden = !nouveau; $('cadeau').textContent = etat.m < MONDES - 1 ? `Monde ${etat.m + 2} débloqué : ${PT.MODELES[etat.m + 1].titre}${etat.m === 4 ? ', l\'infini et l\'atelier aussi' : ''} !` : 'Tu as fini tous les mondes !';
+    $('suivant').textContent = { modele: etat.i < 9 ? 'Niveau suivant' : etat.m < MONDES - 1 ? 'Passer au monde ' + (etat.m + 2) : 'Entrer dans l\'infini', infini: 'Épreuve suivante', ...(PT.defi.enLigne ? { jour: 'Voir le classement' } : {}), test: 'Retour à l\'atelier' }[etat.mode] || 'Retour au menu';
     $('sortir').hidden = !['modele', 'infini'].includes(etat.mode); $('sortir').textContent = etat.mode === 'modele' ? 'Voir les niveaux' : 'Retour au menu';
     const ici = niv; setTimeout(() => { if (ici === niv && ecran === 'partie' && fini() && !$('gagne').open) $('gagne').showModal(); }, 1100);
   }
   function obtenir() {
     if (duel) return { ...duel.niv, solution: [], par: 0 };
     if (etat.mode === 'infini') return PT.epreuve(etat.n, etat.monde);
-    if (etat.mode === 'jour' && etat.monde > 5 && numeroJour(etat.jour) % 2 === 0) return PT.nouvelle(numeroJour(etat.jour) / 2, etat.monde, true);
+    if (etat.mode === 'jour' && numeroJour(etat.jour) % 2 === 0) return PT.nouvelle(numeroJour(etat.jour) / 2, MONDES, true);      // le même défi pour tout le monde, avec les objets de tous les mondes : ceux qu'on n'a jamais vus sont expliqués au début
     if (etat.mode === 'jour') return PT.lirePret(PT.JOURS[((numeroJour(etat.jour) % PT.JOURS.length) + PT.JOURS.length) % PT.JOURS.length]);
-    if (etat.mode === 'code') { const q = PT.decoder(etat.code.code); return q && { ...q, solution: PT.verifier(q, PT.lireCoups(etat.code.sol || '')), par: 0 }; }
+    if (etat.mode === 'code') { const q = PT.decoder(etat.code.code); return q && { ...q, solution: PT.verifier(q, PT.lireCoups(etat.code.sol || '', q)), par: 0 }; }
     if (etat.mode === 'test') return essai && { ...essai.niv, solution: essai.solution || [], par: (essai.solution || []).length };
     return PT.niveau(etat.m, etat.i);
   }
@@ -470,18 +471,19 @@
   const depasser = () => { const { coups, temps, ...q } = passees.at(-1); Object.assign(etat, q); charger(coups, temps, passees.slice(0, -1)); etat.aide = q.aide; garder(); viser(); };
   const annuler = () => { if (!etat.coups.length && passees.length) return depasser(); const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!duel) { etat.temps = 0; etat.aide = false; } revenir([]); retenir(); };
   const lancer = (mode, plus = {}) => { if (mode !== 'infini') etat.n = prochaine(); Object.assign(etat, plus, { mode, monde: atteint() }); charger(); };
-  const sortir = () => { if (duel) return PT.versus.abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else { deplie = etat.m; aller('accueil', etat.mode === 'modele' ? 'niveaux' : 'menu'); } };
+  const arbitre = () => PT.classe.actif() ? PT.classe : PT.versus;      // qui suit le duel : une partie entre amis, ou un match classé
+  const sortir = () => { if (duel) return arbitre().abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else { deplie = etat.m; aller('accueil', etat.mode === 'modele' ? 'niveaux' : 'menu'); } };
   /* « Modèle » : sur téléphone, il ouvre le volet. Ailleurs, un appui bref pose le modèle sur le plateau et l'y laisse, un appui long le montre le temps de l'appui. */
   if (TEL) $('bModele').onclick = () => niv.memoire ? revoir() : ouvrirVolet();
   else { let appui = 0; $('bModele').addEventListener('pointerdown', () => { appui = montre() || niv.memoire ? 0 : Date.now(); voirModele(); }); for (const x of ['pointerup', 'pointercancel']) $('bModele').addEventListener(x, () => { if (appui && Date.now() - appui > 380 && montre()) montrer(false); appui = 0; }); $('bModele').onclick = e => { if (!e.detail) voirModele(); }; }
   /* toucher le modèle l'affiche en grand sur le plateau */
-  $('cible').onclick = () => { if (!fini()) voirModele(); }; $('pret').onclick = commencer; $('annuler').onclick = annuler; $('passer').onclick = passer; $('refaire').onclick = refaire; $('indice').onclick = () => duel ? PT.versus.abandonner() : indice(); $('enjeu').onclick = paliers;
+  $('cible').onclick = () => { if (!fini()) voirModele(); }; $('pret').onclick = commencer; $('annuler').onclick = annuler; $('passer').onclick = passer; $('refaire').onclick = refaire; $('indice').onclick = () => duel ? arbitre().abandonner() : indice(); $('enjeu').onclick = paliers;
   const feuilleter = m => { if (m < 0 || m >= MONDES) return; deplie = m; aller('accueil', 'niveaux'); };
   $('accueil').addEventListener('click', e => { const b = e.target.closest('[data-i]'), a = e.target.closest('[data-monde]'), p = e.target.closest('[data-page]'); if (b) lancer('modele', { m: deplie, i: +b.dataset.i }); else if (a) feuilleter(+a.dataset.monde); else if (p) aller('accueil', p.dataset.page); });
   let x0 = null; $('niveaux').addEventListener('pointerdown', e => { x0 = e.clientX; }); $('niveaux').addEventListener('pointerup', e => { const dx = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) feuilleter(deplie + (dx < 0 ? 1 : -1)); });   // glisser d'un monde à l'autre
   $('continuer').onclick = () => { const { coups, temps, ...q } = reprise(); Object.assign(etat, q); if (!coups.length) etat.monde = atteint(); charger(coups, temps); };
-  $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ mondes: () => aller('accueil', 'mondes'), infini: () => lancer('infini', { n: prochaine() }), jour: () => lancer('jour', { jour: aujourdhui() }), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); } })[b.dataset.mode](); }; $('bCode').onclick = () => PT.atelier.codes();
-  $('suivant').onclick = () => { $('gagne').close(); if (etat.mode === 'infini') return lancer('infini', { n: etat.n + 1 }); if (etat.mode !== 'modele') return sortir(); if (etat.i < 9) return lancer('modele', { i: etat.i + 1 }); etat.m < MONDES - 1 ? lancer('modele', { m: etat.m + 1, i: 0 }) : lancer('infini'); };
+  $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ mondes: () => aller('accueil', 'mondes'), infini: () => lancer('infini', { n: prochaine() }), jour: () => PT.defi.ouvrir(), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); } })[b.dataset.mode](); }; $('bCode').onclick = () => PT.atelier.codes();
+  $('suivant').onclick = () => { $('gagne').close(); if (etat.mode === 'infini') return lancer('infini', { n: etat.n + 1 }); if (etat.mode === 'jour' && PT.defi.enLigne) { sortir(); return PT.defi.ouvrir(); } if (etat.mode !== 'modele') return sortir(); if (etat.i < 9) return lancer('modele', { i: etat.i + 1 }); etat.m < MONDES - 1 ? lancer('modele', { m: etat.m + 1, i: 0 }) : lancer('infini'); };
   $('pAnnuler').onclick = () => { $('plein').close(); revenir(etat.coups.slice(0, -10)); }; $('pRefaire').onclick = () => { $('plein').close(); refaire(); }; $('pContinuer').onclick = () => $('plein').close();
   $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = $('gFermer').onclick = () => { $('gagne').close(); sortir(); };
   $('jouer').onclick = () => $('regles').close();
@@ -515,13 +517,13 @@
 
   /* ce que l'atelier utilise */
   PT.jeu = {
-    get etat() { return etat; }, garder, aller, coche, atteint,
+    get etat() { return etat; }, garder, aller, coche, atteint, jour: aujourdhui, defi: () => lancer('jour', { jour: aujourdhui() }),
     /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
     get ecran() { return ecran; },
     get garde() { return aGarder(); },
     adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, trait: etat.trait, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
     /* ce que le versus utilise : jouer un niveau contre la montre, revenir à l'accueil, rappeler les règles spéciales */
-    versus: (q, titre) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() }; etat.mode = 'versus'; charger(); },
+    versus: (q, titre, passe = 0) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() - passe }; etat.mode = 'versus'; charger(); },
     finVersus: () => { if (solo) Object.assign(etat, solo); duel = solo = null; niv = null; aller('accueil', 'menu'); },
     rappels: q => REGLES.slice(3).filter(r => r[4](q)).map(r => `<li>${vue(r[3])}<div><h3>${r[1]}</h3>${r[2].split(/(?<=[.]) /).slice(...(r[0] === 'echange' ? [1] : [0, 1])).join(' ').replace('En plus, une', 'Une')}</div></li>`).join(''), bruit, dire,
     tester: (q, solution, reussi) => { essai = { niv: q, solution, reussi }; etat.mode = 'test'; charger(); },
@@ -547,7 +549,7 @@
       etat = { ...etat, ...PT.actualiser(s), v: 3 };
     }
     const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
-    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
+    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
     if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
     for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 15)) delete etat.records[k]; }

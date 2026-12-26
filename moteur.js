@@ -283,6 +283,17 @@
     }
     return encombre() ? null : pos;
   };
+  /* Mélange en jouant au hasard depuis le modèle : pour la glace, les portes et les roues, dont on ne peut pas remonter le temps. Rien ne dit que le retour existe : c'est au solveur de le vérifier. */
+  PT.brouiller = function (pl, but, pas, r) {
+    const jeu = PT.debut({ plateau: pl, depart: but }), noms = Object.keys(pl.ronds).concat(Object.keys(pl.roues || {})), special = k => k === pl.monstre || (pl.rds || []).includes(k); let avant = '';
+    jeu.ouvert = true; jeu.bascule = r() < .5;
+    for (let i = 0; i < pas; i++) {
+      const c = noms.flatMap(k => PT.destinations(pl, jeu, k).filter(d => !special(d.vers)).map(d => [k, d.vers])); if (!c.length) break;
+      const d = c.filter(m => m[0] + m[1] !== avant), [de, vers] = (d.length ? d : c)[r() * (d.length || c.length) | 0], tour = pl.roues && pl.roues[de];
+      for (let k = tour ? 1 + r() * (tour.length - 1) | 0 : 1; k > 0; k--) PT.appliquer(pl, jeu, de, vers); avant = vers + de;
+    }
+    return jeu.pos;
+  };
 
   /* Identité d'une position, compteurs compris. */
   PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '') + (jeu.bascule ? 'p' : '');

@@ -29,12 +29,13 @@ service cloud.firestore {
 
       match /joueurs/{uid} {
         function joueur(d) {
-          return d.keys().hasOnly(['nom', 'manche', 'etat', 'places', 'temps', 'victoires', 'vu'])
+          return d.keys().hasOnly(['nom', 'manche', 'etat', 'places', 'temps', 'victoires', 'vu', 'qui'])
             && d.nom is string && d.nom.size() >= 1 && d.nom.size() <= 12
             && d.manche is int && d.manche >= 0 && d.etat in ['attente', 'joue', 'fini', 'abandon']
             && d.places is int && d.places >= 0 && d.places <= 24
             && d.temps is number && d.temps >= 0 && d.temps < 86400000
-            && d.victoires is int && d.victoires >= 0 && d.victoires <= 999 && d.vu == request.time;
+            && d.victoires is int && d.victoires >= 0 && d.victoires <= 999 && d.vu == request.time
+            && (!('qui' in d) || proprio(d.qui));
         }
         allow read: if request.auth != null;
         allow create: if request.auth != null && request.auth.uid == uid && joueur(request.resource.data)
@@ -116,6 +117,123 @@ service cloud.firestore {
           && request.resource.data.code is string && request.resource.data.code.matches('^[A-Z2-9]{5}$')
           && request.resource.data.quand == request.time && lien(id, de).etat == 'amis';
       }
+    }
+
+    // ---------- Bilans : qui gagne contre qui ----------
+    // Un document pour deux joueurs, visible d'eux seuls. Chacun ne peut ajouter qu'une victoire à la fois, et seulement de son côté.
+    match /faces/{paire} {
+      function bilan(d) {
+        return d.keys().hasOnly(['qui', 'a', 'b', 'ta', 'tb', 'suite', 'cle', 'maj']) && d.qui is list && d.qui.size() == 2
+          && d.qui[0] < d.qui[1] && paire == d.qui[0] + '_' + d.qui[1]
+          && d.a is int && d.b is int && d.ta is int && d.tb is int && d.ta >= 0 && d.tb >= 0
+          && d.suite is string && d.suite.matches('^[ab]{1,10}$') && d.cle is string && d.cle.size() <= 40 && d.maj == request.time;
+      }
+      function gagne(d, a, b) { return (monId() == d.qui[0] && d.a == a + 1 && d.b == b) || (monId() == d.qui[1] && d.b == b + 1 && d.a == a); }
+      allow get: if connecte() && (resource == null || monId() in resource.data.qui);
+      allow list: if connecte() && monId() in resource.data.qui;
+      allow create: if connecte() && bilan(request.resource.data) && gagne(request.resource.data, 0, 0)
+        && exists(/databases/$(database)/documents/joueurs/$(request.resource.data.qui[0])) && exists(/databases/$(database)/documents/joueurs/$(request.resource.data.qui[1]));
+      allow update: if connecte() && bilan(request.resource.data) && request.resource.data.cle != resource.data.cle
+        && request.time > resource.data.maj + duration.value(3, 's') && gagne(request.resource.data, resource.data.a, resource.data.b);
+      allow delete: if connecte() && (resource == null || monId() in resource.data.qui);
+    }
+
+    // ---------- Classé ----------
+    // classement/{id} : nom et elo, visibles de tous les joueurs connectés. L'elo ne bouge qu'à la fin d'un match, du nombre de points exact.
+    function classe(id) { return get(/databases/$(database)/documents/classement/$(id)).data; }
+    function classeApres(id) { return getAfter(/databases/$(database)/documents/classement/$(id)).data; }
+    match /classement/{id} {
+      function points(d, v, lui, s) {
+        let cible = float(v.elo) + (v.parties < 10 ? 60.0 : 40.0) * (s - 1.0 / (1.0 + math.pow(10.0, float(lui - v.elo) / 400.0)));
+        return d.elo is int && d.elo >= 100 && math.abs(float(d.elo) - (cible < 100.0 ? 100.0 : cible)) <= 1.0;
+      }
+      function apresMatch(d, v) {
+        let m = get(/databases/$(database)/documents/matchs/$(d.match)).data;
+        let n = getAfter(/databases/$(database)/documents/matchs/$(d.match)).data;
+        let gagne = n.vainqueur == id;
+        return m.etat == 'joue' && n.etat == 'clos' && id in [m.a, m.b] && d.keys().hasOnly(v.keys()) && d.nom == v.nom && d.maj == request.time
+          && points(d, v, classe(id == m.a ? m.b : m.a).elo, n.vainqueur == '' ? 0.5 : (gagne ? 1.0 : 0.0))
+          && d.sommet == (d.elo > v.sommet ? d.elo : v.sommet) && d.parties == v.parties + 1 && d.gagnees == v.gagnees + (gagne ? 1 : 0)
+          && d.nulles == v.nulles + (n.vainqueur == '' ? 1 : 0) && d.serie == (gagne ? v.serie + 1 : 0);
+      }
+      allow get: if connecte();
+      allow list: if connecte() && request.query.limit <= 5000;
+      allow create: if proprio(id) && request.resource.data == {'nom': joueur(id).nom, 'elo': 1000, 'sommet': 1000, 'parties': 0, 'gagnees': 0, 'nulles': 0, 'serie': 0, 'match': '', 'maj': request.time};
+      allow update: if connecte() && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nom']) && proprio(id) && request.resource.data.nom == joueur(id).nom)
+        || (request.resource.data.match != resource.data.match && apresMatch(request.resource.data, resource.data)));
+      allow delete: if proprio(id) && !resteJoueur(id);
+    }
+
+    // file/{id} : ceux qui cherchent un adversaire en ce moment.
+    match /file/{id} {
+      function attente(d) {
+        return d.keys().hasOnly(['nom', 'elo', 'monde', 'quand', 'match']) && d.nom == joueur(id).nom && d.elo == classe(id).elo
+          && d.monde is int && d.monde >= 1 && d.monde <= 10 && d.quand == request.time;
+      }
+      allow get: if connecte();
+      allow list: if connecte() && request.query.limit <= 20;
+      allow create: if proprio(id) && attente(request.resource.data) && request.resource.data.match == '';
+      allow update: if connecte() && ((proprio(id) && attente(request.resource.data) && request.resource.data.match in ['', resource.data.match])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['match']) && resource.data.match == ''
+          && !exists(/databases/$(database)/documents/matchs/$(request.resource.data.match))
+          && getAfter(/databases/$(database)/documents/matchs/$(request.resource.data.match)).data.ua == request.auth.uid
+          && id in [getAfter(/databases/$(database)/documents/matchs/$(request.resource.data.match)).data.a, getAfter(/databases/$(database)/documents/matchs/$(request.resource.data.match)).data.b]));
+      allow delete: if proprio(id);
+    }
+
+    // matchs/{mid} : a propose, b accepte, a met le niveau, puis le premier qui finit ferme le match et met à jour les deux elo d'un coup.
+    match /matchs/{mid} {
+      function enFile(id) { return get(/databases/$(database)/documents/file/$(id)).data; }
+      function enFileApres(id) { return getAfter(/databases/$(database)/documents/file/$(id)).data; }
+      function change(l) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(l); }
+      function propose(d) {
+        return d.keys().hasOnly(['a', 'b', 'ua', 'ub', 'na', 'nb', 'ea', 'eb', 'monde', 'etat', 'niveau', 'debut', 'pa', 'pb', 'va', 'vb', 'ta', 'tb', 'vainqueur', 'raison'])
+          && d.a == monId() && d.a != d.b && d.ua == request.auth.uid && d.ub == '' && d.etat == 'propose' && d.niveau == '' && d.vainqueur == '' && d.raison == ''
+          && d.pa == 0 && d.pb == 0 && d.ta == 0 && d.tb == 0 && d.debut == request.time && d.va == request.time && d.vb == request.time
+          && d.na == enFile(d.a).nom && d.nb == enFile(d.b).nom && d.ea == enFile(d.a).elo && d.eb == enFile(d.b).elo && d.monde is int && d.monde >= 1 && d.monde <= 10
+          && enFile(d.b).match == '' && enFileApres(d.a).match == mid && enFileApres(d.b).match == mid;
+      }
+      function avance(p, v) { return p is int && p >= 0 && p <= 24 && v == request.time; }
+      function ecoule(depuis, s) { return request.time > depuis + duration.value(s, 's'); }
+      function verdict(d, moi, lui, t, vuLui) {
+        return (d.raison == 'fini' && d.vainqueur == moi && t is int && t >= 2000 && request.time > d.debut + duration.value(t, 'ms'))
+          || (d.raison == 'abandon' && d.vainqueur == lui)
+          || (d.raison == 'absent' && d.vainqueur == moi && ecoule(vuLui, 60) && ecoule(d.debut, 60))
+          || (d.raison == 'temps' && d.vainqueur == '' && ecoule(d.debut, 900));
+      }
+      allow get: if connecte() && (resource == null || monId() in [resource.data.a, resource.data.b]);
+      allow create: if connecte() && mid.matches('^[A-Za-z0-9]{20}$') && propose(request.resource.data);
+      allow update: if connecte() && (
+        (resource.data.etat == 'propose' && request.resource.data.etat == 'vu' && change(['etat', 'ub', 'vb']) && monId() == resource.data.b
+          && request.resource.data.ub == request.auth.uid && request.resource.data.vb == request.time)
+        || (resource.data.etat == 'vu' && request.resource.data.etat == 'joue' && change(['etat', 'niveau', 'debut', 'va']) && resource.data.ua == request.auth.uid
+          && request.resource.data.niveau is string && request.resource.data.niveau.size() >= 1 && request.resource.data.niveau.size() <= 600
+          && request.resource.data.debut == request.time && request.resource.data.va == request.time)
+        || (resource.data.etat in ['propose', 'vu'] && request.resource.data.etat == 'annule' && change(['etat']) && monId() in [resource.data.a, resource.data.b])
+        || (resource.data.etat == 'joue' && request.resource.data.etat == 'joue' && resource.data.ua == request.auth.uid && change(['pa', 'va']) && avance(request.resource.data.pa, request.resource.data.va))
+        || (resource.data.etat == 'joue' && request.resource.data.etat == 'joue' && resource.data.ub == request.auth.uid && change(['pb', 'vb']) && avance(request.resource.data.pb, request.resource.data.vb))
+        || (resource.data.etat == 'joue' && request.resource.data.etat == 'clos' && classeApres(resource.data.a).match == mid && classeApres(resource.data.b).match == mid
+          && ((resource.data.ua == request.auth.uid && change(['etat', 'vainqueur', 'raison', 'ta', 'pa', 'va']) && avance(request.resource.data.pa, request.resource.data.va)
+                && verdict(request.resource.data, resource.data.a, resource.data.b, request.resource.data.ta, resource.data.vb))
+            || (resource.data.ub == request.auth.uid && change(['etat', 'vainqueur', 'raison', 'tb', 'pb', 'vb']) && avance(request.resource.data.pb, request.resource.data.vb)
+                && verdict(request.resource.data, resource.data.b, resource.data.a, request.resource.data.tb, resource.data.va)))));
+      allow delete: if connecte() && (resource == null || (monId() in [resource.data.a, resource.data.b] && (resource.data.etat in ['clos', 'annule'] || ecoule(resource.data.debut, 3600))));
+    }
+
+    // ---------- Défi du jour ----------
+    // Le meilleur temps de chacun, visible de tous. On n'écrit que le sien, le jour même, et seulement pour faire mieux.
+    match /jours/{date}/scores/{id} {
+      function minuit() { return timestamp.date(int(date.split('-')[0]), int(date.split('-')[1]), int(date.split('-')[2])); }
+      function score(d) {
+        return d.keys().hasOnly(['nom', 'temps', 'coups', 'quand']) && d.nom == joueur(id).nom && d.quand == request.time
+          && d.coups is int && d.coups >= 1 && d.coups <= 5000 && d.temps is int && d.temps >= 5000 && d.temps >= d.coups * 150 && d.temps < 86400000;
+      }
+      allow get: if connecte();
+      allow list: if connecte() && request.query.limit <= 5000;
+      allow create, update: if proprio(id) && score(request.resource.data) && date.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && request.time > minuit() - duration.value(14, 'h') && request.time < minuit() + duration.value(36, 'h')
+        && (resource == null || request.resource.data.temps < resource.data.temps);
+      allow delete: if proprio(id);
     }
   }
 }

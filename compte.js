@@ -18,7 +18,7 @@
     const recent = (b.quand || 0) > (a.quand || 0) ? b : a, r = {}, codes = new Map();
     for (const s of [a, b]) for (const k in s.records) { const x = s.records[k], y = r[k]; r[k] = y ? [moins(x[0], y[0]), moins(x[1], y[1]), x[2] | y[2]] : x.slice(); }
     for (const s of [a, b]) for (const c of s.miens || []) codes.set(JSON.stringify(c), c);
-    return { ...recent, records: r, n: Math.max(a.n || 1, b.n || 1), vus: [...new Set([...(a.vus || []), ...(b.vus || [])])], miens: [...codes.values()], refait: Math.max(a.refait || 0, b.refait || 0), tout: !!(a.tout || b.tout) };
+    return { ...recent, records: r, n: Math.max(a.n || 1, b.n || 1), vus: [...new Set([...(a.vus || []), ...(b.vus || [])])], miens: [...codes.values()], defi: [a.defi, b.defi].filter(Boolean).sort((x, y) => x.jour === y.jour ? x.temps - y.temps : x.jour < y.jour ? 1 : -1)[0] || null, refait: Math.max(a.refait || 0, b.refait || 0), tout: !!(a.tout || b.tout) };
   };
 
   const dire = t => { $('cEtat').textContent = t; };

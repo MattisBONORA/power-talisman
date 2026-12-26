@@ -19,10 +19,12 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Symboles du modèle**, une option : en bas à droite de chaque jeton mal placé, en petit, celui qui doit être là. Allumée au départ sur téléphone, éteinte sur ordinateur et tablette.
 - **Montrer le chemin**, une autre option, éteinte au départ : toucher un jeton trace un trait jusqu'à sa place.
 - **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. On peut passer une épreuve, et y revenir avec Annuler tant qu'on n'a pas joué la suivante. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise les portes, la 3D, les portails et la glace, parfois ensemble.
-- **Défi du jour** : un niveau différent chaque jour, avec les objets des mondes déjà ouverts.
-- **Atelier** : dessine ton plateau, mélange-le, vérifie qu'il est faisable et partage-le avec un code.
+- **Défi du jour** : chaque jour un nouveau niveau, le même pour tout le monde, quel que soit le monde atteint. Les objets jamais vus sont expliqués au début. Les trois meilleurs temps sont affichés, avec ta place (« Tu es 1 202e sur 3 001 »). On peut rejouer pour faire mieux.
+- **Atelier**, ouvert après le monde 5 : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé, monstre, leviers et portes, portails, glace, roues, formes en 3D, modèle caché), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
+- **Classé en ligne** : le jeu te trouve un adversaire de ton niveau, vous recevez le même plateau et le premier qui finit gagne. On commence à 1 000 d'elo ; battre plus fort que soi rapporte plus. Bronze, puis argent à 1 100, or à 1 300, cristal à 1 500.
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
-- **Amis** : on choisit un nom de joueur, on ajoute ses amis avec le leur, on voit qui est en ligne et on les invite d'un appui. Le nom suit le compte Google si on en a un. Sans nom, un lien ou un code suffit toujours pour jouer.
+- **Amis** : on choisit un nom de joueur, on ajoute ses amis avec le leur, on voit qui est en ligne et on les invite d'un appui. Le nom suit le compte Google si on en a un. Sans nom, un lien ou un code suffit toujours pour jouer entre amis.
+- **Statistiques contre chaque ami** : parties gagnées et perdues, pourcentage, série en cours, record et dix dernières parties. Touche son nom dans la liste.
 - **Une étoile par niveau**, de plus en plus belle : bronze (niveau fini), argent (objectif de temps ou de coups), or (les deux), cristal (la meilleure solution connue, dans le temps et sans indice). Le chrono part dès que le niveau s'affiche, et chaque indice ajoute 10 secondes.
 - **Compte Google**, si on veut : la progression est alors sauvegardée en ligne et suit d'un appareil à l'autre. Sans compte, elle reste sur l'appareil.
 - **Un maximum de coups conseillé** : 4 fois la meilleure solution connue du niveau. Le jeu prévient quand on l'atteint, et on peut continuer quand même.
@@ -62,19 +64,23 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | `son.js` | les bruitages et la musique |
 | `compte.js` | la connexion Google et la sauvegarde en ligne |
 | `amis.js` | le nom de joueur, la liste d'amis, qui est en ligne et les invitations |
+| `bilans.js` | les statistiques contre chaque joueur et le classement du défi du jour |
 | `versus.js` | les parties entre amis |
+| `classe.js` | le classé en ligne : recherche d'un adversaire, match et elo |
 | `firestore.rules` | qui a le droit de lire et d'écrire quoi dans la base en ligne |
 
 Pour changer une limite du jeu (3 coups du jeton blanc, 3 passages d'un pont), modifie `PT.REGLES` en haut de `moteur.js`. Les objectifs de coups et de temps et le maximum de coups se règlent juste en dessous, dans `PT.objectifs`.
 
 ## La partie en ligne
 
-Le compte Google, les amis et le versus utilisent un projet [Firebase](https://console.firebase.google.com/) en formule gratuite : Authentication (Google et Anonyme) et une base Firestore à Paris. La clé visible dans `compte.js` est publique par nature : elle dit seulement à quel projet parler. Ce sont les règles de `firestore.rules` qui protègent les données. Si tu les modifies, recopie-les dans la console, onglet Règles, puis publie.
+Le compte Google, les amis, le versus, le classé et le classement du jour utilisent un projet [Firebase](https://console.firebase.google.com/) en formule gratuite : Authentication (Google et Anonyme) et une base Firestore à Paris. La clé visible dans `compte.js` est publique par nature : elle dit seulement à quel projet parler. Ce sont les règles de `firestore.rules` qui protègent les données. Si tu les modifies, recopie-les dans la console, onglet Règles, puis publie.
 
-Pour ta propre copie du jeu, crée ton projet avec ces mêmes services, ajoute l'adresse du jeu aux domaines autorisés et remplace `CONFIG` dans `compte.js`. Avec `CONFIG` à `null`, le jeu marche sans compte ni versus.
+Pour ta propre copie du jeu, crée ton projet avec ces mêmes services, ajoute l'adresse du jeu aux domaines autorisés et remplace `CONFIG` dans `compte.js`. Avec `CONFIG` à `null`, le jeu marche sans compte, ni versus, ni classement.
+
+Il n'y a pas de serveur qui arbitre : ce sont les règles de la base qui vérifient qu'un elo ne bouge qu'à la fin d'un vrai match, du nombre de points exact, et qu'un temps du jour est plausible. Cela arrête la triche simple, pas quelqu'un de très déterminé.
 
 ## Bon à savoir
 
-Ce qu'un ami voit de toi : ton nom de joueur, et si tu es en ligne ou en versus. Personne ne peut parcourir la liste des joueurs : il faut connaître le nom exact. « Effacer mon nom » supprime tout cela.
+Ce qu'un ami voit de toi : ton nom de joueur, si tu es en ligne ou en versus, et le bilan de vos parties. Ce que tous les joueurs voient : ton nom et ton elo si tu joues en classé, ton nom et ton temps si tu réussis le défi du jour avec un nom. « Effacer mon nom » supprime tout cela.
 
-Les codes courts, comme `TIGRE-482`, ne marchent que dans la version en ligne sur claude.ai. Partout ailleurs, le jeu donne un code complet, plus long. À l'inverse, le versus et le compte Google ne marchent que sur le lien de jeu ci-dessus.
+Les codes courts, comme `TIGRE-482`, ne marchent que dans la version en ligne sur claude.ai. Partout ailleurs, le jeu donne un code complet, plus long. À l'inverse, le versus, le classement et le compte Google ne marchent que sur le lien de jeu ci-dessus.

@@ -277,8 +277,10 @@
     return { ...q, but: autre(q.but), depart: autre(q.depart) };
   };
   const tirer = r => PT.brasser([...'abcdefghijkl'], r).join('');
-  /* une épreuve de l'infini ou un défi du jour, avec les objets des mondes déjà ouverts seulement (monde = le plus haut) */
-  PT.nouvelle = (i, monde, change) => { const L = PT.NOUVELLES.filter(N => N.monde <= monde), n = ((i % L.length) + L.length) % L.length, r = PT.hasard((Math.abs(i) + 3) * 7919); return change || i >= L.length ? deguiser(L[n], tirer(r), r() < .5) : PT.niveauLibre({ nom: L[n].nom }, L[n]); };
+  /* une épreuve de l'infini, avec les objets des mondes déjà ouverts seulement (monde = le plus haut) ; ou, avec `change`, un défi du jour : jamais de modèle caché */
+  PT.nouvelle = (i, monde, change) => { const L = PT.NOUVELLES.filter(N => N.monde <= monde && !(change && N.memoire)), n = ((i % L.length) + L.length) % L.length, r = PT.hasard((Math.abs(i) + 3) * 7919); return change || i >= L.length ? deguiser(L[n], tirer(r), r() < .5) : PT.niveauLibre({ nom: L[n].nom }, L[n]); };
+  /* les formes en 3D, pour l'atelier */
+  PT.VOLUMES = [...new Map(PT.MODELES.flatMap(M => M.niveaux || []).concat(PT.NOUVELLES).filter(N => N.ronds && N.ronds.split(' ')[0].split(',').length === 3).map(N => [N.nom, N])).values()].map(N => { const p = pose(N.ronds), K = Object.keys(p); return { nom: N.nom, p: K.map(k => p[k].split(',').map(Number)), liens: mots(N.liens).map(s => s.split('-').map(k => K.indexOf(k))) }; });
   /* pour le versus : tout sauf la mémoire, choisi selon la longueur de la meilleure solution */
   const reserve = [...PT.MODELES.slice(5).flatMap((M, k) => M.niveaux.map(N => ({ ...N, monde: k + 6 }))), ...PT.NOUVELLES].filter(N => !N.memoire);
   PT.nouveautes = (min, max, monde) => reserve.map((N, i) => [i, mots(N.solution).length, N.monde]).filter(x => x[1] >= min && x[1] <= max && x[2] <= monde).map(x => x[0]);

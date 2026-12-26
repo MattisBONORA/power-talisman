@@ -15,8 +15,9 @@
   /* un record : [meilleur nombre de coups, meilleur temps en secondes, réussites]. Réussites : 1 = fini, 2 = objectif de coups, 4 = objectif de temps, 8 = parfait. Ce qui est réussi une fois reste acquis. */
   const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)], matiere = b => !b ? 0 : b & 8 ? 4 : (b & 6) === 6 ? 3 : b & 6 ? 2 : 1, NOM = m => PT.MATIERES[m], deNom = m => (/^[aeiou]/.test(NOM(m)) ? 'd\'' : 'de ') + NOM(m);   // 1 bronze, 2 argent, 3 or, 4 cristal
   const secondes = () => Math.floor(etat.temps / 1000), duree = s => `${s / 60 | 0}:${deuxieme(s % 60)}`;
-  const mondeOuvert = m => etat.tout || m === 0 || !!rec(m - 1, 9) || [...Array(10).keys()].some(i => rec(m, i)), infiniOuvert = () => etat.tout || !!rec(4, 9), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini s'ouvre après le monde 5
-  const niveauOuvert = (m, i) => etat.tout || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
+  const LIBRE = ['localhost', '127.0.0.1'].includes(location.hostname), libre = () => LIBRE || etat.tout;      // sur l'ordinateur où on fabrique le jeu, tout est ouvert, sans toucher à la sauvegarde
+  const mondeOuvert = m => libre() || m === 0 || !!rec(m - 1, 9) || [...Array(10).keys()].some(i => rec(m, i)), infiniOuvert = () => libre() || !!rec(4, 9), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini s'ouvre après le monde 5
+  const niveauOuvert = (m, i) => libre() || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
   const deuxieme = v => String(v).padStart(2, '0');
   const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${deuxieme(d.getMonth() + 1)}-${deuxieme(d.getDate())}`; };
   const numeroJour = j => { const [a, m, d] = j.split('-').map(Number); return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(2026, 0, 1)) / 864e5); };

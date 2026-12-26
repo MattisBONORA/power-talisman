@@ -30,6 +30,8 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Deux joueurs sur le même ordinateur** : ajoute `?joueur=2` à l'adresse (ou touche le lien dans la fenêtre du compte). Cet onglet a sa propre sauvegarde et son propre compte Google.
 - Reprise de la partie en cours, records de coups et de temps, musique douce.
 
+Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes et tous les modes sont ouverts, sans rien changer à la sauvegarde.
+
 ## Commandes
 
 | Action | Souris ou doigt | Clavier |

@@ -4,7 +4,7 @@
   $('symboles').innerHTML = PT.definitions();   // intro.js en a déjà posé une partie pour le dragon
 
   /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne) */
-  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, monde: 5, pseudo: '', compte: null, quand: 0, refait: 1 });
+  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, monde: 5, pseudo: '', compte: null, quand: 0, refait: 1 });
   let etat = NEUF();
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu';   // route : position connue -> coups qui mènent au modèle
 
@@ -33,7 +33,7 @@
   const aLien = (n, t) => n.plateau.liens.some(l => PT.lireLien(l)[t]), chezLui = (n, p) => Object.keys(n.but).every(k => n.but[k] !== p || n.depart[k] === p);
   const REGLES = [
     ['deplacer', 'Déplacer', 'Touche un jeton relié à une case vide, ou tire-le du doigt : il suit le trait jusqu\'à la case.', trait() + en(34, PT.puits()) + PT.jeton('dragon', -34, 0, 22), () => true],
-    ['modele', 'Le modèle', PT.TEL ? 'Tu gagnes quand chaque jeton est à sa place du modèle. Touche un jeton : un trait te montre où il doit aller. Une coche confirme.' : 'Tu gagnes quand chaque jeton est à sa place du modèle. La couleur autour d\'une case dit qui y va, et une coche confirme.', en(-30, PT.puits('serpent'), .78) + en(30, PT.puits('serpent') + PT.jeton('serpent') + coche.replace('"coche"', '""'), .78), () => true],
+    ['modele', 'Le modèle', 'Tu gagnes quand chaque jeton est à sa place du modèle. La couleur autour d\'une case dit qui y va, et une coche confirme.', en(-30, PT.puits('serpent'), .78) + en(30, PT.puits('serpent') + PT.jeton('serpent') + coche.replace('"coche"', '""'), .78), () => true],
     ['matieres', 'Les quatre étoiles', 'Bronze : niveau fini. Argent : objectif de temps ou de coups. Or : les deux. Cristal : la meilleure solution, sans indice.', [[-27, -14], [27, -14], [-27, 18], [27, 18]].map(([x, y], i) => PT.etoile(x, y, 16, i + 1)).join(''), () => true],
     ['blanc', 'Le jeton blanc', `${PT.REGLES.blanc} déplacements maximum par niveau : le chiffre indique ce qu'il lui reste. Il n'a droit ni à la RDS ni à la case monstre.`, trait() + en(34, PT.puits()) + PT.jeton('blanc', -34, 0, 22) + `<text class="reste" x="-34" y="8" style="font-size:22px">${PT.REGLES.blanc}</text>`, n => !chezLui(n, 'blanc')],
     ['pont2', 'Le pont fragile', `Il a ${PT.REGLES.pont} planches. Chaque jeton qui passe en fait tomber une. Sans planche, le pont est coupé. Le jeton noir n'y a pas droit.`, `<g transform="translate(0 -17) scale(.78)">${planches(3)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g><g transform="translate(0 17) scale(.78)">${planches(1)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g>`, n => aLien(n, 'pont')],
@@ -185,7 +185,7 @@
 
   /* ---------- où va ce jeton ? un trait pointillé jusqu'à sa case du modèle ---------- */
   let vise = null, finVise = 0;
-  function viserJeton(p, bref) { if (!TEL) return; clearTimeout(finVise); vise = p || null; tracer(); if (vise && bref) finVise = setTimeout(viserJeton, 2800); }
+  function viserJeton(p, bref) { if (!etat.trait) p = null; clearTimeout(finVise); vise = p || null; tracer(); if (vise && bref) finVise = setTimeout(viserJeton, 2800); }
   function tracer() {
     comparer(); const trait = $('visee'), rond = $('arrivee'); if (!trait) return; const de = vise && !niv.memoire && ou(vise), k = de && Object.keys(niv.but).find(x => niv.but[x] === vise); trait.innerHTML = rond.innerHTML = ''; if (!k || k === de) return;
     const [x1, y1, s1] = lieux[de], [x2, y2, s2] = lieux[k], L = Math.hypot(x2 - x1, y2 - y1), cx = (x1 + x2) / 2 - (y2 - y1) * .14, cy = (y1 + y2) / 2 + (x2 - x1) * .14, bout = (x, y, r) => { const q = r / Math.hypot(cx - x, cy - y); return `${x + (cx - x) * q} ${y + (cy - y) * q}`; };
@@ -483,8 +483,9 @@
   $('jouer').onclick = () => $('regles').close();
   $('affichage').onclick = e => { const b = e.target.closest('[data-vue]'); if (!b) return; etat.vue = b.dataset.vue; volet = false; majOptions(); garder(); changerVue(); };
   $('oRegles').onclick = () => { $('options').close(); regles(REGLES, 'Les règles', ''); };
-  const majOptions = () => { poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oSymboles').setAttribute('aria-checked', symboles()); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
+  const majOptions = () => { poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oSymboles').setAttribute('aria-checked', symboles()); $('oTrait').setAttribute('aria-checked', etat.trait); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
   $('oSymboles').onclick = () => { etat.symboles = !symboles(); majOptions(); garder(); if (ecran === 'partie') rafraichir(); };
+  $('oTrait').onclick = () => { etat.trait = !etat.trait; majOptions(); garder(); if (ecran === 'partie') viserJeton(); };
   $('oMusique').onclick = () => { etat.musique = !etat.musique; PT.musique(etat.musique); majOptions(); garder(); };
   $('oSon').onclick = () => { etat.son = !etat.son; majOptions(); garder(); bruit(440); };
   document.addEventListener('click', e => {
@@ -514,7 +515,7 @@
     /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
     get ecran() { return ecran; },
     get garde() { return aGarder(); },
-    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
+    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, trait: etat.trait, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
     /* ce que le versus utilise : jouer un niveau contre la montre, revenir à l'accueil, rappeler les règles spéciales */
     versus: (q, titre) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() }; etat.mode = 'versus'; charger(); },
     finVersus: () => { if (solo) Object.assign(etat, solo); duel = solo = null; niv = null; aller('accueil', 'menu'); },
@@ -542,7 +543,7 @@
       etat = { ...etat, ...PT.actualiser(s), v: 3 };
     }
     const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
-    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
+    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
     if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
     for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 15)) delete etat.records[k]; }

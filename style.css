@@ -354,7 +354,7 @@ dialog h3{font-size:20px;margin-bottom:3px;color:var(--or2)}
 
 /* où va le jeton touché, et, en petit sur un jeton mal placé, celui qui est attendu là */
 #visee,#arrivee,.attendu{pointer-events:none}.fil-vise{fill:none;stroke:#8ff3dc;stroke-width:5;stroke-linecap:round;stroke-dasharray:3 11;animation:file .9s linear infinite}#arrivee .fil-vise{stroke-dasharray:14 9}#visee .ombre,#arrivee .ombre{fill:none;stroke:#04191a;stroke-width:11;opacity:.7}@keyframes file{to{stroke-dashoffset:-14}}#arrivee .fil-vise{animation-name:file2}@keyframes file2{to{stroke-dashoffset:-23}}
-.attendu circle{fill:#04191a;stroke:var(--or2);stroke-width:2}.fini .attendu,.montre .attendu{display:none}.reglage{text-align:left;gap:12px}.reglage i{flex:none}.reglage small{display:block;font-size:13px;font-weight:500;line-height:1.25;color:var(--brume)}#oSymboles{padding-block:6px}.tel[data-vue=plein] .fantome{opacity:.48}
+.attendu circle{fill:#04191a;stroke:var(--or2);stroke-width:2}.fini .attendu,.montre .attendu{display:none}.reglage{text-align:left;gap:12px}.reglage i{flex:none}.reglage small{display:block;font-size:13px;font-weight:500;line-height:1.25;color:var(--brume)}#oSymboles,#oTrait{padding-block:6px}.tel[data-vue=plein] .fantome{opacity:.48}
 /* portes et leviers */
 .battants{pointer-events:none}.battant{transition:transform .3s cubic-bezier(.4,1.5,.5,1);transform:rotate(90deg)}.battant rect{fill:url(#filet);stroke:#051614;stroke-width:1.800;transition:fill .2s}.battant path{stroke:#5b3c12;stroke-width:1.600;stroke-linecap:round}.battants circle{fill:var(--or2);stroke:#051614;stroke-width:1.800}
 .ferme>g>.battant{transform:none}.ferme .battant rect{fill:var(--vermillon)}.ferme .battant path{stroke:#4d0d06}.lien.porte.clos .or{stroke-dasharray:2 8;stroke:#b98f49}
@@ -364,5 +364,8 @@ dialog h3{font-size:20px;margin-bottom:3px;color:var(--or2)}
 /* quatre boutons quand le volet du modèle est ouvert */
 @media(orientation:landscape){html[data-volet=oui] #commandes{grid-template-columns:1fr 1fr}html[data-volet=oui] #commandes #indice{grid-column:auto;order:0}}
 /* petits écrans : la fenêtre des options tient sans défiler */
-@media(max-height:599px){#affichage{margin:6px 0 0}#affichage legend{display:none}#affichage svg{width:64px;height:46px}#affichage button{padding:8px 5px}#affichage [aria-pressed=true]{padding:7px 4px}}
-@media(max-height:520px) and (orientation:landscape){#affichage button{grid-template-columns:auto 1fr;align-items:center;align-content:center;text-align:left;gap:0 10px}#affichage span{display:none}#oMusique,#oSon{display:inline-flex;width:calc(50% - 5px)}#oMusique{margin-right:10px}}
+@media(max-height:660px) and (max-width:599px),(max-height:520px){#affichage{margin:6px 0 0}#affichage legend{display:none}#affichage svg{width:64px;height:46px}#affichage button{padding:8px 5px}#affichage [aria-pressed=true]{padding:7px 4px}}
+@media(max-height:520px) and (orientation:landscape){#options{width:min(620px,calc(100vw - 28px));padding-block:14px 12px}#options h2{font-size:26px}#options .reglage,#options>button:last-of-type{min-height:44px;margin-top:8px}#affichage button{grid-template-columns:auto 1fr;align-items:center;align-content:center;text-align:left;gap:0 10px}#affichage span{display:none}}
+@media(max-height:660px) and (max-width:599px),(max-height:520px) and (orientation:landscape){#affichage span{display:none}#oMusique,#oSon{display:inline-flex;width:calc(50% - 5px);padding:0 12px}#oMusique{margin-right:10px}}
+@media(max-width:350px){#options .reglage{display:flex;width:100%;margin-right:0;min-height:44px;margin-top:8px;padding-inline:12px;font-size:15px}#options .reglage small{font-size:12px}}
+@media(max-height:350px) and (orientation:landscape){#options .reglage{display:inline-flex;width:calc(50% - 5px);font-size:14px;padding-inline:12px;vertical-align:top}#options .reglage small{display:none}#oSymboles{margin-right:10px}}

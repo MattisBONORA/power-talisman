@@ -27,14 +27,14 @@
   PT.ajuster = (pl, l, h, marge) => {
     if (pl.volume) return pl;
     const K = Object.keys(pl.ronds), P = K.map(k => pl.ronds[k].map(v => v * U)), gros = TEL ? 1.17 : 1, max = pl.roues ? 1.02 : TEL ? 1.5 : 1.26;   // un anneau qui tourne doit rester rond
-    const liens = pl.liens.map(PT.lireLien).filter(x => !x.portail).map(x => [K.indexOf(x.a), K.indexOf(x.b), TEL ? x.pont ? 98 : x.verrou || x.astre ? 100 : x.porte ? 104 : x.sens || x.liane ? 96 : 92 : x.pont ? 86 : x.verrou || x.astre ? 88 : x.porte ? 90 : x.sens || x.liane ? 82 : 0]);
+    const liens = pl.liens.map(PT.lireLien).filter(x => !x.portail).map(x => [K.indexOf(x.a), K.indexOf(x.b), TEL ? x.rouge ? 112 : x.pont ? 98 : x.verrou || x.grille ? 106 : x.astre ? 100 : x.porte ? 104 : x.sens ? 104 : x.liane ? 96 : 92 : x.rouge ? 102 : x.pont ? 86 : x.verrou || x.grille ? 94 : x.astre ? 88 : x.porte ? 90 : x.sens ? 95 : x.liane ? 84 : 0, x.rouge ? 1.25 : x.sens ? 1.2 : 1]);      // un trait rouge doit toujours se voir entre ses deux jetons
     const pres = (Q, a, b) => Math.hypot(Q[a][0] - Q[b][0], Q[a][1] - Q[b][1]), cote = (Q, p, a, b) => {
       const dx = Q[b][0] - Q[a][0], dy = Q[b][1] - Q[a][1], t = Math.max(0, Math.min(1, ((Q[p][0] - Q[a][0]) * dx + (Q[p][1] - Q[a][1]) * dy) / (dx * dx + dy * dy)));
       return Math.hypot(Q[p][0] - Q[a][0] - t * dx, Q[p][1] - Q[a][1] - t * dy);
     };
     const place = (x, min) => x >= Math.min(min[0], min[1] * gros) - .01;
     const tenir = Q => K.every((_, a) => K.every((_, b) => b <= a || place(pres(Q, a, b), [TEL ? 81 : 78, pres(P, a, b)])))
-      && liens.every(([a, b, d]) => (!d || place(pres(Q, a, b), [d, pres(P, a, b)])) && K.every((_, p) => p === a || p === b || place(cote(Q, p, a, b), [R + (TEL ? 11 : 14), cote(P, p, a, b)])));
+      && liens.every(([a, b, d, g]) => (!d || place(pres(Q, a, b), [d, pres(P, a, b) * g])) && K.every((_, p) => p === a || p === b || place(cote(Q, p, a, b), [R + (TEL ? 11 : 14), cote(P, p, a, b)])));
     const etendue = i => Math.max(...P.map(p => p[i])) - Math.min(...P.map(p => p[i])), L = etendue(0), H = etendue(1); let mieux = null;
     for (let x = .7; x < (TEL ? 1.501 : 1.301); x += .025) for (let y = .7; y < (TEL ? 1.801 : 1.301); y += .025) {
       if (x / y > max || y / x > max) continue;
@@ -82,13 +82,15 @@
       const l = PT.lireLien(s); if (l.portail) return;   // un portail se voit sur ses deux cases, pas entre elles
       const [x1, y1] = lieux[l.a], [x2, y2] = lieux[l.b], d = `M${f1(x1)} ${f1(y1)}L${f1(x2)} ${f1(y2)}`, L = Math.hypot(x2 - x1, y2 - y1);
       const place = PT.surTrait(lieux, l), droit = PT.surTrait(lieux, l, true);
-      const sorte = l.rouge ? 'rouge' : l.pont ? 'pont' : l.sens ? 'sens' : l.verrou ? 'verrou' : l.porte ? 'porte' : l.astre ? l.astre === 1 ? 'astral jour' : 'astral nuit clos' : l.liane ? 'enliane' : pl.glace && pl.glace.includes(l.a) && pl.glace.includes(l.b) ? 'gele' : '';
+      const sorte = l.rouge ? 'rouge' : l.pont ? 'pont' : l.sens ? 'sens' : l.verrou ? 'verrou' : l.grille ? 'grillage' : l.porte ? 'porte' : l.astre ? l.astre === 1 ? 'astral jour' : 'astral nuit clos' : l.liane ? 'enliane' : pl.glace && pl.glace.includes(l.a) && pl.glace.includes(l.b) ? 'gele' : '';
       fond += `<g class="lien ${sorte}" data-k="${k}">` + (l.pont ? `<path class="prise" d="${d}"/><g transform="${place}">${pont(L, R + 5)}</g>` : `<path class="prise" d="${d}"/><path class="sillon" d="${d}"/><path class="or" d="${d}"/>`) + '</g>';
       if (l.liane) fond += `<g class="liane${l.liane === 2 ? ' clos' : ''}" data-pose="${k}" transform="${place}">${liane(L, R)}</g>`;
       if (l.sens) dessus += `<g class="chevrons" data-s="${k}" data-pose="${k}" transform="${place}">${'<path d="M-8 -7L-1 0L-8 7M1 -7L8 0L1 7"/>'.repeat(2)}</g>`;
       if (l.porte) dessus += `<g class="battants${l.porte === 2 ? ' ferme' : ''}" data-d="${k}" data-pose="${k}" transform="${place}">${PT.battants}</g>`;
       if (l.astre) dessus += `<g class="signal${l.astre === 2 ? ' clos' : ''}" data-pose="${k}" data-droit="1" transform="${droit}">${l.astre === 1 ? PT.soleil : PT.lune}</g>`;
-      if (l.verrou) dessus += `<g class="serrure" data-v="${k}" data-pose="${k}" data-droit="1" transform="${droit}"><circle r="12"/><use class="f" href="#i-cadenas" x="-9" y="-9.500" width="18" height="18"/><use class="o" href="#i-ouvert" x="-9" y="-9.500" width="18" height="18"/></g>`;
+      if (l.grille) dessus += `<g class="huis herse" data-h="${k}" data-pose="${k}" transform="${place}">${PT.herse}</g>`;
+      if (l.verrou && (pl.porteur || pl.posee || !pl.cle)) dessus += `<g class="huis" data-h="${k}" data-pose="${k}" transform="${place}">${PT.huis}</g><g class="huis ecusson" data-h="${k}" data-pose="${k}" data-droit="1" transform="${droit}">${PT.ecusson}</g>`;
+      else if (l.verrou) dessus += `<g class="serrure" data-v="${k}" data-pose="${k}" data-droit="1" transform="${droit}"><circle r="12"/><use class="f" href="#i-cadenas" x="-9" y="-9.500" width="18" height="18"/><use class="o" href="#i-ouvert" x="-9" y="-9.500" width="18" height="18"/></g>`;
     });
     portails(pl).forEach(([k, i, s]) => { const [x, y] = lieux[k], c = PT.PORTAILS[i % 4]; fond += `<g class="portail" data-k="${pl.liens.indexOf(s)}" transform="translate(${x} ${y})" style="--c:${c[0]}">${PT.arche}</g>`; dessus += `<g transform="translate(${x} ${y})">${PT.sceau(i)}</g>`; });
     for (const k of pl.leviers || []) dessus += `<g data-lieu="${k}" transform="${PT.surCase(lieux, k)}">${PT.insigneLevier}</g>`;
@@ -108,12 +110,28 @@
   const portails = pl => pl.liens.filter(s => s.includes('@')).flatMap((s, i) => { const l = PT.lireLien(s); return [[l.a, i, s], [l.b, i, s]]; });
   /* une porte vue de dessus : deux battants qui pivotent sur leurs gonds */
   PT.battants = [-1, 1].map(s => `<g transform="translate(-7 ${s * 17}) scale(1 ${s})"><g class="battant"><rect x="-4" y="-17.500" width="8" height="19" rx="2.500"/><path d="M0 -13.500V-4"/></g><circle r="4.800"/></g>`).join('');
+  /* la porte à clé : deux vantaux de laque entre deux piliers, et la serrure au milieu. Ouverte, les vantaux rentrent dans les piliers. */
+  const vantaux = d => [-1, 1].map(s => `<g transform="scale(1 ${s})"><g class="vantail">${d}</g><rect class="pilier" x="-7" y="20" width="14" height="8" rx="2.500"/></g>`).join('');
+  PT.huis = vantaux('<rect x="-9" y="-.5" width="18" height="22" rx="1.500"/><path d="M-4.500 4V18M4.500 4V18"/>');
+  PT.ecusson = '<circle r="12"/><path d="M0 -6.800A4.200 4.200 0 0 1 2.300 .9L3.900 7H-3.900L-2.300 .9A4.200 4.200 0 0 1 0 -6.800Z"/>';
+  /* la plaque de pression et sa grille : la même couleur, pour qu'on voie qu'elles vont ensemble */
+  PT.herse = vantaux('<rect x="-9" y="-.5" width="18" height="22" rx="1.500"/><path d="M-4.800 0V21M0 0V21M4.800 0V21M-9 10H9"/>');
+  const octogone = r => 'M' + [...Array(8)].map((_, i) => { const a = (i + .5) * Math.PI / 4; return f1(r * Math.sin(a)) + ' ' + f1(-r * Math.cos(a)); }).join('L') + 'Z';
+  PT.dalle = `<g class="dalle"><path class="ombre-dalle" d="${octogone(R + 17)}" transform="translate(0 4)"/><g class="touche"><path class="plat" d="${octogone(R + 16)}"/><path class="arete" d="${octogone(R + 10.500)}"/>${[...Array(8)].map((_, i) => `<path class="cran-dalle" d="M-5 ${-R - 10.500}L0 ${-R - 6}L5 ${-R - 10.500}" transform="rotate(${i * 45})"/>`).join('')}</g></g>`;
+  /* celui qui porte la clé : elle est accrochée à son jeton et se déplace avec lui */
+  PT.porteCle = `<g class="porte-cle" transform="translate(${f1(-R * .8)} ${f1(-R * .8)})"><circle class="eclat-cle" r="18"/><circle class="fond-cle" r="14.500"/><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-38)"><circle cx="-4.800" r="4.200"/><path d="M-.6 0H9.500M5.500 0V4.500M9.500 0V3.500"/></g></g>`;
+  /* la clé par terre, posée sur sa case : la même que celle d'un porteur, en grand */
+  PT.cleTerre = `<g class="cle-terre"><circle class="eclat-cle" r="${R + 2}"/><g class="cle-objet" transform="scale(1.55)">${PT.porteCle.replace(/ transform="[^"]*"/, '')}</g></g>`;
   PT.arche = `<circle class="lueur" r="${R + 13}"/><circle class="tourbillon" r="${R + 11.500}"/>`;
   PT.sceau = i => `<g class="signe" style="--c:${PT.PORTAILS[i % 4][0]}" transform="translate(${f1((R + 7) * .72)} ${f1(-(R + 7) * .72)})"><circle r="11.500"/><path d="${PT.PORTAILS[i % 4][1]}"/></g>`;
 
-  /* enclos : une barrière aux couleurs de l'animal qui a le droit d'entrer, et son portrait */
+  /* un jeton qui ne compte pas (niveaux de passage) : une pierre grise, sans couleur ni laiton, l'animal à peine gravé */
+  PT.caillou = (p, r = R * .9) => `<g class="caillou" transform="scale(${f1(r / 27 * 100) / 100})"><circle class="bord" r="27"/><circle class="face" r="23.500"/><g transform="scale(.78)">${PT.gravure(p, '#a3aeab')}</g></g>`;
+
+  /* enclos : une barrière aux couleurs de l'animal qui a le droit d'entrer */
   PT.barriere = p => { const c = PT.PIERRES[p], r = R + 8, n = 14; return `<g class="enclos" style="--c:${c[0]}"><circle class="lisse" r="${r}"/>${[...Array(n)].map((_, i) => `<path d="M-2.600 ${-r + 4}V${-r - 2.5}L0 ${-r - 5.5}L2.600 ${-r - 2.5}V${-r + 4}Z" transform="rotate(${f1((i + .5) * 360 / n)})"/>`).join('')}</g>`; };
-  PT.portrait = p => `<g class="portrait" transform="translate(${f1(-(R + 8) * .72)} ${f1(-(R + 8) * .72)})"><circle r="14"/>${PT.jeton(p, 0, 0, 12)}</g>`;
+  /* une case réservée : son animal est gravé au fond, on le voit quand la case est vide. Le jeton attendu à la fin, si c'en est un autre, reste en petit dans le coin. */
+  const reservee = (p, but, c) => `<circle class="puits" r="${R + 2}"/>${PT.gravure(p, c)}` + (but ? `<circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="fil" r="${R + 2.200}"/>`) + (but && but !== p ? `<g class="attendu voulu" transform="translate(${f1(R * .7)} ${f1(R * .7)})"><circle r="${f1(R * .54)}"/>${PT.jeton(but, 0, 0, R * .47)}</g>` : '');
   /* la marque des animaux qui ont un pouvoir, en bas à gauche du jeton */
   const MARQUES = { lapin: 'M-6.500 4.500Q0 -10 6 2.500M6.800 -3L6.300 3.200L.6 1.500', boeuf: 'M-7 0H3M-.5 -4L3.500 0L-.5 4M7 -6V6', dragon: 'M-7.500 3.500Q-5 -6.500 7.500 -6Q4 -3 5 -1Q1 -1.500 .5 1.500Q-3 .5 -7.500 3.500Z' };
   PT.marque = p => `<g class="marque" transform="translate(${f1(-R * .74)} ${f1(R * .74)})"><circle r="11"/><path d="${MARQUES[p]}"/></g>`;
@@ -132,17 +150,24 @@
   PT.roue = `<circle class="puits" r="${R + 2}"/><g class="rayons">${[...Array(8)].map((_, a) => `<path d="M0 -11V-${R}" transform="rotate(${a * 45})"/>`).join('')}<circle r="${R - 3}"/><circle r="11"/></g><circle class="fil" r="${R + 2}"/><g class="bouchon"><circle r="${R + 1}"/><path d="M-10 -10L10 10M10 -10L-10 10"/></g>`;
   PT.insigneLevier = `<g class="insigne levier" transform="translate(-24 -24)"><circle r="13"/><path class="socle" d="M-7 6.500H7"/><g class="manche"><path d="M0 6V-4"/><circle class="boule" cy="-5.500" r="3.200"/></g></g>`;
   PT.insigneCle = `<g class="insigne" transform="translate(-24 -24)"><circle r="11.500"/><use href="#i-cle" x="-9" y="-9" width="18" height="18"/></g>`;
-  /* la clé et son gardien : le portrait de l'animal qui tient les cadenas ouverts */
-  PT.insigneGarde = p => `<g class="insigne garde-cle"><circle class="cadre" cx="${f1(-(R + 8) * .72)}" cy="${f1(-(R + 8) * .72)}" r="15.500"/>${PT.jeton(p, -(R + 8) * .72, -(R + 8) * .72, 13.500)}<g transform="translate(${f1(-(R + 8) * .72 + 19)} ${f1(-(R + 8) * .72 - 13)})"><circle r="9.500"/><use href="#i-cle" x="-7.500" y="-7.500" width="15" height="15"/></g></g>`;
-  PT.insigneDe = pl => pl.gardien ? PT.insigneGarde(pl.gardien) : PT.insigneCle;
+  /* la clé et son gardien : l'animal qui tient les cadenas ouverts est gravé dans la case, la clé dans le coin */
+  PT.insigneGarde = () => `<g class="insigne garde-cle"><circle class="cadre" cx="-26" cy="-26" r="12.500"/><use href="#i-cle" x="-35" y="-35" width="18" height="18"/></g>`;
+  PT.insigneDe = pl => pl.gardien ? PT.insigneGarde() : PT.insigneCle;
   /* les rivaux : même anneau, même signe pour les deux ennemis. Les couleurs suivent l'ordre du niveau, pour ne jamais se ressembler. */
   const CLANS = [['#ff6a55', 'M2 -7L-3.500 .8H3.500L-2 7'], ['#4fc3ff', 'M-5 -5L5 5M5 -5L-5 5'], ['#ffd84d', 'M-7 -4.500L-2 0L-7 4.500M7 -4.500L2 0L7 4.500'], ['#c792ff', 'M0 -6.500V1.500M0 6V6.300'], ['#7be08a', 'M-6 -2.500H6M-6 3H6M3 -7L-3 7'], ['#ff9f43', 'M-3 -6V6M3 -6V6']];
   PT.clan = (pl, p) => { const i = PT.couples(pl).findIndex(c => c.includes(p)); return i < 0 ? '' : PT.signeClan(i); };
+  /* le jeton à deux faces : les deux animaux l'un sur l'autre, un seul visible, et l'animal caché en petit, entouré de flèches qui tournent */
+  PT.deuxFaces = ([a, b], dos) => { const c = R * .74, petit = p => PT.jeton(p, 0, 0, 11.500); return `<g class="faces${dos ? ' dos' : ''}"><g class="recto">${PT.jeton(a)}</g><g class="verso">${PT.jeton(b)}</g><g class="revers" transform="translate(${f1(-c)} ${f1(c)})"><circle r="16.500"/><path d="M-13.500 -2A13.700 13.700 0 0 1 9 -10.300M4 -13L10 -9.800L6.200 -4.500M13.500 2A13.700 13.700 0 0 1 -9 10.300M-4 13L-10 9.800L-6.200 4.500"/><g class="recto">${petit(b)}</g><g class="verso">${petit(a)}</g></g></g>`; };
+  /* deux animaux attachés : un anneau de cordon autour de chacun, et le cordon entre les deux (trois tracés que jeu.js tend d'un jeton à l'autre) */
+  PT.attache = `<g class="attache"><circle class="gaine" r="${R + 1}"/><circle class="ame" r="${R + 1}"/><circle class="brins" r="${R + 1}"/></g>`;
+  PT.cordonDe = (a, b) => ['gaine', 'ame', 'brins'].map(c => `<path class="${c}" d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}"/>`).join('');
+  /* les jumeaux : le même anneau blanc et deux flèches parallèles */
+  PT.jumeau = `<g class="jumeau"><circle class="anneau" r="${R + 1}"/><circle class="lisere" r="${R + 5}"/><g transform="translate(${f1(-R * .76)} ${f1(-R * .76)})"><circle class="pastille" r="12"/><path d="M-6 -3.500H4M1 -6.500L4.500 -3.500L1 -.5M-6 4H4M1 1L4.500 4L1 7"/></g></g>`;
   PT.signeClan = i => `<g class="clan" style="--c:${CLANS[i][0]}"><circle class="anneau" r="${R + .8}"/><g transform="translate(${f1(R * .74)} ${f1(-R * .74)})"><circle class="pastille" r="11"/><path d="${CLANS[i][1]}"/></g></g>`;
   PT.puits = but => but ? `<circle class="puits" r="${R + 2}"/><g class="fantome">${PT.jeton(but, 0, 0, R - 2)}</g><circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="puits" r="${R + 2}"/><circle class="fil" r="${R + 2.200}"/>`;
   const FLOCON = `<g class="givre"><path d="M-${R - 9} -3L-4 -${R - 10}M-${R - 7} 6L4 -${R - 7}M${R - 9} 5L6 ${R - 10}M${R - 6} -5L-5 ${R - 6}"/></g>`;
   PT.gele = but => PT.puits(but).replace('class="puits"', 'class="puits gel"').replace(/(<circle class="puits gel"[^>]*>)/, '$1' + FLOCON);
-  PT.dessinerCase = (pl, k, but) => pl.enclos && pl.enclos[k] ? PT.barriere(pl.enclos[k]) + PT.puits(but) + PT.portrait(pl.enclos[k]) : k === pl.monstre ? PT.gouffre : pl.rds.includes(k) ? PT.roue : pl.glace && pl.glace.includes(k) ? PT.gele(but) : PT.puits(but);
+  PT.dessinerCase = (pl, k, but) => pl.enclos && pl.enclos[k] ? PT.barriere(pl.enclos[k]) + reservee(pl.enclos[k], but, PT.PIERRES[pl.enclos[k]][0]) : k === pl.plaque ? PT.dalle + reservee(pl.poseur, but) : pl.gardien && k === pl.cle && !pl.porteur ? reservee(pl.gardien, but, '#e2bd72') : k === pl.monstre ? PT.gouffre : pl.rds.includes(k) ? PT.roue : pl.glace && pl.glace.includes(k) ? PT.gele(but) : PT.puits(but);
 
   /* Le modèle vu dans un miroir : chaque case échangée avec celle qui lui fait face, à gauche ou à droite. null si la forme n'a pas de reflet. */
   PT.reflet = pl => {
@@ -206,6 +231,7 @@
     return `<g class="etoile m${m}"><path class="bord" d="${tour(r)}" stroke-width="${(r * .3).toFixed(1)}"/>` + [...Array(5)].map((_, k) => `<path class="f${k % 2}" d="M${x} ${y}L${p(r * .47, 2 * k - 1)}L${p(r, 2 * k)}Z"/><path class="clair" d="M${x} ${y}L${p(r, 2 * k)}L${p(r * .47, 2 * k + 1)}Z"/>`).join('')
       + (m === 4 ? `<path class="coeur" d="${tour(r * .5)}"/><path class="eclat" d="M${x - r * .42} ${y - r * .78}q${r * .05} ${r * .25} ${r * .3} ${r * .3}q${-r * .25} ${r * .05} ${-r * .3} ${r * .3}q${-r * .05} ${-r * .25} ${-r * .3} ${-r * .3}q${r * .25} ${-r * .05} ${r * .3} ${-r * .3}Z"/>` : '') + '</g>';
   };
+  PT.crane = n => `<svg class="crane c${n}" viewBox="-11 ${n > 1 ? -18 : -12} 22 ${n > 1 ? 29 : 23}" aria-hidden="true">${n > 1 ? '<path class="couronne" d="M-7.500 -9.500L-9 -16L-4 -12.800L0 -17.200L4 -12.800L9 -16L7.500 -9.500Z"/>' : ''}<path class="os" d="M-8.500 -2L-6.800 -7.500L-2.800 -10.300H2.800L6.800 -7.500L8.500 -2L6.800 3L4.800 4.500V9.500H-4.800V4.500L-6.800 3Z"/><path class="clair" d="M-8.500 -2L-6.800 -7.500L-2.800 -10.300H0L-1.500 -3.500Z"/><path class="ombre-os" d="M8.500 -2L6.800 3L4.800 4.500V9.500H1.500L1.500 -3.500Z"/><path class="vide" d="M-6.400 -2.800L-1.700 -1.600L-2.500 2.300L-5.400 2ZM6.400 -2.800L1.700 -1.600L2.500 2.300L5.400 2ZM0 2.400L1.500 5H-1.500Z"/><path class="dents" d="M-2.400 6.500V9.500M0 6.500V9.500M2.400 6.500V9.500"/></svg>`;
   PT.astre = m => `<svg class="astre" viewBox="0 0 24 24" aria-hidden="true">${PT.etoile(12, 12.8, 9.8, m)}</svg>`;
   /* la vue de départ d'une forme en 3D : parmi des vues proches, celle où les cases se cachent le moins */
   PT.belleVue = pl => {

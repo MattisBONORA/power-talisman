@@ -240,7 +240,7 @@
     choisi = null; profondeur();
     tracer();
     if (duel) PT.versus.avance(bons); viser();
-    proposer(0); $('annuler').disabled = !etat.coups.length || !!(duel && fini()); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); $('bModele').disabled = fini() && !(TEL && !niv.memoire);
+    proposer(0); if (etat.coups.length) passees = []; $('annuler').disabled = !(etat.coups.length || passees.length) || !!(duel && fini()); $('passer').disabled = fini(); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); $('bModele').disabled = fini() && !(TEL && !niv.memoire);
   }
   /* nombre de coups autorisés, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
   const maxi = () => niv.par && etat.mode !== 'test' ? PT.objectifs(niv.par).max : Infinity, reste = () => maxi() - etat.coups.length;
@@ -321,7 +321,9 @@
     if (etat.mode === 'test') return essai && { ...essai.niv, solution: essai.solution || [], par: (essai.solution || []).length };
     return PT.niveau(etat.m, etat.i);
   }
-  function charger(coups = [], temps = 0) {
+  let passees = [];                                // les épreuves infinies qu'on vient de passer : tant qu'on n'a pas joué, Annuler y ramène
+  function charger(coups = [], temps = 0, avant = []) {
+    passees = avant; const inf = etat.mode === 'infini'; $('passer').hidden = !inf; document.documentElement.dataset.infini = inf ? 'oui' : 'non';
     calcul++; suite = null; tenace = ''; if (etat.mode !== 'test') essai = null;
     niv = obtenir(); if (!niv) { etat.mode = 'modele'; etat.code = null; niv = obtenir(); coups = []; temps = 0; }
     if (niv.solution.length) niv.par = niv.solution.length;
@@ -464,14 +466,16 @@
 
   /* ---------- boutons ---------- */
   const revenir = c => { calcul++; if (montre()) montrer(false); vise = null; suite = null; tenace = ''; remettre(c); if (!c.length && tournes.length > 1) viserBut(tournes[0]); orienter(); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
-  const annuler = () => { const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!duel) { etat.temps = 0; etat.aide = false; } revenir([]); retenir(); };
+  const passer = () => { if (etat.mode !== 'infini' || fini()) return; const { n, monde, coups, temps, aide } = etat; Object.assign(etat, { n: n + 1, monde: atteint() }); charger([], 0, [...passees, { n, monde, coups, temps, aide }]); dire(`Épreuve ${n} passée. Annuler pour y revenir.`); };
+  const depasser = () => { const { coups, temps, ...q } = passees.at(-1); Object.assign(etat, q); charger(coups, temps, passees.slice(0, -1)); etat.aide = q.aide; garder(); viser(); };
+  const annuler = () => { if (!etat.coups.length && passees.length) return depasser(); const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!duel) { etat.temps = 0; etat.aide = false; } revenir([]); retenir(); };
   const lancer = (mode, plus = {}) => { if (mode !== 'infini') etat.n = prochaine(); Object.assign(etat, plus, { mode, monde: atteint() }); charger(); };
   const sortir = () => { if (duel) return PT.versus.abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else { deplie = etat.m; aller('accueil', etat.mode === 'modele' ? 'niveaux' : 'menu'); } };
   /* « Modèle » : sur téléphone, il ouvre le volet. Ailleurs, un appui bref pose le modèle sur le plateau et l'y laisse, un appui long le montre le temps de l'appui. */
   if (TEL) $('bModele').onclick = () => niv.memoire ? revoir() : ouvrirVolet();
   else { let appui = 0; $('bModele').addEventListener('pointerdown', () => { appui = montre() || niv.memoire ? 0 : Date.now(); voirModele(); }); for (const x of ['pointerup', 'pointercancel']) $('bModele').addEventListener(x, () => { if (appui && Date.now() - appui > 380 && montre()) montrer(false); appui = 0; }); $('bModele').onclick = e => { if (!e.detail) voirModele(); }; }
   /* toucher le modèle l'affiche en grand sur le plateau */
-  $('cible').onclick = () => { if (!fini()) voirModele(); }; $('pret').onclick = commencer; $('annuler').onclick = annuler; $('refaire').onclick = refaire; $('indice').onclick = () => duel ? PT.versus.abandonner() : indice(); $('enjeu').onclick = paliers;
+  $('cible').onclick = () => { if (!fini()) voirModele(); }; $('pret').onclick = commencer; $('annuler').onclick = annuler; $('passer').onclick = passer; $('refaire').onclick = refaire; $('indice').onclick = () => duel ? PT.versus.abandonner() : indice(); $('enjeu').onclick = paliers;
   const feuilleter = m => { if (m < 0 || m >= MONDES) return; deplie = m; aller('accueil', 'niveaux'); };
   $('accueil').addEventListener('click', e => { const b = e.target.closest('[data-i]'), a = e.target.closest('[data-monde]'), p = e.target.closest('[data-page]'); if (b) lancer('modele', { m: deplie, i: +b.dataset.i }); else if (a) feuilleter(+a.dataset.monde); else if (p) aller('accueil', p.dataset.page); });
   let x0 = null; $('niveaux').addEventListener('pointerdown', e => { x0 = e.clientX; }); $('niveaux').addEventListener('pointerup', e => { const dx = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) feuilleter(deplie + (dx < 0 ? 1 : -1)); });   // glisser d'un monde à l'autre
@@ -503,7 +507,7 @@
     if (f && niv.plateau.volume && !e.target.closest('.pion')) { e.preventDefault(); return pivoter(...f); }
     if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); annuler(); }
     else if (e.ctrlKey || e.metaKey) return;
-    else if (k === 'u') annuler(); else if (k === 'r') refaire(); else if (k === 'i' && !duel && !$('indice').disabled) indice(); else if (k === 'm') voirModele(); else if (k === 'escape') montre() && !souvenir ? montrer(false) : sortir();
+    else if (k === 'u') annuler(); else if (k === 'r') refaire(); else if (k === 'p') passer(); else if (k === 'i' && !duel && !$('indice').disabled) indice(); else if (k === 'm') voirModele(); else if (k === 'escape') montre() && !souvenir ? montrer(false) : sortir();
   });
   /* le navigateur n'autorise le son qu'après un premier geste */
   const premier = () => { if (etat.musique) PT.musique(true); removeEventListener('pointerdown', premier, true); removeEventListener('keydown', premier, true); };

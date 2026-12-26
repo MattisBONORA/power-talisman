@@ -18,7 +18,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Sur téléphone, rien à retenir** : le modèle a la même forme que le plateau, avec de gros jetons, et ce qui est bien placé s'y efface.
 - **Symboles du modèle**, une option : en bas à droite de chaque jeton mal placé, en petit, celui qui doit être là. Allumée au départ sur téléphone, éteinte sur ordinateur et tablette.
 - **Montrer le chemin**, une autre option, éteinte au départ : toucher un jeton trace un trait jusqu'à sa place.
-- **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise les portes, la 3D, les portails et la glace, parfois ensemble.
+- **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. On peut passer une épreuve, et y revenir avec Annuler tant qu'on n'a pas joué la suivante. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise les portes, la 3D, les portails et la glace, parfois ensemble.
 - **Défi du jour** : un niveau différent chaque jour, avec les objets des mondes déjà ouverts.
 - **Atelier** : dessine ton plateau, mélange-le, vérifie qu'il est faisable et partage-le avec un code.
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
@@ -41,6 +41,7 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | Annuler | bouton Annuler | U ou Ctrl+Z |
 | Recommencer | bouton Recommencer | R |
 | Indice | bouton Indice | I |
+| Passer une épreuve de l'infini | bouton Passer (Annuler ramène à l'épreuve passée) | P |
 | Voir le modèle | bouton Modèle, ou la miniature | M |
 | Tourner un plateau en 3D | tirer le fond | les flèches |
 | Tourner une roue | la toucher | Tab, puis Entrée |

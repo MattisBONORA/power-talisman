@@ -6,31 +6,38 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 
 ## Dans le jeu
 
-- **La saga : 12 mondes de 25 niveaux**, un par animal. On avance le long d'un cordon, sur une seule grande carte qui défile : un monde après l'autre, séparés par des nuages qui s'écartent quand on gagne le talisman de l'animal. Chaque monde a son paysage, ses couleurs et son ambiance musicale :
+- **La saga : 300 niveaux, numérotés de 1 à 300**, en 12 mondes de 25, un par animal. On avance le long d'un cordon, sur une seule grande carte qui défile, un monde après l'autre, séparés par des nuages. Chaque monde a son paysage, ses couleurs et son ambiance musicale. Après le 300, un paradis de 25 niveaux, avec ses propres numéros.
 
-  | Monde | Univers | Ce qu'on y découvre |
-  | --- | --- | --- |
-  | 1, le rat | Le grenier | le triangle d'origine, avec de moins en moins de cases vides : roue de secours, trait rouge, roue fléchée ; d'autres formes du niveau 20 au 24 ; un monstre en triangle pour finir |
-  | 2, le mouton | Les collines | jeton d'échange, rivaux, sens unique |
-  | 3, le cochon | Le verger | enclos, la clé et la porte |
-  | 4, le lapin | La lune | saut du lapin, portails |
-  | 5, le chien | La citadelle | portes et leviers, la clé à ramasser |
-  | 6, le coq | L'aurore | jeton à deux faces, passage |
-  | 7, le cheval | La steppe | rouages, deux modèles |
-  | 8, le bœuf | Les rizières | force du bœuf, plaque d'un animal |
-  | 9, le singe | La jungle | le cordon, les jumeaux |
-  | 10, le serpent | Le désert | plateaux en 3D |
-  | 11, le tigre | Le sommet | pas du tigre (deux niveaux), glace et grandes patinoires |
-  | 12, le dragon | Le palais céleste | vol du dragon |
-  | 13, la chimère | Le paradis | rien de nouveau : tout ensemble |
+  | Monde | Univers | Niveaux | Ce qu'on y découvre |
+  | --- | --- | --- | --- |
+  | 1, le rat | Le grenier | 1 à 25 | les bases, le jeton noir (9), le jeton blanc (17), la case monstre (25) |
+  | 2, le mouton | Les collines | 26 à 50 | la roue de secours (33), le pont (43) |
+  | 3, le cochon | Le verger | 51 à 75 | l'enclos (53), le trait rouge (62), le jeton d'échange (72) |
+  | 4, le lapin | La lune | 76 à 100 | le saut du lapin (82), les portails (92) |
+  | 5, le chien | La citadelle | 101 à 125 | la clé (102), les portes et leviers (111), la clé à ramasser (121) |
+  | 6, le coq | L'aurore | 126 à 150 | le jeton à deux faces (131), le passage (142) |
+  | 7, le cheval | La steppe | 151 à 175 | les rouages (152), le sens unique (162), la roue fléchée (172) |
+  | 8, le bœuf | Les rizières | 176 à 200 | la force du bœuf (182), la plaque d'un animal (193) |
+  | 9, le singe | La jungle | 201 à 225 | le cordon (203), les jumeaux (214) |
+  | 10, le serpent | Le désert | 226 à 250 | les rivaux (227), les plateaux en 3D (237) |
+  | 11, le tigre | Le sommet | 251 à 275 | les pas du tigre (252), la glace (262) |
+  | 12, le dragon | Le palais céleste | 276 à 300 | le vol du dragon (277) |
+  | 13, la chimère | Le paradis | ses propres numéros, 1 à 25 | rien de nouveau : tout ensemble |
 
-- **Cinq leçons avant de partir**, en dehors des mondes : déplacer un jeton, se faire aider, le jeton blanc, le pont à trois planches, le jeton noir. On peut les passer, et les refaire depuis la carte ou les règles.
-- **Tout se mélange** : un objet découvert dans un monde revient dans les suivants, avec les autres. La difficulté monte du niveau 1 au 25, et d'un monde à l'autre : un niveau est dur parce qu'il faut comprendre quoi faire, pas parce qu'il est long. La difficulté mesurée ne compte jamais le nombre de coups : elle regarde s'il faut défaire ce qui est déjà bien placé, si l'on peut finir le plateau coin par coin, et combien de règles il faut combiner. Les plus durs portent une tête de mort sur la carte.
-- **Des enchaînements** : une clé ou une plaque n'est jamais à portée de main. Il faut d'abord libérer un passage, avec un autre objet, et l'ouvrir sert ensuite à plusieurs jetons.
-- **Des suites** : certains niveaux reprennent le schéma du niveau d'avant, un peu changé (une barre en moins, un objet en plus ou déplacé). Ce qui marchait la première fois ne marche plus.
-- **Des plateaux simples mais très durs** : même dans les derniers mondes, certains niveaux n'ont que les règles de base, sur un plateau plein avec un seul trou.
-- **Un niveau monstre à la fin de chaque monde** : le niveau 25 est le seul où l'on trouve la case monstre. Le plateau est plein, cette case est le seul trou, et le finir ouvre le monde suivant.
-- **Un treizième monde à mériter** : le paradis de la chimère, au-dessus des nuages, ne s'ouvre que lorsque les douze mondes sont entièrement en cristal. Il n'a que des niveaux extrêmement durs.
+- **Une nouveauté tous les dix niveaux environ**, jamais deux d'affilée.
+- **La difficulté monte sans cesse** : du niveau 1 au 25 dans un monde, et d'un monde à l'autre. Le premier niveau d'un monde vaut à peu près le dixième du monde d'avant, puis on monte plus haut. La difficulté mesure le casse-tête, jamais le nombre de coups.
+- **La couleur d'une case dit ce qui attend** : bleu, un niveau ; jaune, une nouveauté ; violet, un modèle à retenir ; rouge avec un crâne, difficile. Elle ne change pas quand le niveau est fini : l'étoile se pose dessus. Le jeton du joueur prend la couleur de sa case.
+- **Une fiche avant chaque niveau** : le modèle, la difficulté, le but, les coups à ne pas dépasser pour chaque étoile, la nouveauté avec sa règle, les objets présents et les bonus à poser. Rien ne se lance tout seul : après une victoire, on revient sur la carte et on choisit.
+- **Les règles d'ici** : en partie, la fenêtre des règles ne montre que ce qui est sur le plateau. Un bouton montre toutes les règles.
+- **On apprend en jouant** : les premières règles sont dans les niveaux 1 à 5.
+- **Les étoiles se gagnent aux coups.** Le but est le plus petit nombre de coups connu : bronze jusqu'à 4 fois le but, argent 2,5 fois, or 1,5 fois. Au-delà de 4 fois, le niveau est fini, mais sans étoile. Le cristal, c'est le but exactement, sans bonus ; il s'ouvre quand tous les niveaux du monde sont finis. Le temps est affiché, il ne compte pas.
+- **Des bonus à gagner en jouant** : les étoiles remplissent un coffre, qui donne un bonus tous les cinq crans. Roue de secours (très rare), cinq coups offerts, trois indices offerts, pont solide, passe-partout, bonne mémoire, ailes du dragon. On les pose depuis la fiche. Il n'y a rien à acheter.
+- **Mémoire** : au plus une fois par monde. Revoir le modèle ajoute 5 coups.
+- **Un indice** ajoute 2 coups.
+- **Des suites** : certains niveaux reprennent le schéma du niveau d'avant, un peu changé. Ce qui marchait la première fois ne marche plus.
+- **Des plateaux simples mais très durs** : même dans les derniers mondes, certains niveaux n'ont que les règles de base.
+- **Un niveau monstre à la fin de chaque monde** : le niveau 25 est le seul où l'on trouve la case monstre, et le finir ouvre le monde suivant.
+- **Un treizième monde à mériter** : le paradis de la chimère ne s'ouvre que lorsque les douze mondes sont entièrement en cristal.
 - **Une nouveauté sert vraiment** : dans le niveau qui présente un objet, on ne peut pas réussir sans lui, ou alors ce serait bien plus long.
 - **Les rivaux** : deux animaux qui portent le même anneau et le même signe ne peuvent jamais être côte à côte, même en passant.
 - **La clé** : un animal la porte. Lui seul ouvre les portes à clé, en passant dedans ; ensuite, elles restent ouvertes pour tous.
@@ -39,22 +46,21 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Le jeton à deux faces** : deux animaux en un, il se retourne à chaque pas et doit arriver du bon côté.
 - **Le cordon** : deux animaux attachés, toujours côte à côte ; quand l'un avance, l'autre prend sa place.
 - **Les jumeaux** : deux animaux qui font le même pas dans la même direction, quand la voie est libre.
-- **Des façons de jouer différentes**, de temps en temps : *passage* (seuls les jetons du modèle comptent ; les autres, en pierre grise, sont à pousser hors du chemin), *deux modèles* à réussir l'un après l'autre. Et au plus une fois par monde, un modèle à retenir de mémoire.
+- **Des façons de jouer différentes**, de temps en temps : *passage* (seuls les jetons du modèle comptent ; les autres, en pierre grise, sont à pousser hors du chemin).
 - **Deux affichages au choix** dans les options : le plateau en plein écran, avec un bouton Modèle, ou le modèle toujours visible à côté. Toucher le modèle l'affiche en grand sur le plateau.
 - **Sur téléphone, rien à retenir** : le modèle a la même forme que le plateau, avec de gros jetons, et ce qui est bien placé s'y efface.
 - **Sur tablette**, le modèle est toujours à droite du plateau, en grand.
 - **Symboles du modèle**, une option : en bas à droite de chaque jeton mal placé, en petit, celui qui doit être là. Allumée au départ sur téléphone, éteinte sur ordinateur et tablette.
 - **Montrer le chemin**, une autre option, éteinte au départ : toucher un jeton trace un trait jusqu'à sa place.
-- **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. On peut passer une épreuve, et y revenir avec Annuler tant qu'on n'a pas joué la suivante. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise le saut du lapin, les portails, les rouages et le cordon, parfois ensemble.
-- **Défi du jour** : chaque jour un nouveau niveau, le même pour tout le monde, quel que soit le monde atteint. Les objets jamais vus sont expliqués au début. Les trois meilleurs temps sont affichés, avec ta place (« Tu es 1 202e sur 3 001 »). On peut rejouer pour faire mieux.
-- **Atelier**, ouvert après le monde 5 : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé portée ou à ramasser et porte, plaque d'un animal et grilles, rivaux, monstre, enclos, leviers et portes, jeton à deux faces, cordon, jumeaux, portails, glace, roues, pouvoirs du lapin, du bœuf et du dragon, pas du tigre, formes en 3D), choisis comment montrer le modèle (visible, caché ou en deux temps), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
+- **Mode infini**, ouvert quand le paradis est fini : des épreuves de plus en plus dures, puis des variantes. On peut passer une épreuve, et y revenir avec Annuler tant qu'on n'a pas joué la suivante. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise le saut du lapin, les portails, les rouages et le cordon, parfois ensemble.
+- **Défi du jour**, ouvert à la fin du monde 1 : chaque jour un nouveau niveau, le même pour tout le monde, quel que soit le monde atteint. Les objets jamais vus sont expliqués au début. Les trois meilleurs temps sont affichés, avec ta place (« Tu es 1 202e sur 3 001 »). On peut rejouer pour faire mieux.
+- **Atelier**, la partie premium : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé portée ou à ramasser et porte, plaque d'un animal et grilles, rivaux, monstre, enclos, leviers et portes, jeton à deux faces, cordon, jumeaux, portails, glace, roues, pouvoirs du lapin, du bœuf et du dragon, pas du tigre, formes en 3D), choisis comment montrer le modèle (visible, caché ou en deux temps), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
 - **Classé en ligne** : le jeu te trouve un adversaire de ton niveau, vous recevez le même plateau et le premier qui finit gagne. On commence à 1 000 d'elo ; battre plus fort que soi rapporte plus. Bronze, puis argent à 1 100, or à 1 300, cristal à 1 500.
-- **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
+- **Versus entre amis**, comme le classé, à partir du monde 3 : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
 - **Amis** : on choisit un nom de joueur, on ajoute ses amis avec le leur, on voit qui est en ligne et on les invite d'un appui. Le nom suit le compte Google si on en a un. Sans nom, un lien ou un code suffit toujours pour jouer entre amis.
 - **Statistiques contre chaque ami** : parties gagnées et perdues, pourcentage, série en cours, record et dix dernières parties. Touche son nom dans la liste.
-- **Une étoile par niveau**, de plus en plus belle : bronze (niveau fini), argent (objectif de temps ou de coups), or (les deux), cristal (la meilleure solution connue, dans un temps bien plus court et sans indice). Le cristal s'ouvre quand le monde est fini : on y revient alors pour passer chaque étoile en cristal. Une fenêtre l'annonce quand le dernier niveau du monde est réussi. Un monde fini porte la matière de son étoile la plus faible. Le chrono part dès que le niveau s'affiche, et chaque indice ajoute 10 secondes.
 - **Compte Google**, si on veut : la progression est alors sauvegardée en ligne et suit d'un appareil à l'autre. Sans compte, elle reste sur l'appareil.
-- **Un maximum de coups conseillé** : 4 fois la meilleure solution connue du niveau. Le jeu prévient quand on l'atteint, et on peut continuer quand même.
+- **Un maximum de coups conseillé** : 4 fois le but. Le jeu prévient quand on l'atteint, et on peut continuer quand même.
 - **Indices** à tout moment. Le jeu cherche aussi loin que le maximum du niveau à partir de la position, puis répond : trouvé, trouvé mais trop loin, ou pas trouvé. S'il vaut mieux revenir en arrière, il dit de combien de coups et le bouton Annuler le fait d'un appui.
 - **Deux joueurs sur le même ordinateur** : ajoute `?joueur=2` à l'adresse (ou touche le lien dans la fenêtre du compte). Cet onglet a sa propre sauvegarde et son propre compte Google.
 - Reprise de la partie en cours, records de coups et de temps, musique douce.
@@ -80,7 +86,8 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | --- | --- |
 | `index.html`, `style.css` | la page et son habillage |
 | `moteur.js` | les règles, le solveur et le mélange |
-| `saga.js` | les 325 niveaux de la saga et la réserve de l'infini |
+| `saga.js` | les 325 niveaux de la saga, leur but, leur difficulté, et la réserve de l'infini |
+| `bonus.js` | les bonus : ce qu'ils changent, où ils se posent, lequel on gagne |
 | `decors.js` | les treize univers : décor, couleurs, nouveautés, ambiance |
 | `carte.js` | la grande carte : cordon, paysages, nuages, selon la taille de l'écran |
 | `niveaux.js`, `mondes.js` | les niveaux classiques : défi du jour, versus et classé |
@@ -97,7 +104,7 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | `classe.js` | le classé en ligne : recherche d'un adversaire, match et elo |
 | `firestore.rules` | qui a le droit de lire et d'écrire quoi dans la base en ligne |
 
-Pour changer une limite du jeu (3 coups du jeton blanc, 3 passages d'un pont), modifie `PT.REGLES` en haut de `moteur.js`. Les objectifs de coups et de temps et le maximum de coups se règlent juste en dessous, dans `PT.objectifs`.
+Pour changer une limite du jeu (3 coups du jeton blanc, 3 passages d'un pont), modifie `PT.REGLES` en haut de `moteur.js`. Les coups à ne pas dépasser pour chaque étoile se règlent juste en dessous, dans `PT.objectifs`.
 
 ## La partie en ligne
 

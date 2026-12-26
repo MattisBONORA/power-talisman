@@ -12,7 +12,7 @@ body{margin:0;color:var(--ivoire);font:500 16px/1.45 Mulish,system-ui,sans-serif
 [hidden]{display:none!important}
 h1,h2,h3,dd,.nom b,output{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.08;margin:0}
 button{font:700 16px/1.15 Mulish,system-ui,sans-serif;color:var(--ivoire);cursor:pointer;min-height:44px;padding:8px 14px;touch-action:manipulation;
- border:1px solid rgb(220 178 100/.42);border-radius:14px;background:linear-gradient(#1b4a48,#123634);box-shadow:inset 0 1px 0 rgb(255 255 255/.1),0 3px 10px rgb(0 0 0/.28);transition:filter .15s,transform .1s}
+ border:1px solid rgb(220 178 100/.42);border-radius:14px;background:linear-gradient(var(--b1,#1b4a48),var(--b2,#123634));box-shadow:inset 0 1px 0 rgb(255 255 255/.1),0 3px 10px rgb(0 0 0/.28);transition:filter .15s,transform .1s}
 button:active{transform:scale(.98)}
 button:disabled{color:#7f9d95;border-color:rgb(220 178 100/.18);box-shadow:none;cursor:default}
 .or{background:var(--dore);color:var(--encre);border-color:#fbeab8;box-shadow:inset 0 1px 0 #fff6d8,0 4px 14px rgb(0 0 0/.35)}
@@ -124,14 +124,14 @@ h1{font-size:min(11cqw,clamp(28px,6.4cqh,60px));color:var(--or2);text-shadow:0 2
 #enjeu{flex:none;width:48px;height:44px;min-height:0;padding:0;background:none;border:0;box-shadow:none;display:grid;place-items:center}#enjeu .astre{width:38px;height:38px}
 .nom{flex:1;text-align:center}.nom b{display:block;font-size:22px;color:var(--or2)}.nom span{display:block;font-size:13px;line-height:1.25;color:var(--brume)}
 #infos{grid-area:infos;display:flex;gap:14px;align-items:center;padding:0 4px}
-#cible{flex:none;width:104px;height:88px;margin:0;padding:6px;display:block;border:1px solid rgb(220 178 100/.5);border-radius:14px;background:radial-gradient(circle at 50% 35%,#1d5b57,#0d302f)}
+#cible{flex:none;width:104px;height:88px;margin:0;padding:6px;display:block;border:1px solid rgb(220 178 100/.5);border-radius:14px;background:radial-gradient(circle at 50% 35%,var(--c1,#1d5b57),var(--c2,#0d302f))}
 #cible svg{width:100%;height:100%;display:block}
 dl{margin:0;flex:1;display:grid;gap:6px;align-content:center}dt{color:var(--brume);font-size:14px;white-space:nowrap}
 /* deux lignes : le temps, puis les coups ; à droite, l'objectif */
 dl div{display:grid;grid-template-columns:3.1em auto 1fr;align-items:center;gap:0 8px;padding:3px 10px;border-radius:12px;background:rgb(4 20 19/.45);font-size:14px}dl .chrono{background:rgb(4 20 19/.75);box-shadow:inset 0 0 0 1px rgb(220 178 100/.5)}
 dd{font-size:28px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}.chrono #temps{color:var(--or2)}dl .vise{font:700 14px/1.2 Mulish,system-ui,sans-serif;color:var(--or2);justify-self:end}dl .vise.passe{color:var(--brume);text-decoration:line-through}
 .laque{grid-area:plateau;position:relative;display:flex;flex-direction:column;border-radius:22px;padding:14px 12px 10px;border:1.5px solid var(--or);
- background:radial-gradient(90% 70% at 50% 36%,#23706a,#14454299 62%,transparent),linear-gradient(160deg,#14433f,#0a2726);box-shadow:inset 0 0 0 5px rgb(4 18 17/.55),inset 0 0 0 6px rgb(220 178 100/.45),inset 0 0 60px rgb(0 0 0/.4),0 10px 30px rgb(0 0 0/.4)}
+ background:radial-gradient(90% 70% at 50% 36%,var(--p1,#23706a),var(--p2,#14454299) 62%,transparent),linear-gradient(160deg,var(--p3,#14433f),var(--p4,#0a2726));box-shadow:inset 0 0 0 5px rgb(4 18 17/.55),inset 0 0 0 6px rgb(220 178 100/.45),inset 0 0 60px rgb(0 0 0/.4),0 10px 30px rgb(0 0 0/.4)}
 .laque>i{position:absolute;width:52px;height:52px;background:var(--coin) 0 0/100% no-repeat;pointer-events:none;opacity:.85;top:9px;left:9px}
 .laque>i:nth-child(2){left:auto;right:9px;transform:scaleX(-1)}.laque>i:nth-child(3){top:auto;bottom:9px;transform:scaleY(-1)}.laque>i:nth-child(4){top:auto;left:auto;right:9px;bottom:9px;transform:scale(-1)}
 .laque>svg{flex:1;min-height:0;width:100%;display:block;user-select:none;-webkit-user-select:none;position:relative}
@@ -405,3 +405,61 @@ html[data-infini=oui] #partie #commandes{grid-template-columns:repeat(4,1fr) 1.5
 @media(max-height:660px) and (max-width:599px),(max-height:520px) and (orientation:landscape){#affichage span{display:none}#oMusique,#oSon{display:inline-flex;width:calc(50% - 5px);padding:0 12px}#oMusique{margin-right:10px}}
 @media(max-width:350px){#options .reglage{display:flex;width:100%;margin-right:0;min-height:44px;margin-top:8px;padding-inline:12px;font-size:15px}#options .reglage small{font-size:12px}}
 @media(max-height:350px) and (orientation:landscape){#options .reglage{display:inline-flex;width:calc(50% - 5px);font-size:14px;padding-inline:12px;vertical-align:top}#options .reglage small{display:none}#oSymboles{margin-right:10px}}
+
+/* ---------- la saga ---------- */
+/* le décor d'un univers, derrière tout le reste ; pendant la partie il s'efface pour laisser la place au plateau */
+#decor{position:fixed;inset:0;z-index:0;pointer-events:none;contain:strict}#decor svg{width:100%;height:100%;display:block}
+#decor::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.42),rgb(0 0 0/.1) 16%,rgb(0 0 0/.12) 78%,rgb(0 0 0/.5))}
+body:has(#partie:not([hidden])) #decor::after{background:var(--nuit);opacity:.6}
+.ecran{z-index:1}
+.monde{--p1:color-mix(in srgb,var(--laque2) 84%,#fff4d0);--p2:color-mix(in srgb,var(--laque) 60%,transparent);--p3:var(--laque);--p4:var(--creux);--b1:var(--laque2);--b2:var(--laque);--c1:color-mix(in srgb,var(--laque2) 78%,#8a7d6a);--c2:color-mix(in srgb,var(--laque) 70%,var(--creux));--q1:color-mix(in srgb,var(--creux) 45%,#000);--q2:var(--creux);--q3:var(--laque);--brume:#d6cbb2}
+.monde body{background:var(--nuit)}
+/* la carte : un chemin de 25 pas */
+#niveaux{max-width:none;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(4px,1cqh,10px);touch-action:none;padding-inline:0}
+.trajet{grid-template-columns:46px minmax(36px,1fr) auto minmax(36px,1fr) 46px;gap:4px;padding:0 10px}.trajet>div{text-align:center}.trajet h2{font-size:clamp(20px,min(3.6cqh,6cqw),34px);white-space:nowrap;text-shadow:0 2px 8px rgb(0 0 0/.6)}.trajet small{display:block;font:700 clamp(13px,1.8cqh,16px)/1.25 Mulish,sans-serif;color:var(--ivoire);text-shadow:0 1px 5px rgb(0 0 0/.8)}
+.trajet .saute{background:none;border:0;box-shadow:none;padding:0;height:46px;display:grid;place-items:center}.trajet svg{width:25px;height:25px;fill:none;stroke:var(--or2);stroke-width:2.300;stroke-linecap:round;stroke-linejoin:round}.trajet .saute svg{width:32px;height:32px;filter:drop-shadow(0 1px 3px rgb(0 0 0/.7))}.saute:disabled{opacity:.25}
+#chemin{position:relative;min-height:0;min-width:0}#chemin>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#chemin>svg>path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#chemin>svg>.ombre{stroke:var(--creux);stroke-width:calc(var(--n)*.3);opacity:.72}#chemin>svg>.reste{stroke:var(--or);stroke-width:calc(var(--n)*.07);stroke-dasharray:.1 calc(var(--n)*.17);opacity:.75}#chemin>svg>.suivi{stroke:var(--or2);stroke-width:calc(var(--n)*.1)}
+.pas{position:absolute;width:var(--n);height:var(--n);min-height:0;padding:0;translate:-50% -50%;border-radius:50%;display:grid;place-items:center;font:400 calc(var(--n)*.42)/1 Marcellus,Georgia,serif;font-variant-numeric:lining-nums;color:var(--or2);border:2px solid var(--or);background:radial-gradient(circle at 40% 28%,var(--laque2),var(--creux) 78%);box-shadow:0 calc(var(--n)*.06) calc(var(--n)*.14) rgb(0 0 0/.5),inset 0 0 0 calc(var(--n)*.05) rgb(0 0 0/.25)}
+.pas.fait{background:var(--dore);color:var(--encre);border-color:#fbeab8}.pas:disabled{border-color:rgb(220 178 100/.45);background:var(--creux);color:color-mix(in srgb,var(--or2) 55%,var(--creux))}
+.pas .astre{position:absolute;left:50%;bottom:calc(var(--n)*-.2);translate:-50% 0;width:calc(var(--n)*.46);height:calc(var(--n)*.46)}.pas.fait:not(.sommet) span{margin-bottom:calc(var(--n)*.1)}
+.neuf{position:absolute;top:calc(var(--n)*-.04);right:calc(var(--n)*-.02);width:calc(var(--n)*.24);height:calc(var(--n)*.24);rotate:45deg;background:var(--dore);border:1.500px solid var(--creux);border-radius:2px}
+.pas.sommet{scale:1.18;border-width:0;background:none;box-shadow:none}.medaille{display:block;overflow:visible}.pas .medaille{width:100%;height:100%;filter:drop-shadow(0 3px 5px rgb(0 0 0/.55))}.terne{filter:grayscale(.85) brightness(.55)!important}
+.pas.la span,.pas.la .neuf{visibility:hidden}
+#heros{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}#heros .medaille{position:absolute;width:calc(var(--n)*1.16);height:calc(var(--n)*1.16);left:calc(var(--n)*-.58);top:calc(var(--n)*-.58);filter:drop-shadow(0 4px 6px rgb(0 0 0/.6));animation:respire 2.4s ease-in-out infinite}
+#heros::before{content:"";position:absolute;left:calc(var(--n)*-.66);top:calc(var(--n)*-.66);width:calc(var(--n)*1.32);height:calc(var(--n)*1.32);border-radius:50%;border:2.500px solid var(--or2);animation:halo 2.4s ease-out infinite}
+#heros i{position:absolute;translate:-50% 0;top:calc(var(--n)*.36);min-width:calc(var(--n)*.5);padding:0 calc(var(--n)*.1);border-radius:9px;text-align:center;font:400 calc(var(--n)*.34)/1.25 Marcellus,Georgia,serif;font-variant-numeric:lining-nums;background:var(--creux);color:var(--or2);border:1.500px solid var(--or)}
+@keyframes respire{50%{transform:translateY(-4%)}}@keyframes halo{from{opacity:.9;transform:scale(.86)}70%,to{opacity:0;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){#heros .medaille,#heros::before{animation:none}}
+#bAller{justify-self:center;width:min(440px,calc(100% - 24px));min-height:62px;padding:6px 16px;border-radius:20px;display:grid;gap:1px;align-content:center}#bAller b{font:400 clamp(21px,3cqh,27px)/1.1 Marcellus,Georgia,serif}#bAller span{font:700 14px/1.2 Mulish,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ferme{margin:0;justify-self:center;display:flex;align-items:center;gap:10px;min-height:62px;max-width:min(460px,calc(100% - 24px));padding:8px 18px;border-radius:20px;border:1px solid rgb(220 178 100/.5);background:color-mix(in srgb,var(--creux) 88%,transparent);font-size:16px;line-height:1.3}#ferme .cadenas{flex:none;width:26px;height:26px;color:var(--or2)}
+/* les douze mondes */
+#lesMondes{grid-template-columns:repeat(3,minmax(0,1fr))}#lesMondes button{display:grid;grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);justify-items:center;align-content:stretch;text-align:center;row-gap:1px;padding:6px 4px 7px;overflow:hidden;isolation:isolate;background:var(--creux)}
+#lesMondes button>svg:first-child{position:absolute;inset:0;width:100%;height:100%;z-index:-1}#lesMondes button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 30%,rgb(0 0 0/.72) 78%)}
+#lesMondes .medaille{width:auto;height:min(100%,clamp(34px,8.6cqh,84px));align-self:center;aspect-ratio:1}#lesMondes b{font-size:clamp(15px,min(2.3cqh,4.1cqw),24px);align-self:end;text-shadow:0 1px 5px #000;white-space:nowrap}#lesMondes small{color:var(--ivoire);font-weight:700;text-shadow:0 1px 4px #000;min-height:1.25em}#lesMondes small .cadenas{width:17px;height:17px;color:var(--or2)}
+#lesMondes .rang{position:absolute;top:6px;left:7px;right:auto;min-width:24px;padding:0 5px;border-radius:9px;background:rgb(0 0 0/.55);color:var(--or2);font:700 14px/22px Mulish,sans-serif;text-align:center}#lesMondes .ferme{background:var(--creux)}#lesMondes .ferme>svg:first-child{filter:grayscale(.75) brightness(.55)}
+@container(min-width:700px) and (min-aspect-ratio:1/1){#lesMondes{grid-template-columns:repeat(4,minmax(0,1fr))}#lesMondes button{grid-template:minmax(0,1fr) auto auto/minmax(0,1fr);padding:10px 6px 11px}#lesMondes b{font-size:clamp(16px,2.8cqh,25px)}#lesMondes .rang{top:9px;left:10px}}
+@container(max-height:520px){#lesMondes{grid-template-columns:repeat(6,minmax(0,1fr))}#lesMondes small{display:block}#lesMondes b{font-size:clamp(13px,1.9cqw,17px)}}
+/* un nouveau monde, un talisman gagné */
+#mBete{display:grid;place-items:center}#mBete .medaille{width:clamp(92px,17vh,150px);height:clamp(92px,17vh,150px);filter:drop-shadow(0 6px 12px rgb(0 0 0/.5))}#mRang{margin:4px 0 0;text-align:center;color:var(--or2);font-weight:700}#mNeuf{list-style:none;margin:14px 0;padding:0;display:grid;gap:8px}#mNeuf li{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;text-align:left}#mNeuf svg{width:96px;height:53px}#mNeuf b{display:block;font:400 19px/1.15 Marcellus,Georgia,serif;color:var(--or2)}#mNeuf span{color:var(--brume);font-size:15px}
+#cadeau:not([hidden]):has(.medaille){display:flex;align-items:center;justify-content:center;gap:14px;text-align:left}#cadeau .medaille{width:78px;height:78px;flex:none;animation:sacre .8s .2s cubic-bezier(.2,1.5,.4,1) both}#cadeau b{display:block;font:400 21px/1.15 Marcellus,Georgia,serif;color:var(--or2)}@keyframes sacre{from{opacity:0;transform:scale(.3) rotate(-50deg)}}
+/* ---------- les nouveaux objets ---------- */
+.signal,.liane,.enclos,.portrait,.marque{pointer-events:none}.ciel{fill:#fff0bd;stroke:#7a5312;stroke-width:1.800;transition:fill .25s}.feu{fill:#e8901c;stroke:none;transition:fill .25s}.rais{fill:none;stroke:#e8901c;stroke-width:2;stroke-linecap:round}
+.signal.clos .ciel{fill:#1c2140;stroke:#5a6190}.signal.clos .feu{fill:#6d74a5}.signal.clos .rais{stroke:#6d74a5;fill:none}
+.astral.nuit+.lien,.x{}.lien.astral.jour:not(.clos) .or{stroke:#ffd977}.lien.astral.nuit:not(.clos) .or{stroke:#b9c6ff}.lien.astral.clos .or{stroke-dasharray:2 9;stroke:#7d7f9c}
+.nuit .signal:not(.clos) .ciel{fill:#dfe6ff;stroke:#4b57a0}.nuit .signal:not(.clos) .feu{fill:#4a58b5}.nuit .signal:not(.clos) .rais{stroke:#4a58b5}
+#plateau.nuit .rosace{stroke:#b9c6ff;opacity:.3}
+.creuse{fill:none;stroke:#0b1f0c;stroke-width:9;stroke-linecap:round;opacity:.8}.tige{fill:none;stroke:#8fd05f;stroke-width:4.600;stroke-linecap:round}.feuille{fill:#b4e86f;stroke:#1f4a1a;stroke-width:.8}.lachee{display:none}.liane.clos .tendue{display:none}.liane.clos .lachee{display:inline}.liane.clos .tige{stroke:#7f8f52}.liane.clos .feuille{fill:#93a55e}
+.lien.enliane .or,.lien.enliane .sillon{display:none}.lien.enliane.libre .sillon{display:inline;stroke:#d9ffb0;opacity:.3;stroke-width:15}
+.enclos .lisse{fill:none;stroke:var(--c);stroke-width:2;opacity:.9}.enclos path{fill:var(--c);stroke:#0a1f20;stroke-width:1.200}.portrait circle{fill:#0a1f20;stroke:var(--or2);stroke-width:1.800}
+.marque circle{fill:#0a1f20;stroke:var(--or2);stroke-width:1.800}.marque path{fill:none;stroke:var(--or2);stroke-width:2.400;stroke-linecap:round;stroke-linejoin:round}.use .marque{opacity:.35}
+.passant .corps>use{opacity:.5}.passant .corps .ombre{opacity:.2}
+.glace-miroir{fill:none;stroke:#d9f6ff;stroke-width:2.500;stroke-dasharray:5 5}.tourne.vole{stroke-dasharray:4 6}
+.envol .corps{animation:envol .46s cubic-bezier(.3,.1,.3,1)}@keyframes envol{45%{transform:scale(1.28)}}
+.relais{animation:relais .9s ease-out}@keyframes relais{25%{filter:brightness(1.7) drop-shadow(0 0 14px #ffe9ae)}}
+#cible{position:relative}#cible[data-genre]:not([data-genre=""])::after{content:attr(data-genre);position:absolute;left:50%;bottom:-1px;translate:-50% 0;max-width:100%;padding:1px 10px 2px;border-radius:9px 9px 0 0;background:var(--dore);color:var(--encre);font:700 12.500px/1.35 Mulish,sans-serif;white-space:nowrap}
+.tel #partie:not([data-genre=""]) #bModele::after{content:attr(data-genre)}
+#mondes .haut h2{font-size:clamp(22px,min(4.2cqh,6.6cqw),38px);white-space:nowrap}
+.trajet .saute:nth-child(2){justify-self:end}.trajet .saute:nth-child(4){justify-self:start}
+/* l'atelier */
+.palette{grid-template-columns:repeat(6,minmax(0,1fr))}.jeton-libre{opacity:.45}#toile .signal,#toile .liane{pointer-events:none}

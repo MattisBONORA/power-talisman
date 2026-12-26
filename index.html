@@ -14,6 +14,7 @@
 
 <div id="intro" role="img" aria-label="Chargement de Power Talisman"><svg viewBox="-150 -150 300 300" aria-hidden="true"></svg><b>Power Talisman</b></div>
 
+<div id="decor" aria-hidden="true" hidden></div>
 <main id="accueil" class="ecran" hidden>
  <section id="menu" class="page">
   <div class="coins"><button class="rond" data-ouvre="regles" aria-label="Règles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 9A3.500 3.500 0 1 1 13.500 12Q12 12.900 12 14.500M12 18.400V18.600"/></svg></button><div><button class="rond" data-ouvre="options" aria-label="Options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7H13M18 7H20M4 17H6M11 17H20"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg></button><button class="rond" id="bCompte" aria-label="Mon compte" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20C5.500 15.500 8.500 14.500 12 14.500S18.500 15.500 19.500 20"/></svg></button></div></div>
@@ -27,7 +28,7 @@
   </nav>
   <button class="lien-seul" id="bCode">J'ai un code</button>
  </section>
- <section id="mondes" class="page" hidden><header class="haut"><button class="rond" data-page="menu" aria-label="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><h2>Tous les mondes</h2><i></i></header><div id="lesMondes"></div></section>
+ <section id="mondes" class="page" hidden><header class="haut"><button class="rond" data-page="menu" aria-label="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5L8 12L15 19"/></svg></button><h2>Les douze mondes</h2><i></i></header><div id="lesMondes"></div></section>
  <section id="niveaux" class="page" hidden></section>
 </main>
 
@@ -52,6 +53,8 @@
 <dialog id="regles" aria-labelledby="tr"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tr">Les règles</h2><ul id="liste"></ul><button class="or" id="jouer" autofocus>Jouer</button></dialog>
 
 <dialog id="gagne" aria-labelledby="tg"><button class="croix" type="button" id="gFermer" aria-label="Retour au menu" title="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tg">Modèle retrouvé</h2><div id="trio"></div><ul id="mesures"></ul><p id="bilan"></p><p id="cadeau" hidden></p><button class="or" id="suivant" autofocus>Niveau suivant</button><div class="deux"><button class="lien-seul" id="encore">Rejouer</button><button class="lien-seul" id="sortir">Retour au menu</button></div></dialog>
+
+<dialog id="monde" aria-labelledby="mTitre"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="mBete"></div><p id="mRang"></p><h2 id="mTitre"></h2><ul id="mNeuf"></ul><button class="or" id="mPartir" autofocus>C'est parti</button></dialog>
 
 <dialog id="paliers" aria-labelledby="tpa"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tpa">Les étoiles du niveau</h2><ul id="lPaliers"></ul></dialog>
 
@@ -85,6 +88,9 @@
 <script src="niveaux.js"></script>
 <script src="mondes.js"></script>
 <script src="plateau.js"></script>
+<script src="decors.js"></script>
+<script src="carte.js"></script>
+<script src="saga.js"></script>
 <script src="son.js"></script>
 <script src="jeu.js"></script>
 <script src="atelier.js"></script>

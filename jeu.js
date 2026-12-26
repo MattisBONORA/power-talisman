@@ -1,28 +1,29 @@
 /* Power Talisman — accueil, partie, tutoriel, sauvegarde. */
 {
-  const $ = id => document.getElementById(id), { U, R } = PT, CLE = 'power-talisman' + (PT.profil = (/^[2-4]$/.exec(new URLSearchParams(location.search).get('joueur') || '') || []).map(x => '-' + x).join('')), MONDES = PT.MODELES.length;
+  const $ = id => document.getElementById(id), { U, R } = PT, CLE = 'power-talisman' + (PT.profil = (/^[2-4]$/.exec(new URLSearchParams(location.search).get('joueur') || '') || []).map(x => '-' + x).join('')), MONDES = PT.UNIVERS.length, NIVEAUX = 25, ANCIENS = PT.MODELES.length;      // la saga : 12 mondes de 25 niveaux ; les 10 anciens mondes servent encore à l'infini, au versus et au défi du jour
   $('symboles').innerHTML = PT.definitions();   // intro.js en a déjà posé une partie pour le dragon
 
-  /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne) */
-  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, refait: 1 });
+  /* mode : 'saga' (monde sm, niveau si), 'epreuve' (l'infini : épreuve sn, monde atteint sw), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne).
+     Les champs m, i, n, monde et les records 'M-I' sont ceux de la version à dix mondes : on n'y touche pas, elle les retrouve intacts. Les records de la saga s'écrivent 'sM-I'. */
+  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, refait: 1 });
   let etat = NEUF();
-  let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu';   // route : position connue -> coups qui mènent au modèle
+  let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu', etape = 0, depuis = 0;   // route : position connue -> coups qui mènent au modèle ; etape : 1 quand on en est au deuxième modèle, commencé au coup `depuis`
 
   /* pendant un versus, c'est la partie mise de côté qui est enregistrée */
-  const PARTIE = ['mode', 'm', 'i', 'n', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde'], part = () => Object.fromEntries(PARTIE.map(k => [k, etat[k]])), aGarder = () => solo ? { ...etat, ...solo } : etat;
+  const PARTIE = ['mode', 'sm', 'si', 'sn', 'sw', 'm', 'i', 'n', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde'], part = () => Object.fromEntries(PARTIE.map(k => [k, etat[k]])), aGarder = () => solo ? { ...etat, ...solo } : etat;
   const garder = () => { etat.quand = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(aGarder())); } catch { } if (PT.compte) PT.compte.change(); };
   const bruit = (...a) => etat.son && PT.bruit(...a);
   /* un record : [meilleur nombre de coups, meilleur temps en secondes, réussites]. Réussites : 1 = fini, 2 = objectif de coups, 4 = objectif de temps, 8 = parfait. Ce qui est réussi une fois reste acquis. */
-  const rec = (m, i) => etat.records[m + 1 + '-' + (i + 1)], matiere = b => !b ? 0 : b & 8 ? 4 : (b & 6) === 6 ? 3 : b & 6 ? 2 : 1, NOM = m => PT.MATIERES[m], deNom = m => (/^[aeiou]/.test(NOM(m)) ? 'd\'' : 'de ') + NOM(m);   // 1 bronze, 2 argent, 3 or, 4 cristal
+  const cleSaga = (m, i) => `s${m + 1}-${i + 1}`, rec = (m, i) => etat.records[cleSaga(m, i)], matiere = b => !b ? 0 : b & 8 ? 4 : (b & 6) === 6 ? 3 : b & 6 ? 2 : 1, NOM = m => PT.MATIERES[m], deNom = m => (/^[aeiou]/.test(NOM(m)) ? 'd\'' : 'de ') + NOM(m);   // 1 bronze, 2 argent, 3 or, 4 cristal
   const secondes = () => Math.floor(etat.temps / 1000), duree = s => `${s / 60 | 0}:${deuxieme(s % 60)}`;
   const LIBRE = ['localhost', '127.0.0.1'].includes(location.hostname), libre = () => LIBRE || etat.tout;      // sur l'ordinateur où on fabrique le jeu, tout est ouvert, sans toucher à la sauvegarde
-  const mondeOuvert = m => libre() || m === 0 || !!rec(m - 1, 9) || [...Array(10).keys()].some(i => rec(m, i)), infiniOuvert = () => libre() || !!rec(4, 9), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini et l'atelier s'ouvrent après le monde 5
+  const mondeOuvert = m => libre() || m === 0 || !!rec(m - 1, NIVEAUX - 1) || [...Array(NIVEAUX).keys()].some(i => rec(m, i)), infiniOuvert = () => libre() || !!rec(4, NIVEAUX - 1), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini et l'atelier s'ouvrent après le monde 5
   const niveauOuvert = (m, i) => libre() || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
   const deuxieme = v => String(v).padStart(2, '0');
   const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${deuxieme(d.getMonth() + 1)}-${deuxieme(d.getDate())}`; };
   const numeroJour = j => { const [a, m, d] = j.split('-').map(Number); return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(2026, 0, 1)) / 864e5); };
-  const cleNiveau = () => ({ modele: etat.m + 1 + '-' + (etat.i + 1), infini: 'inf-' + etat.n + (etat.monde > 5 && etat.n % 2 === 0 ? '+' + etat.monde : ''), jour: 'jour-' + etat.jour, code: etat.code && 'code-' + etat.code.id })[etat.mode];
-  const fini = () => PT.gagne(jeu.pos, niv.but);
+  const cleNiveau = () => ({ saga: cleSaga(etat.sm, etat.si), epreuve: `sinf-${etat.sn}+${etat.sw}`, jour: 'jour-' + etat.jour, code: etat.code && 'code-' + etat.code.id })[etat.mode];
+  const fini = () => PT.gagne(jeu.pos, niv.but) && (!niv.but2 || etape === 1);
 
   /* ---------- règles : le même tableau sert au tutoriel et à la page Règles ---------- */
   const vue = s => `<svg viewBox="-62 -34 124 68" aria-hidden="true">${s}</svg>`, en = (x, s, z = .72) => `<g transform="translate(${x} 0) scale(${z})">${s}</g>`;
@@ -50,70 +51,117 @@
     ['volume', 'Le plateau en 3D', 'Tire le fond avec le doigt ou la souris pour faire tourner la forme et voir ce qui se cache derrière. Les flèches du clavier marchent aussi. Le modèle compte dans tous les sens : si tes jetons forment le même dessin une fois la forme tournée, c\'est gagné.', '<g class="cube"><path d="M-34 -10L-4 -24L26 -12L-4 4ZM-34 -10V18L-4 32V4M26 -12V16L-4 32"/></g><path class="tourne" d="M32 24A40 20 0 0 0 52 -6M44 -4L52 -8L57 0"/>', n => !!n.plateau.volume],
     ['portail', 'Les portails', 'Deux cases de la même couleur et du même signe communiquent : un jeton posé sur l\'une passe à l\'autre d\'un seul coup, si elle est vide.', [-34, 34].map(x => `<g transform="translate(${x} 3) scale(.62)" style="--c:${PT.PORTAILS[0][0]}">${PT.puits()}<g class="portail">${PT.arche}</g>${PT.sceau(0)}</g>`).join('') + PT.jeton('rat', -34, 3, 16) + '<path class="tourne" d="M-6 3H6M2 -2L7 3L2 8"/>', n => aLien(n, 'portail')],
     ['glace', 'La glace', 'Sur une case gelée, un jeton ne s\'arrête pas : il file tout droit jusqu\'à une case normale, un autre jeton ou le bord. Pour l\'arrêter au milieu, place d\'abord un autre jeton comme butoir.', '<g class="lien gele"><path class="sillon" d="M-46 0H46"/><path class="or" d="M-46 0H46"/></g>' + en(-4, PT.gele(), .5) + en(46, PT.puits(), .5) + PT.jeton('cochon', -46, 0, 15) + chevron(21), n => !!n.plateau.glace],
-    ['rouage', 'Les rouages', 'Touche une roue : tous les jetons de son anneau avancent d\'un cran, dans le sens de la flèche. C\'est un seul coup, et elle emporte même le jeton noir.', '<circle class="piste" r="24" style="stroke-width:14"/><g class="rouage" transform="scale(.42)">' + PT.moyeu(30, 1) + '</g>' + [['rat', 0], ['coq', 120], ['noir', 240]].map(([p, a]) => PT.jeton(p, 24 * Math.sin(a * Math.PI / 180), -24 * Math.cos(a * Math.PI / 180), 9)).join(''), n => !!n.plateau.roues]
+    ['rouage', 'Les rouages', 'Touche une roue : tous les jetons de son anneau avancent d\'un cran, dans le sens de la flèche. C\'est un seul coup, et elle emporte même le jeton noir.', '<circle class="piste" r="24" style="stroke-width:14"/><g class="rouage" transform="scale(.42)">' + PT.moyeu(30, 1) + '</g>' + [['rat', 0], ['coq', 120], ['noir', 240]].map(([p, a]) => PT.jeton(p, 24 * Math.sin(a * Math.PI / 180), -24 * Math.cos(a * Math.PI / 180), 9)).join(''), n => !!n.plateau.roues],
+    ['enclos', 'L\'enclos', 'Une case entourée d\'une barrière est réservée à un seul animal, celui du portrait. Personne d\'autre ne peut y entrer.', trait('', -38, 34) + PT.jeton('cochon', -42, 0, 18) + en(26, PT.barriere('cochon') + PT.puits() + PT.portrait('cochon'), .68), n => !!n.plateau.enclos],
+    ['saut', 'Le saut du lapin', 'Le lapin a un pouvoir : il saute par-dessus un jeton voisin et retombe sur la case d\'après, si elle est vide et tout droit. Il peut sauter aussi souvent qu\'il veut.', trait('', -44, 44) + PT.jeton('lapin', -44, 6, 16) + PT.jeton('chien', 0, 6, 16) + en(44, '<g transform="translate(0 11)">' + PT.puits() + '</g>', .52) + '<path class="tourne" d="M-38 -14Q0 -44 36 -14M27 -15L38 -11L39 -23"/>', n => PT.pouvoir(n.plateau, 'lapin')],
+    ['astre', 'Le jour et la nuit', 'À chaque coup que tu joues, le jour et la nuit s\'échangent. Un trait marqué d\'un soleil ne s\'ouvre que le jour, un trait marqué d\'une lune que la nuit. On commence toujours de jour.', ['jour', 'nuit clos'].map((c, i) => `<g transform="translate(0 ${i ? 17 : -17})"><g class="lien astral ${c}"><path class="sillon" d="M-40 0H40"/><path class="or" d="M-40 0H40"/></g>${en(-46, PT.puits(), .42)}${en(46, PT.puits(), .42)}<g class="signal${i ? ' clos' : ''}" transform="scale(.95)">${i ? PT.lune : PT.soleil}</g></g>`).join(''), n => aLien(n, 'astre')],
+    ['liane', 'Les lianes', 'On ne passe que par une liane tendue. Dès qu\'un jeton passe par une liane, elles changent toutes : les tendues se lâchent, les lâchées se tendent.', [0, 1].map(i => `<g transform="translate(0 ${i ? 17 : -17})"><g class="liane${i ? ' clos' : ''}">${PT.dessinerLiane(116, 27)}</g>${en(-46, PT.puits(), .42)}${en(46, PT.puits(), .42)}</g>`).join(''), n => aLien(n, 'liane')],
+    ['pousse', 'La force du bœuf', 'Le bœuf a un pouvoir : il pousse un jeton voisin d\'une case, tout droit, si la case d\'après est vide. Il peut même pousser le jeton noir.', trait('', -44, 44) + PT.jeton('boeuf', -42, 0, 18) + PT.jeton('noir', -4, 0, 16) + en(44, PT.puits(), .5) + chevron(23), n => PT.pouvoir(n.plateau, 'boeuf')],
+    ['vol', 'Le vol du dragon', 'Une seule fois par niveau, le dragon peut s\'envoler et se poser sur n\'importe quelle case vide, même très loin. Le reste du temps, il glisse comme les autres.', PT.jeton('dragon', -36, 4, 20) + en(40, '<g transform="translate(0 8)">' + PT.puits() + '</g>', .62) + '<path class="tourne vole" d="M-24 -16Q6 -42 34 -16M24 -18L36 -13L38 -25"/>', n => PT.pouvoir(n.plateau, 'dragon')],
+    ['passage', 'Le passage', 'Ici, seuls les jetons montrés par le modèle comptent. Les autres peuvent finir n\'importe où : pousse-les hors du chemin.', en(-36, PT.puits('tigre') + PT.jeton('tigre'), .62) + `<g opacity=".42">${PT.jeton('rat', 6, -14, 13)}${PT.jeton('coq', 38, -12, 13)}${PT.jeton('chien', 22, 16, 13)}</g>`, n => !!n.passage],
+    ['miroir', 'Le miroir', 'Le modèle est montré dans un miroir : la gauche est à droite. Construis son reflet. Une coche confirme chaque jeton bien placé.', '<path class="glace-miroir" d="M0 -30V30"/>' + PT.jeton('dragon', -46, 0, 13) + PT.jeton('rat', -18, 0, 13) + PT.jeton('rat', 18, 0, 13) + PT.jeton('dragon', 46, 0, 13), n => !!n.miroir],
+    ['double', 'Deux modèles', 'Ce niveau a deux modèles à réussir l\'un après l\'autre, sans tout recommencer. Entre les deux, les ponts, les roues de secours et les jetons spéciaux sont remis à neuf.', [-34, 34].map((x, i) => `<g transform="translate(${x} 0)">${PT.jeton(i ? 'coq' : 'singe', 0, -13, 12)}${PT.jeton(i ? 'singe' : 'tigre', -14, 12, 12)}${PT.jeton(i ? 'tigre' : 'coq', 14, 12, 12)}</g>`).join('') + '<path class="tourne" d="M-7 0H6M1 -5L7 0L1 5"/>', n => !!n.but2]
   ];
+  /* le nom de chaque nouveauté de la saga, et la règle qui l'explique */
+  const REGLE = { pont: 'pont2', verrou: 'cadenas', roue: 'rouage' }, regleDe = o => REGLES.find(r => r[0] === (REGLE[o] || o));
   function regles(l, titre, bouton) {
     $('tr').textContent = titre; $('jouer').textContent = bouton; $('jouer').hidden = !bouton;
     $('liste').innerHTML = l.map(r => `<li>${vue(r[3])}<div><h3>${r[1]}</h3>${r[2]}</div></li>`).join('');
     if (!$('regles').open) $('regles').showModal(); $('regles').scrollTop = 0;
   }
   function tutoriel() {
-    const l = REGLES.filter(r => !etat.vus.includes(r[0]) && r[4](niv));
+    const neuve = etat.mode === 'saga' && niv.neuf && !etat.vus.includes('s:' + niv.neuf) && regleDe(niv.neuf), l = REGLES.filter(r => r === neuve || (!etat.vus.includes(r[0]) && r[4](niv)));
     if (!l.length) return;
-    const debut = !etat.vus.length; etat.vus.push(...l.map(r => r[0])); garder();
-    regles(l, debut ? 'Comment jouer' : l.length > 1 ? 'Nouvelles règles' : 'Nouvelle règle', 'Jouer');
+    const debut = !etat.vus.length; etat.vus.push(...l.map(r => r[0]).filter(x => !etat.vus.includes(x))); if (neuve) etat.vus.push('s:' + niv.neuf); garder();
+    regles(l, debut ? 'Comment jouer' : neuve && l.length === 1 ? 'Nouveauté' : l.length > 1 ? 'Nouvelles règles' : 'Nouvelle règle', 'Jouer');
   }
 
   /* ce que lance le bouton Jouer : la partie en cours, ou le niveau d'après si elle est gagnée */
-  const prochaine = () => etat.n + (etat.mode === 'infini' && etat.gagne ? 1 : 0);      // l'épreuve infinie qui attend le joueur
+  const prochaine = () => etat.sn + (etat.mode === 'epreuve' && etat.gagne ? 1 : 0);      // l'épreuve infinie qui attend le joueur
   function reprise() {
-    const { mode, m, i, n, coups, temps, gagne } = etat, perdu = mode === 'test' || (mode === 'jour' && etat.jour !== aujourdhui()) || (gagne && (mode === 'jour' || mode === 'code'));
-    if (perdu) return { mode: 'modele', m, i, coups: [] };
-    if (!gagne) return { mode, m, i, n, coups, temps };
-    if (mode === 'infini') return { mode, n: n + 1, coups: [] };
-    return i < 9 ? { mode, m, i: i + 1, coups: [] } : m < MONDES - 1 ? { mode, m: m + 1, i: 0, coups: [] } : { mode: 'infini', n, coups: [] };
+    const { mode, sm, si, sn, sw, coups, temps, gagne } = etat, perdu = mode === 'test' || (mode === 'jour' && etat.jour !== aujourdhui()) || (gagne && (mode === 'jour' || mode === 'code'));
+    if (perdu) return { mode: 'saga', sm, si, coups: [] };
+    if (!gagne) return { mode, sm, si, sn, sw, coups, temps };
+    if (mode === 'epreuve') return { mode, sn: sn + 1, coups: [] };
+    return si < NIVEAUX - 1 ? { mode, sm, si: si + 1, coups: [] } : sm < MONDES - 1 ? { mode, sm: sm + 1, si: 0, coups: [] } : { mode: 'epreuve', sn, coups: [] };
   }
 
   /* ---------- accueil ---------- */
-  const etoiles = m => [4, 3, 2, 1].map(x => [x, [...Array(10).keys()].filter(i => rec(m, i) && matiere(rec(m, i)[2]) === x).length]).filter(e => e[1]), faits = m => [...Array(10).keys()].filter(i => rec(m, i)).length;
-  const total = m => etoiles(m).map(([x, n]) => `<i title="${n} étoile${n > 1 ? 's' : ''} ${deNom(x)}">${PT.astre(x)}${n}</i>`).join('');
-  const cadenas = '<svg class="cadenas" viewBox="-12 -12 24 24" aria-hidden="true"><use href="#i-cadenas" x="-12" y="-12" width="24" height="24"/></svg>', icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, silhouettes = PT.MODELES.map((_, m) => PT.silhouette(m));
-  function accueil() {
-    const q = reprise(), M = PT.MODELES[deplie], ouvert = mondeOuvert(deplie);
-    for (const p of ['menu', 'mondes', 'niveaux']) $(p).hidden = p !== page;
+  const RANGS = [...Array(NIVEAUX).keys()], etoiles = m => [4, 3, 2, 1].map(x => [x, RANGS.filter(i => rec(m, i) && matiere(rec(m, i)[2]) === x).length]).filter(e => e[1]), faits = m => RANGS.filter(i => rec(m, i)).length;
+  const total = m => etoiles(m).map(([x, n]) => `<i title="${n} étoile${n > 1 ? 's' : ''} ${deNom(x)}">${PT.astre(x)}${n}</i>`).join(''), duBete = a => 'du ' + PT.NOMS[a].toLowerCase(), medaille = (a, c = '') => `<svg class="medaille ${c}" viewBox="-32 -32 64 64" aria-hidden="true">${PT.jeton(a, 0, 0, 30)}</svg>`;
+  const cadenas = '<svg class="cadenas" viewBox="-12 -12 24 24" aria-hidden="true"><use href="#i-cadenas" x="-12" y="-12" width="24" height="24"/></svg>', icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+  /* ---------- l'univers d'un monde : ses couleurs partout, son décor derrière la carte et la partie ---------- */
+  let teinte = '';
+  function univers(m) {
+    const d = document.documentElement, D = $('decor'), v = m === null ? null : PT.UNIVERS[m], l = innerWidth, h = innerHeight, cle = v ? m + (l > h ? 'c' : 'd') + Math.round(l / h * 8) + '-' + Math.round(Math.min(l, h) / 160) : ''; if (cle === teinte) return; teinte = cle;
+    ['--nuit', '--laque2', '--laque', '--creux'].forEach((n, i) => v ? d.style.setProperty(n, v.laque[i]) : d.style.removeProperty(n)); d.classList.toggle('monde', !!v); D.hidden = !v; D.innerHTML = v ? PT.decor(m, l, h) : ''; if (PT.ambiance) PT.ambiance(v ? v.ton : null);
+  }
+
+  /* ---------- la carte d'un monde ---------- */
+  let carte = null, marche = 0;
+  /* où en est le joueur dans ce monde : le niveau qui l'attend, sinon le premier pas encore réussi */
+  const etapeDe = m => { const q = reprise(); if (q.mode === 'saga' && q.sm === m) return q.si; const i = RANGS.find(i => !rec(m, i)); return i === undefined ? NIVEAUX - 1 : i; };
+  const annonce = (m, i) => { const n = PT.UNIVERS[m].neuf[i + 1]; if (n) return 'Nouveauté : ' + regleDe(n)[1].toLowerCase(); return [...PT.objetsDe(PT.nivSaga(m, i))].map(o => regleDe(o)[1]).sort((a, b) => /^Le jeton/.test(a) - /^Le jeton/.test(b)).slice(0, 3).map((t, k) => k ? t[0].toLowerCase() + t.slice(1) : t).join(', ') || 'Rien que des talismans'; };
+  function dessinerCarte(ici) {
+    const m = deplie, U1 = PT.UNIVERS[m], ouvert = mondeOuvert(m), la = etapeDe(m), n = faits(m); marche++;
+    $('niveaux').innerHTML = `<header class="haut trajet"><button class="rond" data-page="menu" aria-label="Retour au menu">${icone('M15 5L8 12L15 19')}</button><button class="saute" data-monde="${m - 1}" aria-label="Monde précédent" ${m ? '' : 'disabled'}>${icone('M15 6L9 12L15 18')}</button><div><h2>${U1.titre}</h2><small>Monde ${m + 1}, ${n === NIVEAUX ? 'terminé' : `${n} sur ${NIVEAUX}`}</small></div><button class="saute" data-monde="${m + 1}" aria-label="Monde suivant" ${m < MONDES - 1 ? '' : 'disabled'}>${icone('M9 6L15 12L9 18')}</button><button class="rond" data-page="mondes" aria-label="Voir les douze mondes">${icone('M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z')}</button></header><div id="chemin"></div>`
+      + (ouvert ? `<button id="bAller" class="or"><b>${reprise().coups.length && reprise().mode === 'saga' && reprise().sm === m ? 'Reprendre' : 'Jouer'} le niveau ${la + 1}</b><span>${annonce(m, la)}</span></button>` : `<p id="ferme">${cadenas}<span>Gagne le talisman ${duBete(PT.UNIVERS[m - 1].animal)} pour ouvrir ce monde.</span></p>`);
+    const z = $('chemin'), l = z.clientWidth, h = z.clientHeight; carte = PT.chemin(m, l, h); const C = carte; let suivi = 0; while (suivi < NIVEAUX && rec(m, suivi)) suivi++;
+    z.style.setProperty('--n', C.taille.toFixed(1) + 'px');
+    z.innerHTML = `<svg viewBox="0 0 ${l} ${h}" aria-hidden="true"><path class="ombre" d="${C.trait(NIVEAUX)}"/><path class="reste" d="${C.trait(NIVEAUX)}"/>${suivi ? `<path class="suivi" d="${C.trait(suivi)}"/>` : ''}</svg>` + C.etapes.map(([x, y], i) => {
+      const o = ouvert && niveauOuvert(m, i), r = rec(m, i), fin = i === NIVEAUX - 1, neuf = U1.neuf[i + 1];
+      return `<button data-i="${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" ${o ? '' : 'disabled'} class="pas${r ? ' fait' : ''}${fin ? ' sommet' : ''}${ouvert && i === la ? ' la' : ''}" aria-label="Niveau ${i + 1}${fin ? `, le talisman ${duBete(U1.animal)}` : ''}${neuf ? ', nouveauté : ' + regleDe(neuf)[1].toLowerCase() : ''}${r ? `, étoile ${deNom(matiere(r[2]))}${r[1] === null ? '' : ', ' + duree(r[1])}` : o ? '' : ', verrouillé'}">${fin ? medaille(U1.animal, r ? '' : 'terne') : `<span>${i + 1}</span>`}${r ? PT.astre(matiere(r[2])) : neuf && !fin ? '<i class="neuf"></i>' : ''}</button>`;
+    }).join('') + (ouvert ? `<div id="heros">${medaille(U1.animal)}<i>${la + 1}</i></div>` : ''); placerHeros(ici === undefined ? la : ici);
+  }
+  const placerHeros = i => { const e = $('heros'); if (!e) return; const [x, y] = carte.etapes[i]; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.querySelector('i').textContent = i + 1; };
+  /* le jeton du joueur avance jusqu'au niveau suivant ; toucher la carte arrête le lancement automatique */
+  function marcher(a, b, puis) {
+    const e = $('heros'), moi = ++marche; if (!e) return puis(); placerHeros(a); const fin = () => { if (moi !== marche || ecran !== 'accueil' || page !== 'niveaux') return; placerHeros(b); bruit(587, .2, .09); bruit(880, .3, .07, .1); setTimeout(() => { if (moi === marche && ecran === 'accueil' && page === 'niveaux' && !document.querySelector('dialog[open]')) puis(); }, 520); };
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) e.animate(carte.entre(a, b).map(([x, y], i, T) => ({ transform: `translate(${x}px,${y - Math.sin(Math.PI * i / (T.length - 1)) * 16}px)` })), { duration: 760, delay: 260, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); setTimeout(fin, 1020);
+  }
+  /* un nouveau monde : ce qu'on va y découvrir */
+  function presenter(m) {
+    const v = PT.UNIVERS[m], cle = 'm:' + m; if (!etat.vus.includes(cle)) { etat.vus.push(cle); garder(); }
+    $('mBete').innerHTML = medaille(v.animal); $('mRang').textContent = `Monde ${m + 1}`; $('mTitre').textContent = v.titre; $('mNeuf').innerHTML = Object.entries(v.neuf).map(([i, o]) => { const r = regleDe(o); return `<li>${vue(r[3])}<span><b>${r[1]}</b>niveau ${i}</span></li>`; }).join(''); $('monde').showModal();
+  }
+
+  let vignettes = null;
+  function accueil(ici) {
+    const q = reprise();
+    for (const p of ['menu', 'mondes', 'niveaux']) $(p).hidden = p !== page; univers(page === 'niveaux' ? deplie : null);
+    if (page === 'niveaux') return dessinerCarte(ici);
     /* le menu */
-    $('continuer').querySelector('span').textContent = { infini: `Épreuve infinie ${q.n}`, jour: 'Défi du jour', code: 'Niveau reçu' }[q.mode] || `${PT.MODELES[q.m].titre}, niveau ${q.i + 1}`;
+    $('continuer').querySelector('span').textContent = { epreuve: `Épreuve infinie ${q.sn}`, jour: 'Défi du jour', code: 'Niveau reçu' }[q.mode] || `${PT.UNIVERS[q.sm].titre}, niveau ${q.si + 1}`;
     const texte = (mode, t, ferme) => { const b = document.querySelector(`#modes [data-mode=${mode}]`); b.lastElementChild.textContent = t; b.disabled = !!ferme; };
-    texte('mondes', `${PT.MODELES.reduce((s, _, m) => s + faits(m), 0)} niveaux sur ${MONDES * 10}`); texte('infini', infiniOuvert() ? `Épreuve ${prochaine()}` : 'Après le monde\u00a05', !infiniOuvert());
+    const gagnes = PT.UNIVERS.filter((_, m) => rec(m, NIVEAUX - 1)).length; texte('mondes', gagnes ? `${gagnes} talisman${gagnes > 1 ? 's' : ''} sur ${MONDES}` : `${PT.UNIVERS.reduce((s, _, m) => s + faits(m), 0)} niveaux sur ${MONDES * NIVEAUX}`); texte('infini', infiniOuvert() ? `Épreuve ${prochaine()}` : 'Après le monde\u00a05', !infiniOuvert());
     texte('atelier', infiniOuvert() ? 'Crée ton niveau' : 'Après le monde\u00a05', !infiniOuvert());
     const j = etat.records['jour-' + aujourdhui()]; texte('jour', !j ? 'Chaque jour' : j[1] === null ? 'Réussi' : `${j[0]} coups, ${duree(j[1])}`);
-    /* tous les mondes */
-    $('lesMondes').innerHTML = PT.MODELES.map((M, m) => { const o = mondeOuvert(m), n = faits(m); return `<button data-monde="${m}" class="${o ? '' : 'ferme'}${q.mode === 'modele' && q.m === m ? ' ici' : ''}" aria-label="Monde ${m + 1}, ${M.titre} : ${M.dit}. ${o ? `${n} niveaux sur 10` : 'Verrouillé'}">${silhouettes[m]}<span class="rang">${m + 1}</span><b>${M.titre}</b><small>${M.dit}</small><span class="total">${o ? n ? total(m) : '0 sur 10' : cadenas}</span></button>`; }).join('');
-    /* les dix niveaux d'un monde */
-    $('niveaux').innerHTML = `<header class="haut"><button class="rond" data-page="mondes" aria-label="Voir tous les mondes">${icone('M15 5L8 12L15 19')}</button><h2>Monde ${deplie + 1}</h2><button class="rond" data-page="mondes" aria-label="Voir tous les mondes">${icone('M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z')}</button></header>`
-      + `<div class="choix"><button data-monde="${deplie - 1}" aria-label="Monde précédent" ${deplie ? '' : 'disabled'}>${icone('M15 5L8 12L15 19')}</button><div>${silhouettes[deplie]}<div><h3>${M.titre}</h3><small>${ouvert ? M.dit : `Termine le monde ${deplie} pour l'ouvrir`}</small></div></div><button data-monde="${deplie + 1}" aria-label="Monde suivant" ${deplie < MONDES - 1 ? '' : 'disabled'}>${icone('M9 5L16 12L9 19')}</button></div>`
-      + `<div class="dix${ouvert ? '' : ' ferme'}">${[...Array(10)].map((_, i) => { const o = ouvert && niveauOuvert(deplie, i), r = rec(deplie, i), la = q.mode === 'modele' && q.m === deplie && q.i === i; return `<button data-i="${i}" ${o ? '' : 'disabled'} class="${la ? 'la' : ''}${i === 9 ? ' dixieme' : ''}" aria-label="Niveau ${i + 1}${i === 9 ? ', monstre' : ''}${r ? `, étoile ${deNom(matiere(r[2]))}${r[1] === null ? '' : ', ' + duree(r[1])}` : o ? '' : ', verrouillé'}">${i === 9 ? `<svg class="gueule" viewBox="-41 -41 82 82" aria-hidden="true">${PT.gouffre}</svg><span class="mot">10, le monstre</span>` : `<span>${i + 1}</span>`}${r ? PT.astre(matiere(r[2])) + (r[1] === null ? '' : `<small>${duree(r[1])}</small>`) : ''}</button>`; }).join('')}</div>`;
+    /* les douze mondes */
+    if (page !== 'mondes') return; vignettes = vignettes || PT.UNIVERS.map((_, m) => PT.decor(m, 240, 200, 'v'));
+    $('lesMondes').innerHTML = PT.UNIVERS.map((M, m) => { const o = mondeOuvert(m), n = faits(m), t = !!rec(m, NIVEAUX - 1); return `<button data-monde="${m}" class="${o ? '' : 'ferme'}${q.mode === 'saga' && q.sm === m ? ' ici' : ''}" aria-label="Monde ${m + 1}, ${M.titre} : ${M.dit}. ${o ? `${n} niveaux sur ${NIVEAUX}${t ? ', talisman gagné' : ''}` : 'Verrouillé'}">${vignettes[m]}<span class="rang">${m + 1}</span>${medaille(M.animal, t ? '' : 'terne')}<b>${M.titre}</b><small>${o ? `${n} sur ${NIVEAUX}` : cadenas}</small></button>`; }).join('');
   }
   $('embleme').innerHTML = `<svg viewBox="-165 -66 330 132">${PT.rosace([-66, -66, 132, 132])}${[['serpent', -128, 10, 25], ['tigre', 128, 10, 25], ['boeuf', -78, -2, 34], ['coq', 78, -2, 34], ['dragon', 0, -4, 52]].map(([p, x, y, r]) => `<circle cx="${x + 1}" cy="${y + 5}" r="${r}" fill="#020b0a" opacity=".45"/>` + PT.jeton(p, x, y, r)).join('')}</svg>`;
 
-  function aller(e, p) {
+  function aller(e, p, ici) {
     if (e === 'accueil') page = p || (ecran === 'accueil' ? page : 'menu'); oublier();
     ecran = e; for (const x of ['accueil', 'partie', 'atelier']) $(x).hidden = x !== e;
-    if (e === 'accueil') { calcul++; const q = reprise(); if (page === 'menu' && q.mode === 'modele') deplie = q.m; accueil(); tenir(); }
+    if (e === 'accueil') { calcul++; const q = reprise(); if (page === 'menu' && q.mode === 'saga') deplie = q.sm; accueil(ici); tenir(); }
     scrollTo(0, 0);
   }
   /* l'accueil ne défile jamais : si la fenêtre est vraiment trop petite, il rétrécit */
-  function tenir() { const a = $(page); a.style.zoom = ''; for (let z = 1, k = 0; k < 8 && z > .45 && (a.scrollHeight > a.clientHeight + 2 || a.scrollWidth > a.clientWidth + 2); k++) a.style.zoom = z *= .92; }
-  addEventListener('resize', () => { if (ecran === 'accueil') tenir(); });
+  function tenir() { const a = $(page); a.style.zoom = ''; if (page === 'niveaux') return; for (let z = 1, k = 0; k < 8 && z > .45 && (a.scrollHeight > a.clientHeight + 2 || a.scrollWidth > a.clientWidth + 2); k++) a.style.zoom = z *= .92; }
+  let large = innerWidth, haute = innerHeight; addEventListener('resize', () => { if (ecran === 'partie') return univers(etat.mode === 'saga' ? etat.sm : null); if (ecran !== 'accueil') return; if (page === 'niveaux' && Math.abs(innerWidth - large) + Math.abs(innerHeight - haute) < 3) return; large = innerWidth; haute = innerHeight; if (page === 'niveaux') accueil(); tenir(); });
 
   /* ---------- dessin de la partie ---------- */
   const TEL = PT.TEL;                              // l'affichage du téléphone est à part ; celui de l'ordinateur et de la tablette ne change pas
-  let lieux = {}, tourne3 = null, tournes = [], angles = {};      // où est chaque case à l'écran ; rotation du plateau en 3D ; le modèle vu de chaque côté ; angle de chaque rouage
+  let trace = null, lieux = {}, tourne3 = null, tournes = [], angles = {};      // où est chaque case à l'écran ; rotation du plateau en 3D ; le modèle vu de chaque côté ; angle de chaque rouage
   const lieu = k => { const [x, y, s] = lieux[k]; return `translate(${x}px,${y}px)` + (s === 1 ? '' : ` scale(${s})`); };
   const voile = '<circle class="voile" r="' + (R + 1) + '"/>';
-  const habit = k => PT.dessinerCase(niv.plateau, k, niv.memoire ? undefined : niv.but[k]) + (niv.plateau.volume ? voile : '') + `<circle class="appel" r="${R}"/>`, copies = () => Object.keys(niv.but).map(k => `<g class="copie" data-s="${k}" style="transform:${lieu(k)}">${PT.jeton(niv.but[k])}</g>`).join('');
+  const secret = () => niv.memoire || niv.miroir, montre1 = () => { const b = niv.but, m = niv.reflet; return niv.miroir && m ? Object.fromEntries(Object.keys(b).map(k => [m[k], b[k]])) : b; };      // secret : le plateau ne montre pas la solution ; montre1 : le modèle tel qu'on le montre, à l'envers quand il est vu dans un miroir
+  const habit = k => PT.dessinerCase(niv.plateau, k, secret() ? undefined : niv.but[k]) + (niv.plateau.volume ? voile : '') + `<circle class="appel" r="${R}"/>`, copies = () => Object.entries(montre1()).map(([k, p]) => `<g class="copie" data-s="${k}" style="transform:${lieu(k)}">${PT.jeton(p)}</g>`).join('');
   function dessiner() {
-    const svg = $('plateau'), portes = aLien(niv, 'portail'), marge = R + (portes ? 17 : R > 30 ? 10 : 9); taille = [svg.clientWidth, svg.clientHeight]; forme = forme || niv.plateau;
+    const svg = $('plateau'), portes = aLien(niv, 'portail'), marge = R + (portes || niv.plateau.enclos ? 17 : R > 30 ? 10 : 9); trace = niv; taille = [svg.clientWidth, svg.clientHeight]; forme = forme || niv.plateau;
     niv.plateau = taille[0] > 50 && taille[1] > 50 ? PT.ajuster(forme, ...taille, marge) : forme;
     const pl = niv.plateau, b = PT.boite(pl, marge), ordre = Object.keys(jeu.pos).filter(k => jeu.pos[k]); lieux = PT.lieux(pl, tourne3 || undefined);
     svg.setAttribute('viewBox', b.join(' ')); svg.classList.remove('fini'); svg.classList.toggle('volume', !!pl.volume);
@@ -121,30 +169,32 @@
     svg.innerHTML = PT.rosace(b) + PT.dessinerRoues(pl, lieux) + fond
       + Object.keys(pl.ronds).map(k => `<g class="case" data-r="${k}" ${place(k)}>${habit(k)}</g>`).join('')
       + copies()
-      + '<g id="visee"></g>' + ordre.map((k, i) => { const p = jeu.pos[k]; return `<g class="pion" data-p="${p}" tabindex="0" role="button" style="--i:${i};transform:${lieu(k)}"><g class="corps"><circle class="ombre" cx="1" cy="4" r="${R}"/>${PT.jeton(p)}${p === 'blanc' ? '<text class="reste" y="9.500"></text>' : ''}${pl.volume ? voile : ''}<circle class="tour" r="${R + 4}"/>${coche}<g class="attendu" transform="translate(${R * .7} ${R * .7})"></g></g></g>`; }).join('')
-      + dessus + (pl.cle ? `<g transform="translate(${pl.ronds[pl.cle][0] * U} ${pl.ronds[pl.cle][1] * U})">${PT.insigneCle}</g>` : '') + '<g id="arrivee"></g>';
+      + '<g id="visee"></g>' + ordre.map((k, i) => { const p = jeu.pos[k]; return `<g class="pion${Object.values(niv.but).includes(p) ? '' : ' passant'}" data-p="${p}" tabindex="0" role="button" style="--i:${i};transform:${lieu(k)}"><g class="corps"><circle class="ombre" cx="1" cy="4" r="${R}"/>${PT.jeton(p)}${p === 'blanc' ? '<text class="reste" y="9.500"></text>' : ''}${PT.pouvoir(pl, p) ? PT.marque(p) : ''}${pl.volume ? voile : ''}<circle class="tour" r="${R + 4}"/>${coche}<g class="attendu" transform="translate(${R * .7} ${R * .7})"></g></g></g>`; }).join('')
+      + dessus + (pl.cle ? `<g data-lieu="${pl.cle}" transform="${PT.surCase(lieux, pl.cle)}">${PT.insigneCle}</g>` : '') + '<g id="arrivee"></g>';
     for (const g of svg.querySelectorAll('.rouage')) g.querySelector('.dent').style.transform = `rotate(${angles[g.dataset.g] || 0}deg)`;
     miniature(); profondeur();
   }
   function miniature() {
     const m = $('mini'), l = m.clientWidth, h = m.clientHeight; if (TEL && (l < 20 || h < 20)) return;
-    const [boite, dessin] = niv.memoire ? ['0 0 100 100', '<path class="oeil" d="M14 40Q50 2 86 40Q50 78 14 40Z"/><circle class="oeil" cx="50" cy="40" r="11"/><text x="50" y="92" text-anchor="middle">Revoir</text>'] : TEL ? PT.modeleGros(niv.plateau, niv.but, l, h, lieux) : PT.miniature(niv.plateau, niv.but, lieux);
-    m.setAttribute('viewBox', boite); m.innerHTML = dessin; comparer();
+    const [boite, dessin] = niv.memoire ? ['0 0 100 100', '<path class="oeil" d="M14 40Q50 2 86 40Q50 78 14 40Z"/><circle class="oeil" cx="50" cy="40" r="11"/><text x="50" y="92" text-anchor="middle">Revoir</text>'] : TEL ? PT.modeleGros(niv.plateau, montre1(), l, h, lieux) : PT.miniature(niv.plateau, montre1(), lieux);
+    m.setAttribute('viewBox', boite); m.innerHTML = dessin; $('cible').dataset.genre = $('partie').dataset.genre = genre(); comparer();
   }
   /* dans le modèle, ce qui est déjà bien placé s'efface : il ne reste à regarder que ce qui manque */
-  const comparer = () => { for (const e of $('mini').querySelectorAll('.vu')) { const p = niv.but[e.dataset.m]; e.classList.toggle('ok', jeu.pos[e.dataset.m] === p); e.classList.toggle('vise', vise === p); } };
+  const genre = () => niv.memoire ? '' : niv.miroir ? 'Miroir' : niv.but2 ? `Modèle ${etape + 1} sur 2` : niv.passage ? 'Le passage' : '';      // la petite étiquette posée sur le modèle
+  const comparer = () => { const M = niv.miroir ? montre1() : niv.but; for (const e of $('mini').querySelectorAll('.vu')) { const p = M[e.dataset.m]; e.classList.toggle('ok', niv.but[ou(p)] === p); e.classList.toggle('vise', vise === p); } };
   /* en 3D : ce qui est loin est plus sombre et passe derrière */
   function profondeur() {
     if (!niv.plateau.volume) return;
     const svg = $('plateau'), z = k => lieux[k][3], l = [];
     for (const e of svg.querySelectorAll('.lien')) { const x = PT.lireLien(niv.plateau.liens[e.dataset.k]), m = (z(x.a) + z(x.b)) / 2; e.style.opacity = (.62 + m * .38).toFixed(2); l.push([Math.min(z(x.a), z(x.b)) - .01, e]); }   // un trait passe toujours sous les jetons de ses deux bouts
     for (const [sel, plus] of [['.case', 0], ['.copie', .01], ['.pion', .02]]) for (const e of svg.querySelectorAll(sel)) { const k = e.dataset.r || e.dataset.s || ou(e.dataset.p), v = e.querySelector('.voile'); if (v) v.style.opacity = Math.max(0, (.25 - z(k)) * .42).toFixed(2); l.push([z(k) + plus, e]); }
+    for (const e of svg.querySelectorAll('[data-pose]')) { const x = PT.lireLien(niv.plateau.liens[e.dataset.pose]); l.push([Math.min(z(x.a), z(x.b)) - .005, e]); } for (const e of svg.querySelectorAll('[data-lieu]')) l.push([z(e.dataset.lieu) + .03, e]);
     l.push([9, $('arrivee')]);
     l.sort((a, b) => a[0] - b[0]); const actuel = [...svg.children].slice(-l.length); if (l.some(([, e], i) => actuel[i] !== e)) { const f = document.activeElement; svg.append(...l.map(x => x[1])); if (f && f !== document.activeElement && svg.contains(f)) f.focus({ preventScroll: true }); }
   }
   /* En 3D, le même arrangement vu d'un autre côté est le même modèle : on suit le côté que le joueur construit. */
   function viserBut(b) {
-    if (b === niv.but) return; niv.but = b; const svg = $('plateau'); for (const e of svg.querySelectorAll('.case')) e.innerHTML = habit(e.dataset.r);
+    if (b === niv.but) return; niv.but = b; if (trace !== niv) return; const svg = $('plateau'); for (const e of svg.querySelectorAll('.case')) e.innerHTML = habit(e.dataset.r);
     svg.querySelectorAll('.copie').forEach(e => e.remove()); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = copies(); svg.append(...g.children); profondeur(); miniature();
   }
   function orienter() {
@@ -158,6 +208,7 @@
     for (const e of svg.querySelectorAll('.case')) e.style.transform = lieu(e.dataset.r); for (const e of svg.querySelectorAll('.copie')) e.style.transform = lieu(e.dataset.s);
     for (const e of svg.querySelectorAll('.pion:not(.tire)')) e.style.transform = lieu(ou(e.dataset.p));
     for (const e of svg.querySelectorAll('.lien')) { const x = PT.lireLien(niv.plateau.liens[e.dataset.k]), t = `M${lieux[x.a][0]} ${lieux[x.a][1]}L${lieux[x.b][0]} ${lieux[x.b][1]}`; for (const p of e.children) p.setAttribute('d', t); }
+    for (const e of svg.querySelectorAll('[data-pose]')) e.setAttribute('transform', PT.surTrait(lieux, PT.lireLien(niv.plateau.liens[e.dataset.pose]), e.dataset.droit)); for (const e of svg.querySelectorAll('[data-lieu]')) e.setAttribute('transform', PT.surCase(lieux, e.dataset.lieu));
     profondeur(); miniature(); tracer();
   }
   /* un petit tour en arrivant, pour montrer que la forme est en volume */
@@ -169,7 +220,7 @@
   }
   /* écran tourné ou fenêtre agrandie : on redessine à la bonne taille */
   new ResizeObserver(() => { const s = $('plateau'); if (ecran !== 'partie' || !niv || geste || (Math.abs(s.clientWidth - taille[0]) < 4 && Math.abs(s.clientHeight - taille[1]) < 4)) return; dessiner(); rafraichir(); if (fini()) s.classList.add('fini'); }).observe($('plateau'));
-  const elPion = p => $('plateau').querySelector(`[data-p="${p}"]`), elCase = k => $('plateau').querySelector(`[data-r="${k}"]`), elRoue = g => $('plateau').querySelector(`[data-g="${g}"]`), estRoue = k => !!(niv.plateau.roues && niv.plateau.roues[k]);
+  const elPion = p => $('plateau').querySelector(`.pion[data-p="${p}"]`), elCase = k => $('plateau').querySelector(`[data-r="${k}"]`), elRoue = g => $('plateau').querySelector(`[data-g="${g}"]`), estRoue = k => !!(niv.plateau.roues && niv.plateau.roues[k]);
   const ou = p => Object.keys(jeu.pos).find(k => jeu.pos[k] === p), cases = k => PT.destinations(niv.plateau, jeu, k);
 
   /* ---------- sur téléphone, le bouton Modèle ouvre ou range un volet au-dessus du plateau ; il reste ouvert pendant qu'on joue ---------- */
@@ -188,7 +239,7 @@
   let vise = null, finVise = 0;
   function viserJeton(p, bref) { if (!etat.trait) p = null; clearTimeout(finVise); vise = p || null; tracer(); if (vise && bref) finVise = setTimeout(viserJeton, 2800); }
   function tracer() {
-    comparer(); const trait = $('visee'), rond = $('arrivee'); if (!trait) return; const de = vise && !niv.memoire && ou(vise), k = de && Object.keys(niv.but).find(x => niv.but[x] === vise); trait.innerHTML = rond.innerHTML = ''; if (!k || k === de) return;
+    comparer(); const trait = $('visee'), rond = $('arrivee'); if (!trait) return; const de = vise && !secret() && ou(vise), k = de && Object.keys(niv.but).find(x => niv.but[x] === vise); trait.innerHTML = rond.innerHTML = ''; if (!k || k === de) return;
     const [x1, y1, s1] = lieux[de], [x2, y2, s2] = lieux[k], L = Math.hypot(x2 - x1, y2 - y1), cx = (x1 + x2) / 2 - (y2 - y1) * .14, cy = (y1 + y2) / 2 + (x2 - x1) * .14, bout = (x, y, r) => { const q = r / Math.hypot(cx - x, cy - y); return `${x + (cx - x) * q} ${y + (cy - y) * q}`; };
     if (L > 2.6 * R) trait.innerHTML = ['ombre', 'fil-vise'].map(c => `<path class="${c}" d="M${bout(x1, y1, (R + 4) * s1)}Q${cx} ${cy} ${bout(x2, y2, (R + 11) * s2)}"/>`).join('');
     rond.innerHTML = `<g transform="translate(${x2} ${y2}) scale(${s2})"><circle class="ombre" r="${R + 9}"/><circle class="fil-vise" r="${R + 9}"/></g>`;
@@ -199,7 +250,7 @@
   const montre = () => $('plateau').classList.contains('montre');
   function montrer(o) {
     clearTimeout(revue); revue = 0; if (souvenir) return;
-    $('plateau').classList.toggle('montre', o); if (!TEL) $('bModele').setAttribute('aria-pressed', o); $('cible').classList.toggle('actif', o); dire(o && !niv.memoire ? 'Voilà le modèle. Touche pour revenir à ta partie.' : '');
+    $('plateau').classList.toggle('montre', o); if (!TEL) $('bModele').setAttribute('aria-pressed', o); $('cible').classList.toggle('actif', o); dire(o && !niv.memoire ? niv.miroir ? 'Voilà le modèle, vu dans un miroir. Touche pour revenir.' : 'Voilà le modèle. Touche pour revenir à ta partie.' : '');
   }
   function revoir() {                              // modèle caché : cinq secondes, contre dix au chrono
     if (revue || souvenir || fini()) return; etat.temps += PT.INDICE * 1000; etat.aide = true; garder(); viser();
@@ -214,7 +265,7 @@
   function oublier() { clearTimeout(souvenir); clearTimeout(revue); souvenir = null; revue = 0; $('plateau').classList.remove('montre', 'retiens'); $('bModele').setAttribute('aria-pressed', document.documentElement.dataset.volet === 'oui'); $('cible').classList.remove('actif'); $('commandes').hidden = false; $('retenir').hidden = true; }
   function commencer() {
     const svg = $('plateau'); oublier();
-    for (const g of svg.querySelectorAll('.pion')) { g.style.transition = 'none'; g.style.transform = lieu(Object.keys(niv.but).find(k => niv.but[k] === g.dataset.p)); }
+    for (const g of svg.querySelectorAll('.pion')) { g.style.transition = 'none'; const k = Object.keys(niv.but).find(k => niv.but[k] === g.dataset.p); if (k) g.style.transform = lieu(k); }
     svg.getBoundingClientRect(); svg.classList.add('vole'); for (const g of svg.querySelectorAll('.pion')) g.style.transition = ''; rafraichir(); setTimeout(() => svg.classList.remove('vole'), 800); bruit(392, .2);
   }
 
@@ -224,8 +275,8 @@
     for (const g of svg.querySelectorAll('.pion')) {
       const p = g.dataset.p, k = ou(p), ok = niv.but[k] === p, d = cases(k); bons += ok;
       d.forEach(x => { if (x.echange) return; utiles.add(x.lien); for (let i = 1; i < x.via.length; i++) utiles.add(pl.liens.find(s => { const l = PT.lireLien(s); return (l.a === x.via[i - 1] && l.b === x.via[i]) || (l.b === x.via[i - 1] && l.a === x.via[i]); })); });
-      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && !ok && !niv.memoire && niv.but[k] || '', b = g.querySelector('.attendu'); if (b.dataset.p !== a) { b.dataset.p = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non');
-      g.classList.toggle('use', p === 'echange' && !jeu.echange);
+      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && !ok && !secret() && niv.but[k] || '', b = g.querySelector('.attendu'); if (b.dataset.attend !== a) { b.dataset.attend = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non');
+      g.classList.toggle('use', (p === 'echange' && !jeu.echange) || (p === 'dragon' && !jeu.vol && PT.pouvoir(pl, p)));
       if (p === 'blanc') g.querySelector('.reste').textContent = jeu.blanc;
       g.setAttribute('aria-label', PT.NOMS[p] + (p === 'blanc' ? `, ${jeu.blanc} déplacements restants` : '') + (ok ? ', bien placé' : '') + (d.length ? ', peut bouger' : ', bloqué'));
     }
@@ -234,14 +285,16 @@
       if (s in jeu.ponts) for (const q of e.querySelectorAll('.planche')) q.classList.toggle('tombe', +q.dataset.i >= jeu.ponts[s]);
     }
     for (const e of svg.querySelectorAll('.rouage')) e.classList.remove('aide');
-    for (const e of svg.querySelectorAll('.battants')) { const o = PT.passe(PT.lireLien(pl.liens[e.dataset.d]), jeu.bascule); e.classList.toggle('ferme', !o); svg.querySelector(`[data-k="${e.dataset.d}"]`).classList.toggle('clos', !o); }
+    for (const e of svg.querySelectorAll('.battants')) { const o = PT.passe(PT.lireLien(pl.liens[e.dataset.d]), jeu); e.classList.toggle('ferme', !o); svg.querySelector(`[data-k="${e.dataset.d}"]`).classList.toggle('clos', !o); }
+    for (const e of svg.querySelectorAll('.lien.astral,.lien.enliane')) { const o = PT.passe(PT.lireLien(pl.liens[e.dataset.k]), jeu); e.classList.toggle('clos', !o); svg.querySelector(`.signal[data-pose="${e.dataset.k}"],.liane[data-pose="${e.dataset.k}"]`).classList.toggle('clos', !o); }
+    svg.classList.toggle('nuit', !!jeu.cycle);
     for (const e of svg.querySelectorAll('.levier')) e.classList.toggle('bascule', !!jeu.bascule);
     for (const e of svg.querySelectorAll('.serrure')) e.classList.toggle('ouvert', jeu.ouvert);
     for (const k of pl.rds) elCase(k).classList.toggle('ferme', !!jeu.ferme[k]);
     choisi = null; profondeur();
     tracer();
     if (duel) arbitre().avance(bons); viser();
-    proposer(0); if (etat.coups.length) passees = []; $('annuler').disabled = !(etat.coups.length || passees.length) || !!(duel && fini()); $('passer').disabled = fini(); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); $('bModele').disabled = fini() && !(TEL && !niv.memoire);
+    proposer(0); if (etat.coups.length) passees = []; $('annuler').disabled = !(etat.coups.length || passees.length) || !!(duel && fini()); $('passer').disabled = fini(); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); $('bModele').disabled = fini() && !(TEL && !niv.memoire); $('cible').dataset.genre = $('partie').dataset.genre = genre();
   }
   /* nombre de coups autorisés, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
   const maxi = () => niv.par && etat.mode !== 'test' ? PT.objectifs(niv.par).max : Infinity, reste = () => maxi() - etat.coups.length;
@@ -269,37 +322,58 @@
     e.classList.toggle('offert', oui); if (e.dataset.p) return;
     if (oui) { e.setAttribute('tabindex', 0); e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Aller sur cette case'); } else ['tabindex', 'role', 'aria-label'].forEach(a => e.removeAttribute(a));
   }
-  const cibleDe = d => d.echange ? elPion(jeu.pos[d.vers]) : elCase(d.vers);
-  let effacer = 0; const dire = (t, bref) => { clearTimeout(effacer); $('message').textContent = t; if (bref) effacer = setTimeout(dire, 2600, ''); };
+  const cibleDe = d => d.echange || d.pousse ? elPion(jeu.pos[d.vers]) : elCase(d.vers);
+  let effacer = 0; const rappel = () => ecran !== 'partie' || !niv || fini() ? '' : niv.miroir ? 'Modèle vu dans un miroir : construis son reflet.' : niv.but2 ? etape ? 'Deuxième modèle : tout est remis à neuf.' : 'Premier modèle, il y en a deux.' : niv.passage ? 'Seuls les jetons du modèle comptent.' : '';
+  const dire = (t, bref) => { clearTimeout(effacer); $('message').textContent = t || rappel(); if (bref) effacer = setTimeout(dire, 2600, ''); };
 
   /* ---------- partie ---------- */
+  /* Rejoue des coups depuis le début. Dans un niveau à deux modèles, le deuxième commence dès que le premier est réussi, avec des compteurs neufs. voir(position, étape, nombre de coups) est appelé après chacun. */
+  const suivante = pos => ({ plateau: niv.plateau, depart: Object.fromEntries(Object.entries(pos).filter(e => e[1])) }), reussi1 = pos => PT.modelesTournes(niv.plateau, niv.but1).some(b => PT.gagne(pos, b));
+  function rejouer(coups, voir) {
+    let j = PT.debut(niv), e = 0, d = 0, n = 0;
+    for (const [a, b] of coups) { if (!PT.appliquer(niv.plateau, j, a, b)) break; n++; if (niv.but2 && !e && reussi1(j.pos)) { e = 1; d = n; j = PT.debut(suivante(j.pos)); } if (voir) voir(j, e, n); }
+    return { j, e, d, n };
+  }
   function remettre(coups) {
-    jeu = PT.debut(niv); etat.coups = []; etat.gagne = false;
-    for (const [a, b] of coups) { if (!PT.appliquer(niv.plateau, jeu, a, b)) break; etat.coups.push([a, b]); }
+    const r = rejouer(coups); jeu = r.j; etat.coups = coups.slice(0, r.n).map(m => [...m]); etat.gagne = false; depuis = r.d; if (niv.but2) changerEtape(r.e);
+  }
+  /* passe au premier ou au deuxième modèle : le but, ses vues en 3D et la solution connue changent ensemble */
+  function changerEtape(e) {
+    if (etape === e && niv.pret) return; niv.pret = true; etape = e; const b = e ? niv.but2 : niv.but1; tournes = PT.modelesTournes(niv.plateau, b); route = new Map();
+    if (e) baliser(PT.debut(suivante(niv.but1)), niv.solution2 || []); else baliser(PT.debut(niv), niv.solution); viserBut(b);
   }
   function jouer(de, vers) {
-    if (fini() || souvenir) return; if (montre()) montrer(false);
-    const p = jeu.pos[de], q = estRoue(de) ? null : jeu.pos[vers], d = cases(de).find(x => x.vers === vers), ouvert = jeu.ouvert, bascule = jeu.bascule; calcul++;
+    if (fini() || souvenir) return; const etape0 = etape; if (montre()) montrer(false);
+    const p = jeu.pos[de], q = estRoue(de) ? null : jeu.pos[vers], d = cases(de).find(x => x.vers === vers), ouvert = jeu.ouvert, bascule = jeu.bascule, liane = jeu.liane; calcul++;
     if (!PT.appliquer(niv.plateau, jeu, de, vers)) return rafraichir();
     suite = suite && suite.length && suite[0][0] === de && suite[0][1] === vers ? suite.slice(1) : null;
     etat.coups.push([de, vers]); etat.parti = true; garder();
-    if (d.tour) tournerRoue(de); if (d.lien.includes('@')) traverser(p); const vire = orienter(); rafraichir(); viserJeton(p, true);
+    if (d.tour) tournerRoue(de); if (d.lien.includes('@')) traverser(p); if (d.saut || d.vol) voler(p); orienter();
+    if (niv.but2 && !etape && PT.gagne(jeu.pos, niv.but)) { depuis = etat.coups.length; jeu = PT.debut(suivante(jeu.pos)); suite = null; changerEtape(1); orienter(); }
+    rafraichir(); viserJeton(etape === etape0 ? p : null, true); if (etape !== etape0) return entracte();
     const r = d.lien in jeu.ponts ? jeu.ponts[d.lien] : null, verrous = aLien(niv, 'verrou');
-    dire(q ? `Échange fait avec : ${PT.NOMS[q].toLowerCase()}.` : verrous && jeu.ouvert && !ouvert ? 'Clic ! Les cadenas sont ouverts.' : bascule !== jeu.bascule ? 'Clac ! Toutes les portes ont changé.' : r === 0 ? 'Dernière planche tombée : le pont est coupé.' : r ? `Une planche est tombée : encore ${r} passage${r > 1 ? 's' : ''}.` : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc ne peut plus bouger.' : niv.plateau.rds.includes(de) ? 'Cette RDS est maintenant fermée.' : '');
+    dire(d.pousse ? `Poussé d'une case : ${PT.NOMS[q].toLowerCase()}.` : q ? `Échange fait avec : ${PT.NOMS[q].toLowerCase()}.` : d.vol ? 'Le dragon a fait son vol. Il glisse maintenant comme les autres.' : liane !== jeu.liane ? 'Les lianes ont changé de côté.' : verrous && jeu.ouvert && !ouvert ? 'Clic ! Les cadenas sont ouverts.' : bascule !== jeu.bascule ? 'Clac ! Toutes les portes ont changé.' : r === 0 ? 'Dernière planche tombée : le pont est coupé.' : r ? `Une planche est tombée : encore ${r} passage${r > 1 ? 's' : ''}.` : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc ne peut plus bouger.' : niv.plateau.rds.includes(de) ? 'Cette RDS est maintenant fermée.' : '');
     if (bascule !== jeu.bascule) { bruit(196, .09, .1); bruit(147, .14, .1, .08); }
-    if (r !== null) bruit(130, .16, .12); if (d.tour) { bruit(165, .1, .1); bruit(220, .1, .08, .09); } else if (d.via && d.via.length > 1) { bruit(880, .1, .05); bruit(1175, .14, .05, .07); } else if (d.lien.includes('@')) { bruit(440, .12, .07); bruit(880, .2, .07, .1); } else bruit(niv.but[vers] === p ? 587 : 294, .12, .09);
+    if (r !== null) bruit(130, .16, .12); if (d.tour) { bruit(165, .1, .1); bruit(220, .1, .08, .09); } else if (d.vol) [330, 440, 587, 740].forEach((f, i) => bruit(f, .2, .06, i * .06)); else if (d.saut) { bruit(330, .1, .09); bruit(494, .14, .09, .08); } else if (d.pousse) { bruit(110, .2, .14); bruit(196, .12, .08, .1); } else if (liane !== jeu.liane) { bruit(262, .1, .08); bruit(349, .16, .07, .07); } else if (d.via && d.via.length > 1) { bruit(880, .1, .05); bruit(1175, .14, .05, .07); } else if (d.lien.includes('@')) { bruit(440, .12, .07); bruit(880, .2, .07, .1); } else bruit(niv.but[vers] === p ? 587 : 294, .12, .09);
     if (fini()) return gagner();
     if (!duel && reste() === 0) return plein();             // prévenu une seule fois, sans être bloqué
     if (!niv.plateau.roues && !Object.keys(jeu.pos).some(k => cases(k).length)) dire('Plus aucun coup possible : annule ou recommence.');
     else if ([20, 10, 5].includes(reste())) dire(`Plus que ${reste()} coups avant le maximum.`);
   }
+  /* entre les deux modèles d'un même niveau : le plateau brille, le nouveau modèle s'affiche */
+  function entracte() {
+    const s = $('plateau'); [294, 440, 587].forEach((f, i) => bruit(f, .4, .1, i * .1)); s.classList.add('relais'); setTimeout(() => s.classList.remove('relais'), 900); dire('Premier modèle réussi ! Voici le deuxième.');
+    if (vueDe() === 'plein' && !volet) { const ici = niv, n = etat.coups.length; setTimeout(() => { if (ici === niv && ecran === 'partie' && etat.coups.length === n && !montre()) { montrer(true); dire('Voici le deuxième modèle. Touche pour jouer.'); } }, 700); }
+  }
+  /* un saut ou un vol : le jeton passe par-dessus les autres */
+  function voler(p) { const c = elPion(p); if (!niv.plateau.volume) c.parentNode.insertBefore(c, $('arrivee')); c.classList.remove('envol'); c.getBoundingClientRect(); c.classList.add('envol'); setTimeout(() => c.classList.remove('envol'), 480); }
   /* un jeton qui prend un portail rapetisse d'un côté et ressort de l'autre */
   function traverser(p) { const c = elPion(p); c.classList.remove('passe'); c.getBoundingClientRect(); c.classList.add('passe'); setTimeout(() => c.classList.remove('passe'), 360); }
   function tournerRoue(g) { const e = elRoue(g); angles[g] = (angles[g] || 0) + e.dataset.sens * 360 / e.dataset.n; e.querySelector('.dent').style.transform = `rotate(${angles[g]}deg)`; $('plateau').classList.add('roule'); setTimeout(() => $('plateau').classList.remove('roule'), 420); }
   function plein() { rafraichir(); dire(''); $('tplein').textContent = `${maxi()} coups joués`; if (!$('plein').open) $('plein').showModal(); }
   function gagner() {
     if (duel) { etat.temps = Date.now() - duel.debut; etat.gagne = true; rafraichir(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13)); return arbitre().fini(etat.temps); }
-    const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), gagnees = reussites(), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), nouveau = etat.mode === 'modele' && etat.i === 9 && !avant;
+    const c = etat.coups.length, t = secondes(), o = niv.par && PT.objectifs(niv.par), gagnees = reussites(), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), saga = etat.mode === 'saga', dernier = saga && etat.si === NIVEAUX - 1, nouveau = dernier && !avant;
     if (cle) etat.records[cle] = [mieux(avant && avant[0], c), mieux(avant && avant[1], t), gagnees | (avant ? avant[2] : 0)];
     etat.gagne = true; garder(); if (etat.mode === 'jour') PT.defi.reussi(etat.jour, etat.temps, c); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13));
     if (essai) essai.reussi(etat.coups.slice());
@@ -308,40 +382,40 @@
     $('mesures').innerHTML = [[4, 'Temps', duree(t), o && duree(o.temps)], [2, 'Coups', c, o && o.coups]].map(([b, x, y, z]) => `<li class="${tenu(b)}"><span>${x}</span><b>${y}</b><small>${z ? `but ${z}` : ''}</small></li>`).join('');
     const bat = [avant && avant[0] !== null && c < avant[0] && 'de coups', avant && avant[1] !== null && t < avant[1] && 'de temps'].filter(Boolean);
     $('bilan').textContent = bat.length ? `Nouveau record ${bat.join(' et ')} !` : m === 4 ? 'Parfait : aucune solution plus courte n\'est connue.' : cond ? `Pour l'étoile ${deNom(m + 1)} : ${cond[m + 1][0].toLowerCase() + cond[m + 1].slice(1)}` : '';
-    $('cadeau').hidden = !nouveau; $('cadeau').textContent = etat.m < MONDES - 1 ? `Monde ${etat.m + 2} débloqué : ${PT.MODELES[etat.m + 1].titre}${etat.m === 4 ? ', l\'infini et l\'atelier aussi' : ''} !` : 'Tu as fini tous les mondes !';
-    $('suivant').textContent = { modele: etat.i < 9 ? 'Niveau suivant' : etat.m < MONDES - 1 ? 'Passer au monde ' + (etat.m + 2) : 'Entrer dans l\'infini', infini: 'Épreuve suivante', ...(PT.defi.enLigne ? { jour: 'Voir le classement' } : {}), test: 'Retour à l\'atelier' }[etat.mode] || 'Retour au menu';
-    $('sortir').hidden = !['modele', 'infini'].includes(etat.mode); $('sortir').textContent = etat.mode === 'modele' ? 'Voir les niveaux' : 'Retour au menu';
+    $('cadeau').hidden = !nouveau; if (nouveau) $('cadeau').innerHTML = medaille(PT.UNIVERS[etat.sm].animal) + `<span><b>Talisman ${duBete(PT.UNIVERS[etat.sm].animal)} gagné !</b>${etat.sm < MONDES - 1 ? `Monde ${etat.sm + 2} débloqué : ${PT.UNIVERS[etat.sm + 1].titre}${etat.sm === 4 ? ', l\'infini et l\'atelier aussi' : ''}.` : 'Tu as réuni les douze talismans !'}</span>`;
+    $('suivant').textContent = { saga: !dernier ? 'Niveau suivant' : etat.sm < MONDES - 1 ? 'Découvrir le monde ' + (etat.sm + 2) : 'Entrer dans l\'infini', epreuve: 'Épreuve suivante', ...(PT.defi.enLigne ? { jour: 'Voir le classement' } : {}), test: 'Retour à l\'atelier' }[etat.mode] || 'Retour au menu';
+    $('sortir').hidden = !['saga', 'epreuve'].includes(etat.mode); $('sortir').textContent = saga ? 'Voir la carte' : 'Retour au menu';
     const ici = niv; setTimeout(() => { if (ici === niv && ecran === 'partie' && fini() && !$('gagne').open) $('gagne').showModal(); }, 1100);
   }
   function obtenir() {
     if (duel) return { ...duel.niv, solution: [], par: 0 };
-    if (etat.mode === 'infini') return PT.epreuve(etat.n, etat.monde);
-    if (etat.mode === 'jour' && numeroJour(etat.jour) % 2 === 0) return PT.nouvelle(numeroJour(etat.jour) / 2, MONDES, true);      // le même défi pour tout le monde, avec les objets de tous les mondes : ceux qu'on n'a jamais vus sont expliqués au début
+    if (etat.mode === 'epreuve') return PT.infini(etat.sn, etat.sw);
+    if (etat.mode === 'jour' && numeroJour(etat.jour) % 2 === 0) return PT.nouvelle(numeroJour(etat.jour) / 2, ANCIENS, true);      // le même défi pour tout le monde, avec les objets de tous les mondes : ceux qu'on n'a jamais vus sont expliqués au début
     if (etat.mode === 'jour') return PT.lirePret(PT.JOURS[((numeroJour(etat.jour) % PT.JOURS.length) + PT.JOURS.length) % PT.JOURS.length]);
-    if (etat.mode === 'code') { const q = PT.decoder(etat.code.code); return q && { ...q, solution: PT.verifier(q, PT.lireCoups(etat.code.sol || '', q)), par: 0 }; }
-    if (etat.mode === 'test') return essai && { ...essai.niv, solution: essai.solution || [], par: (essai.solution || []).length };
-    return PT.niveau(etat.m, etat.i);
+    if (etat.mode === 'code') { const q = PT.decoder(etat.code.code); return q && { ...q, ...PT.partager(q, PT.lireCoups(etat.code.sol || '', q)), par: 0 }; }
+    if (etat.mode === 'test') return essai && { ...essai.niv, ...PT.partager(essai.niv, essai.solution || []), par: 0 };
+    return PT.nivSaga(etat.sm, etat.si);
   }
   let passees = [];                                // les épreuves infinies qu'on vient de passer : tant qu'on n'a pas joué, Annuler y ramène
   function charger(coups = [], temps = 0, avant = []) {
-    passees = avant; const inf = etat.mode === 'infini'; $('passer').hidden = !inf; document.documentElement.dataset.infini = inf ? 'oui' : 'non';
+    passees = avant; const inf = etat.mode === 'epreuve'; $('passer').hidden = !inf; document.documentElement.dataset.infini = inf ? 'oui' : 'non';
     calcul++; suite = null; tenace = ''; if (etat.mode !== 'test') essai = null;
-    niv = obtenir(); if (!niv) { etat.mode = 'modele'; etat.code = null; niv = obtenir(); coups = []; temps = 0; }
-    if (niv.solution.length) niv.par = niv.solution.length;
-    niv = { ...niv }; forme = null; tourne3 = niv.plateau.volume ? PT.belleVue(niv.plateau) : null; tournes = PT.modelesTournes(niv.plateau, niv.but); angles = {}; route = new Map(); baliser(PT.debut(niv), niv.solution);
-    const M = PT.MODELES[etat.m];
-    [$('t1').textContent, $('t2').textContent] = { modele: [M.titre, `${M.nom}, niveau ${etat.i + 1}${etat.i === 9 ? ', monstre' : ''}`], infini: [`Épreuve ${etat.n}`, niv.nom], jour: ['Défi du jour', etat.jour.split('-').reverse().join('/')], code: [niv.nom || 'Niveau reçu', etat.code && etat.code.id.length < 14 ? etat.code.id : 'Code complet'], test: [niv.nom || 'Mon niveau', 'Essai'], versus: ['Versus', duel && duel.titre] }[etat.mode];
-    vise = null; poserVue(); remettre(coups); etat.temps = temps; etat.parti = true; if (!temps && !etat.coups.length) etat.aide = false; $('indice').textContent = duel ? 'Abandonner' : 'Indice'; $('indice').classList.toggle('quitter', !!duel); $('rivaux').hidden = !duel; garder(); aller('partie'); dessiner(); orienter(); rafraichir(); dire(''); if (duel) return; if (!etat.coups.length && etat.mode === 'modele') dire(`${M.titre}, niveau ${etat.i + 1}${niv.forme ? ' : ' + niv.forme.toLowerCase() : ''}`, true); tutoriel(); saluer(); retenir();
-    if (!niv.solution.length) { const ici = niv; chercher(PT.debut(niv), c => { if (ici !== niv || !c) return; baliser(PT.debut(niv), c); if (!niv.par || c.length < niv.par) { niv.par = c.length; viser(); } }, true); }
+    niv = obtenir(); if (!niv) { etat.mode = 'saga'; etat.code = null; niv = obtenir(); coups = []; temps = 0; }
+    if (niv.solution.length) niv.par = niv.solution.length + (niv.solution2 || []).length;
+    niv = { ...niv, but1: niv.but, pret: false, reflet: niv.miroir ? PT.reflet(niv.plateau) : null }; if (!niv.reflet) niv.miroir = false; etape = depuis = 0; trace = null; forme = null; univers(etat.mode === 'saga' ? etat.sm : null); tourne3 = niv.plateau.volume ? PT.belleVue(niv.plateau) : null; tournes = PT.modelesTournes(niv.plateau, niv.but); angles = {}; route = new Map(); baliser(PT.debut(niv), niv.solution);
+    const M = PT.UNIVERS[etat.sm], fin = etat.si === NIVEAUX - 1;
+    [$('t1').textContent, $('t2').textContent] = { saga: [`Niveau ${etat.si + 1}`, fin ? `Le talisman ${duBete(M.animal)}` : `Monde ${etat.sm + 1}, ${M.titre}`], epreuve: [`Épreuve ${etat.sn}`, niv.nom], jour: ['Défi du jour', etat.jour.split('-').reverse().join('/')], code: [niv.nom || 'Niveau reçu', etat.code && etat.code.id.length < 14 ? etat.code.id : 'Code complet'], test: [niv.nom || 'Mon niveau', 'Essai'], versus: ['Versus', duel && duel.titre] }[etat.mode];
+    vise = null; poserVue(); remettre(coups); etat.temps = temps; etat.parti = true; if (!temps && !etat.coups.length) etat.aide = false; $('indice').textContent = duel ? 'Abandonner' : 'Indice'; $('indice').classList.toggle('quitter', !!duel); $('rivaux').hidden = !duel; garder(); aller('partie'); dessiner(); orienter(); rafraichir(); dire(''); if (duel) return; if (!etat.coups.length && etat.mode === 'saga' && !rappel()) dire(`${M.titre}, niveau ${etat.si + 1}${niv.nom ? ' : ' + niv.nom.toLowerCase() : ''}`, true); tutoriel(); saluer(); retenir();
+    if (!niv.solution.length && !niv.but2) { const ici = niv; chercher(PT.debut(niv), c => { if (ici !== niv || !c) return; baliser(PT.debut(niv), c); if (!niv.par || c.length < niv.par) { niv.par = c.length; viser(); } }, true); }
   }
 
   /* ---------- solveur en tâche de fond ---------- */
   function chercher(depart, fin, libre, essais, limite = Infinity, muet = false) {
     const moi = libre ? null : ++calcul, ici = niv, copie = JSON.stringify(depart), n = b => Object.keys(b).filter(k => depart.pos[k] === b[k]).length;
     /* en 3D, si le côté visé est hors d'atteinte, on essaie les autres */
-    const buts = [niv.but, ...(libre || muet ? [] : tournes.filter(b => b !== niv.but).sort((a, b) => n(b) - n(a)))], entier = tournes.length < 2 || buts.length > 1; let i = 0, sur = true, recherche = PT.trouver(niv.plateau, JSON.parse(copie), buts[0], essais, limite), lent = false;
+    const but0 = niv.but, buts = [niv.but, ...(libre || muet ? [] : tournes.filter(b => b !== niv.but).sort((a, b) => n(b) - n(a)))], entier = tournes.length < 2 || buts.length > 1; let i = 0, sur = true, recherche = PT.trouver(niv.plateau, JSON.parse(copie), buts[0], essais, limite), lent = false;
     const pas = () => {
-      if (ici !== niv || (moi !== null && moi !== calcul)) return;
+      if (ici !== niv || (moi !== null && moi !== calcul) || (libre && but0 !== niv.but)) return;
       const t = performance.now(); let r;
       do r = recherche.next(); while (!r.done && performance.now() - t < 14);
       if (r.done) {
@@ -355,13 +429,13 @@
   }
   const baliser = (depart, c) => { const j = JSON.parse(JSON.stringify(depart)); c.forEach((m, i) => { const k = PT.empreinte(j), r = route.get(k); if (!r || r.length > c.length - i) route.set(k, c.slice(i)); PT.appliquer(niv.plateau, j, ...m); }); };
   /* combien de coups annuler pour retrouver une position dont on connaît la solution */
-  function reculer() { const j = PT.debut(niv); let bon = 0; etat.coups.forEach((m, i) => { PT.appliquer(niv.plateau, j, ...m); const r = route.get(PT.empreinte(j)); if (r && i + 1 + r.length <= maxi()) bon = i + 1; }); return etat.coups.length - bon; }
+  function reculer() { let bon = depuis; rejouer(etat.coups, (j, e, n) => { const r = e === etape && route.get(PT.empreinte(j)); if (r && n + r.length <= maxi()) bon = n; }); return etat.coups.length - bon; }
   /* Le plus petit retour en arrière qui laisse assez de coups pour finir. Si annuler k coups suffit, en annuler plus suffit aussi : on coupe en deux à chaque essai. */
   function remonter(fin) {
     const total = etat.coups.length, place = maxi() - total; let bas = Math.max(1, 1 - place), haut = reculer();
     const pas = () => {
       if (haut <= bas) { chasse = 0; return fin(haut); }
-      const k = bas + haut >> 1, j = PT.debut(niv); etat.coups.slice(0, total - k).forEach(m => PT.appliquer(niv.plateau, j, ...m));
+      const k = bas + haut >> 1, { j } = rejouer(etat.coups.slice(0, total - k));
       chercher(j, c => { if (c) { baliser(j, c); haut = k; } else bas = k + 1; pas(); }, false, [[2.5, 40000], [0, 40000, 500]], place + k, true); chasse = calcul;
     };
     pas();
@@ -378,7 +452,7 @@
       const [a, b] = suite[0], roue = estRoue(a), p = jeu.pos[a], g = roue ? elRoue(a) : elPion(p);
       if (g.classList.contains('aide')) return jouer(a, b);
       etat.temps += PT.INDICE * 1000; etat.parti = etat.aide = true; garder(); rafraichir(); g.classList.add('aide'); viserJeton(); if (roue) return dire(`Tourne cette roue d'un cran. (+${PT.INDICE}\u00a0s)`); choisi = a; offrir(cibleDe({ vers: b, echange: !!jeu.pos[b] }), true);
-      return dire((jeu.pos[b] ? 'Échange ces deux jetons.' : `${PT.NOMS[p]} : va vers la case qui clignote.`) + ` (+${PT.INDICE}\u00a0s)`);
+      const D = cases(a).find(x => x.vers === b) || {}; return dire((D.pousse ? 'Pousse ce jeton d\'une case.' : D.vol ? 'Le dragon s\'envole : pose-le sur la case qui clignote.' : D.saut ? 'Le lapin saute jusqu\'à la case qui clignote.' : jeu.pos[b] ? 'Échange ces deux jetons.' : `${PT.NOMS[p]} : va vers la case qui clignote.`) + ` (+${PT.INDICE}\u00a0s)`);
     }
     if (chasse && chasse === calcul) return;       // déjà en train de chercher
     const encore = ici === seche, essais = encore ? PT.ESSAIS_LONGS : PT.ESSAIS; seche = ''; dire('Je cherche…');
@@ -405,13 +479,13 @@
     if (choisi && g.classList.contains('offert')) return jouer(choisi, k);
     const d = cases(k);
     if (choisi === k && !g.classList.contains('aide')) { rafraichir(); viserJeton(); return dire(''); }
-    if (d.length === 1 && !d[0].echange) return jouer(k, d[0].vers);
+    if (d.length === 1 && !d[0].echange && !d[0].vol && !d[0].pousse) return jouer(k, d[0].vers);
     rafraichir(); viserJeton(p, !d.length);
     if (!d.length) {
       g.getBoundingClientRect(); g.classList.add('non'); bruit(120, .1, .06);
-      return dire(p === 'noir' ? niv.plateau.roues ? 'Seule une roue peut emporter le jeton noir.' : aLien(niv, 'rouge') ? 'Le jeton noir ne bouge que sur les traits rouges.' : 'Le jeton noir ne bouge pas : contourne-le.' : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc a déjà fait tous ses déplacements.' : 'Aucune case libre à côté de ce jeton.');
+      return dire(p === 'noir' ? niv.plateau.roues ? 'Seule une roue peut emporter le jeton noir.' : aLien(niv, 'rouge') ? 'Le jeton noir ne bouge que sur les traits rouges.' : PT.pouvoir(niv.plateau, 'boeuf') ? 'Seul le bœuf peut pousser le jeton noir.' : 'Le jeton noir ne bouge pas : contourne-le.' : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc a déjà fait tous ses déplacements.' : 'Aucune case libre à côté de ce jeton.');
     }
-    choisi = k; g.classList.add('choisi'); d.forEach(v => offrir(cibleDe(v), true)); dire(d.some(v => v.echange) ? 'Choisis une case, ou l\'animal avec qui échanger.' : 'Choisis la case où aller.');
+    choisi = k; g.classList.add('choisi'); d.forEach(v => offrir(cibleDe(v), true)); dire(d.some(v => v.vol) ? 'Glisse à côté, ou envole-toi vers une case qui clignote.' : d.some(v => v.pousse) ? d.length > 1 ? 'Choisis une case, ou le jeton à pousser.' : 'Touche le jeton à pousser.' : d.some(v => v.echange) ? 'Choisis une case, ou l\'animal avec qui échanger.' : 'Choisis la case où aller.');
   }
   let geste = null, glisse3 = null; const plateau = $('plateau');
   const pointSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(plateau.getScreenCTM().inverse());
@@ -434,11 +508,13 @@
     geste.bouge = true;
     if (niv.plateau.volume && !geste.d.length) { const q = geste; geste = null; plateau.classList.add('pivote'); glisse3 = { id: q.id, x: e.clientX, y: e.clientY, n: 9 }; return; }   // un jeton bloqué ne retient pas la forme
     const [x, y] = lieux[geste.k], taille1 = lieux[geste.k][2]; let m = null;
-    for (const { vers, lien } of geste.d) {
-      if (lien.includes('@')) continue; const [a, b, s] = lieux[vers], L = Math.hypot(a - x, b - y), pr = (dx * (a - x) + dy * (b - y)) / L;
+    const pose = geste.d.some(x => x.vol) && geste.d.map(({ vers }) => [vers, Math.hypot(lieux[vers][0] - x - dx, lieux[vers][1] - y - dy)]).sort((a, b) => a[1] - b[1])[0];
+    if (pose && pose[1] < R * 1.3) { geste.v = pose[0]; geste.t = 1; geste.g.classList.add('tire'); geste.g.style.transform = `translate(${x + dx}px,${y + dy}px) scale(${taille1})`; return; }      // le dragon qui peut voler suit le doigt jusqu'à la case
+    for (const { vers, lien, vol } of geste.d) {
+      if (vol || lien.includes('@')) continue; const [a, b, s] = lieux[vers], L = Math.hypot(a - x, b - y), pr = (dx * (a - x) + dy * (b - y)) / L;
       if (!m || pr > m.pr) m = { vers, pr, t: Math.max(0, Math.min(1, pr / L)), a, b, s };
     }
-    if (!m) return;
+    if (!m) { if (pose) { geste.v = null; geste.g.classList.add('tire'); geste.g.style.transform = `translate(${x + dx}px,${y + dy}px) scale(${taille1})`; } return; }
     geste.v = m.vers; geste.t = m.t; geste.g.classList.add('tire');
     geste.g.style.transform = `translate(${x + (m.a - x) * m.t}px,${y + (m.b - y) * m.t}px) scale(${taille1 + (m.s - taille1) * m.t})`;
   });
@@ -449,7 +525,7 @@
     if (annule) return rafraichir();
     if (!q.bouge) return toucher(q.p);
     if (q.v && q.t > (jeu.pos[q.v] ? .55 : .3)) return jouer(q.k, q.v);
-    q.d.length && !q.d.some(x => x.lien.includes('@')) ? rafraichir() : toucher(q.p);
+    q.d.length && !q.d.some(x => x.vol || x.lien.includes('@')) ? rafraichir() : toucher(q.p);
   };
   plateau.addEventListener('click', e => { const w = e.target.closest('.rouage'); if (w && !montre()) jouer(w.dataset.g, w.dataset.g); });
   plateau.addEventListener('pointerup', e => lacher(e)); plateau.addEventListener('pointercancel', e => lacher(e, true));
@@ -460,30 +536,35 @@
     if (dir && g) {
       e.preventDefault(); if (fini()) return;
       const k = ou(g.dataset.p), [x, y] = lieux[k]; let m = null;
-      for (const { vers, echange, lien } of cases(k)) { if (echange || lien.includes('@')) continue; const [a, b] = lieux[vers], c = ((a - x) * dir[0] + (b - y) * dir[1]) / Math.hypot(a - x, b - y); if (c > .4 && (!m || c > m[1])) m = [vers, c]; }
+      for (const { vers, echange, lien, vol } of cases(k)) { if (echange || vol || lien.includes('@')) continue; const [a, b] = lieux[vers], c = ((a - x) * dir[0] + (b - y) * dir[1]) / Math.hypot(a - x, b - y); if (c > .4 && (!m || c > m[1])) m = [vers, c]; }
       if (m) jouer(k, m[0]);
     }
   });
 
   /* ---------- boutons ---------- */
-  const revenir = c => { calcul++; if (montre()) montrer(false); vise = null; suite = null; tenace = ''; remettre(c); if (!c.length && tournes.length > 1) viserBut(tournes[0]); orienter(); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
-  const passer = () => { if (etat.mode !== 'infini' || fini()) return; const { n, monde, coups, temps, aide } = etat; Object.assign(etat, { n: n + 1, monde: atteint() }); charger([], 0, [...passees, { n, monde, coups, temps, aide }]); dire(`Épreuve ${n} passée. Annuler pour y revenir.`); };
+  const revenir = c => { calcul++; if (montre()) montrer(false); vise = null; suite = null; tenace = ''; remettre(c); if (!depuis && !c.length && tournes.length > 1) viserBut(tournes[0]); orienter(); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
+  const passer = () => { if (etat.mode !== 'epreuve' || fini()) return; const { sn, sw, coups, temps, aide } = etat; Object.assign(etat, { sn: sn + 1, sw: Math.max(5, atteint()) }); charger([], 0, [...passees, { sn, sw, coups, temps, aide }]); dire(`Épreuve ${sn} passée. Annuler pour y revenir.`); };
   const depasser = () => { const { coups, temps, ...q } = passees.at(-1); Object.assign(etat, q); charger(coups, temps, passees.slice(0, -1)); etat.aide = q.aide; garder(); viser(); };
   const annuler = () => { if (!etat.coups.length && passees.length) return depasser(); const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!duel) { etat.temps = 0; etat.aide = false; } revenir([]); retenir(); };
-  const lancer = (mode, plus = {}) => { if (mode !== 'infini') etat.n = prochaine(); Object.assign(etat, plus, { mode, monde: atteint() }); charger(); };
+  const lancer = (mode, plus = {}) => { if (mode !== 'epreuve') etat.sn = prochaine(); Object.assign(etat, plus, { mode, sw: Math.max(5, atteint()) }); charger(); };
+  /* un niveau de la saga : on reprend la partie si elle est déjà commencée */
+  const jouerSaga = (m, i) => { const q = reprise(); if (q.mode === 'saga' && q.sm === m && q.si === i && q.coups.length) return charger(q.coups, q.temps); lancer('saga', { sm: m, si: i }); };
   const arbitre = () => PT.classe.actif() ? PT.classe : PT.versus;      // qui suit le duel : une partie entre amis, ou un match classé
-  const sortir = () => { if (duel) return arbitre().abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else { deplie = etat.m; aller('accueil', etat.mode === 'modele' ? 'niveaux' : 'menu'); } };
+  const sortir = () => { if (duel) return arbitre().abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else { deplie = etat.sm; aller('accueil', etat.mode === 'saga' ? 'niveaux' : 'menu'); } };
   /* « Modèle » : sur téléphone, il ouvre le volet. Ailleurs, un appui bref pose le modèle sur le plateau et l'y laisse, un appui long le montre le temps de l'appui. */
   if (TEL) $('bModele').onclick = () => niv.memoire ? revoir() : ouvrirVolet();
   else { let appui = 0; $('bModele').addEventListener('pointerdown', () => { appui = montre() || niv.memoire ? 0 : Date.now(); voirModele(); }); for (const x of ['pointerup', 'pointercancel']) $('bModele').addEventListener(x, () => { if (appui && Date.now() - appui > 380 && montre()) montrer(false); appui = 0; }); $('bModele').onclick = e => { if (!e.detail) voirModele(); }; }
   /* toucher le modèle l'affiche en grand sur le plateau */
   $('cible').onclick = () => { if (!fini()) voirModele(); }; $('pret').onclick = commencer; $('annuler').onclick = annuler; $('passer').onclick = passer; $('refaire').onclick = refaire; $('indice').onclick = () => duel ? arbitre().abandonner() : indice(); $('enjeu').onclick = paliers;
   const feuilleter = m => { if (m < 0 || m >= MONDES) return; deplie = m; aller('accueil', 'niveaux'); };
-  $('accueil').addEventListener('click', e => { const b = e.target.closest('[data-i]'), a = e.target.closest('[data-monde]'), p = e.target.closest('[data-page]'); if (b) lancer('modele', { m: deplie, i: +b.dataset.i }); else if (a) feuilleter(+a.dataset.monde); else if (p) aller('accueil', p.dataset.page); });
-  let x0 = null; $('niveaux').addEventListener('pointerdown', e => { x0 = e.clientX; }); $('niveaux').addEventListener('pointerup', e => { const dx = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) feuilleter(deplie + (dx < 0 ? 1 : -1)); });   // glisser d'un monde à l'autre
-  $('continuer').onclick = () => { const { coups, temps, ...q } = reprise(); Object.assign(etat, q); if (!coups.length) etat.monde = atteint(); charger(coups, temps); };
-  $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ mondes: () => aller('accueil', 'mondes'), infini: () => lancer('infini', { n: prochaine() }), jour: () => PT.defi.ouvrir(), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); } })[b.dataset.mode](); }; $('bCode').onclick = () => PT.atelier.codes();
-  $('suivant').onclick = () => { $('gagne').close(); if (etat.mode === 'infini') return lancer('infini', { n: etat.n + 1 }); if (etat.mode === 'jour' && PT.defi.enLigne) { sortir(); return PT.defi.ouvrir(); } if (etat.mode !== 'modele') return sortir(); if (etat.i < 9) return lancer('modele', { i: etat.i + 1 }); etat.m < MONDES - 1 ? lancer('modele', { m: etat.m + 1, i: 0 }) : lancer('infini'); };
+  $('accueil').addEventListener('click', e => { const b = e.target.closest('[data-i]'), a = e.target.closest('[data-monde]'), p = e.target.closest('[data-page]'); if (b) jouerSaga(deplie, +b.dataset.i); else if (e.target.closest('#bAller')) jouerSaga(deplie, etapeDe(deplie)); else if (a) feuilleter(+a.dataset.monde); else if (p) aller('accueil', p.dataset.page); });
+  let x0 = null; $('niveaux').addEventListener('pointerdown', e => { x0 = e.clientX; marche++; }); $('niveaux').addEventListener('pointerup', e => { const dx = x0 === null ? 0 : e.clientX - x0; x0 = null; if (Math.abs(dx) > 60) feuilleter(deplie + (dx < 0 ? 1 : -1)); });   // glisser d'un monde à l'autre
+  $('continuer').onclick = () => { const { coups, temps, ...q } = reprise(); if (q.mode === 'saga' && !coups.length) { deplie = q.sm; return aller('accueil', 'niveaux'); } Object.assign(etat, q); if (!coups.length) etat.sw = Math.max(5, atteint()); charger(coups, temps); };
+  $('modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; ({ mondes: () => aller('accueil', 'mondes'), infini: () => lancer('epreuve', { sn: prochaine() }), jour: () => PT.defi.ouvrir(), atelier: () => { aller('atelier'); PT.atelier.ouvrir(); } })[b.dataset.mode](); }; $('bCode').onclick = () => PT.atelier.codes();
+  $('suivant').onclick = () => { $('gagne').close(); if (etat.mode === 'epreuve') return lancer('epreuve', { sn: etat.sn + 1 }); if (etat.mode === 'jour' && PT.defi.enLigne) { sortir(); return PT.defi.ouvrir(); } if (etat.mode !== 'saga') return sortir(); const { sm, si } = etat;
+    if (si < NIVEAUX - 1) { deplie = sm; aller('accueil', 'niveaux', si); return marcher(si, si + 1, () => lancer('saga', { sm, si: si + 1 })); }
+    if (sm === MONDES - 1) return lancer('epreuve'); deplie = sm + 1; aller('accueil', 'niveaux'); presenter(sm + 1); };
+  $('mPartir').onclick = () => $('monde').close();
   $('pAnnuler').onclick = () => { $('plein').close(); revenir(etat.coups.slice(0, -10)); }; $('pRefaire').onclick = () => { $('plein').close(); refaire(); }; $('pContinuer').onclick = () => $('plein').close();
   $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = $('gFermer').onclick = () => { $('gagne').close(); sortir(); };
   $('jouer').onclick = () => $('regles').close();
@@ -517,7 +598,7 @@
 
   /* ce que l'atelier utilise */
   PT.jeu = {
-    get etat() { return etat; }, garder, aller, coche, atteint, jour: aujourdhui, defi: () => lancer('jour', { jour: aujourdhui() }),
+    get etat() { return etat; }, garder, aller, coche, atteint: () => { const w = atteint(); return w < 5 ? 5 : w < 10 ? 6 : w < 11 ? 8 : 10; }, jour: aujourdhui, defi: () => lancer('jour', { jour: aujourdhui() }),
     /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
     get ecran() { return ecran; },
     get garde() { return aGarder(); },
@@ -549,14 +630,16 @@
       etat = { ...etat, ...PT.actualiser(s), v: 3 };
     }
     const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
-    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
+    etat.sm = borne(etat.sm, 0, MONDES - 1); etat.si = borne(etat.si, 0, NIVEAUX - 1); etat.sn = Math.max(1, etat.sn | 0); etat.sw = borne(etat.sw, 5, MONDES); etat.m = borne(etat.m, 0, ANCIENS - 1); etat.monde = borne(etat.monde, 5, ANCIENS); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
-    if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
+    if (!['saga', 'epreuve', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'saga'; etat.coups = []; etat.temps = 0; etat.gagne = false; }
     for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 15)) delete etat.records[k]; }
   };
   const demarrer = d => {
     let s = d && d.records ? d : null;
     if (!s) try { s = JSON.parse(localStorage.getItem(CLE)); } catch { }
+    /* la première fois, une copie de la partie de l'ancienne version, au cas où */
+    try { const vieux = localStorage.getItem(CLE), cle = 'power-talisman-avant-saga' + PT.profil; if (vieux && !vieux.includes('"sm":') && !localStorage.getItem(cle)) localStorage.setItem(cle, vieux); } catch { }
     adopter(s); majOptions(); aller('accueil');
     PT.atelier.demarrer();
   };

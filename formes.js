@@ -29,19 +29,20 @@
 
   /* ---------- code d'un niveau : cases, traits, modèle et départ, tassés dans une suite de lettres ---------- */
   const TOUS = PT.JETONS_CODE = ['lapin', 'serpent', 'mouton', 'boeuf', 'cheval', 'dragon', 'chien', 'coq', 'rat', 'singe', 'tigre', 'cochon', 'blanc', 'noir', 'echange'];
-  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', TYPES = ['-', '!', '~', '>', '=', '@', '|', '/'], CASES = ['', 'rds', 'monstre', 'cle', 'levier', 'glace'];
-  /* Deux écritures : la première pour les objets des mondes 1 à 5, la seconde quand il y a de la glace, des portes, des portails, des roues, une forme en 3D ou un modèle caché. */
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', TYPES = ['-', '!', '~', '>', '=', '@', '|', '/', '+', '*', '{', '}'], MODES = ['', 'miroir', 'double', 'passage'], PUISSANTS = ['lapin', 'boeuf', 'dragon'];
+  /* Trois écritures, de la plus ancienne à la plus récente, pour que tous les vieux codes marchent encore : 1 = premiers objets ; 2 = glace, portes, portails, roues, 3D, modèle caché ; 3 = jour et nuit, lianes, enclos, pouvoirs des animaux, modèle en miroir, double ou partiel. */
   PT.coder = (niv, nom = '') => {
     const pl = niv.plateau, ids = Object.keys(pl.ronds), x0 = Math.min(...ids.map(k => pl.ronds[k][0])), y0 = Math.min(...ids.map(k => pl.ronds[k][1])), roues = Object.values(pl.roues || {}), dans = (l, k) => !!l && l.includes(k); let b = '';
-    const neuf = !!(pl.volume || niv.memoire || pl.glace || pl.leviers || roues.length || pl.liens.some(s => /[@|/]/.test(s)));
+    const trois = !!(pl.enclos || (pl.pouvoirs || []).length || niv.miroir || niv.but2 || niv.passage || pl.liens.some(s => /[+*{}]/.test(s)) || (pl.volume && (pl.rds.length || pl.cle || pl.leviers || pl.liens.some(s => !/-[^!]*$/.test(s))))), neuf = trois || !!(pl.volume || niv.memoire || pl.glace || pl.leviers || roues.length || pl.liens.some(s => /[@|/]/.test(s)));
     const ecrire = (v, n) => b += Math.max(0, Math.min(2 ** n - 1, Math.round(v))).toString(2).padStart(n, '0');
-    ecrire(neuf ? 2 : 1, 3); ecrire(ids.length, 5); if (neuf) { ecrire(pl.volume ? 1 : 0, 1); ecrire(niv.memoire || 0, 4); ecrire(roues.length, 3); }
+    ecrire(trois ? 3 : neuf ? 2 : 1, 3); ecrire(ids.length, 5); if (neuf) { ecrire(pl.volume ? 1 : 0, 1); ecrire(niv.memoire || 0, 4); ecrire(roues.length, 3); } if (trois) { ecrire(niv.miroir ? 1 : niv.but2 ? 2 : niv.passage ? 3 : 0, 2); for (const p of PUISSANTS) ecrire(PT.pouvoir(pl, p) ? 1 : 0, 1); }
     for (const k of ids) {
       if (pl.volume) pl.ronds[k].forEach(v => ecrire((v + 10.24) * 100, 11)); else { ecrire((pl.ronds[k][0] - x0) * 10, neuf ? 9 : 8); ecrire((pl.ronds[k][1] - y0) * 10, neuf ? 9 : 8); }
-      ecrire(pl.rds.includes(k) ? 1 : k === pl.monstre ? 2 : k === pl.cle ? 3 : dans(pl.leviers, k) ? 4 : dans(pl.glace, k) ? 5 : 0, neuf ? 3 : 2); ecrire(TOUS.indexOf(niv.but[k]) + 1, 4); ecrire(TOUS.indexOf(niv.depart[k]) + 1, 4);
+      ecrire(pl.rds.includes(k) ? 1 : k === pl.monstre ? 2 : k === pl.cle ? 3 : dans(pl.leviers, k) ? 4 : dans(pl.glace, k) ? 5 : pl.enclos && pl.enclos[k] ? 6 : 0, neuf ? 3 : 2); ecrire(TOUS.indexOf(niv.but[k]) + 1, 4); ecrire(TOUS.indexOf(niv.depart[k]) + 1, 4);
+      if (pl.enclos && pl.enclos[k]) ecrire(TOUS.indexOf(pl.enclos[k]) + 1, 4); if (niv.but2) ecrire(TOUS.indexOf(niv.but2[k]) + 1, 4);
     }
     ecrire(pl.liens.length, 6);
-    for (const s of pl.liens) { const l = PT.lireLien(s); ecrire(ids.indexOf(l.a), 5); ecrire(ids.indexOf(l.b), 5); ecrire(l.rouge ? 1 : l.pont ? 2 : l.sens ? 3 : l.verrou ? 4 : l.portail ? 5 : l.porte ? 5 + l.porte : 0, neuf ? 4 : 3); }
+    for (const s of pl.liens) { const l = PT.lireLien(s); ecrire(ids.indexOf(l.a), 5); ecrire(ids.indexOf(l.b), 5); ecrire(l.rouge ? 1 : l.pont ? 2 : l.sens ? 3 : l.verrou ? 4 : l.portail ? 5 : l.porte ? 5 + l.porte : l.astre ? 7 + l.astre : l.liane ? 9 + l.liane : 0, neuf ? 4 : 3); }
     for (const t of roues) { ecrire(t.length, 4); t.forEach(k => ecrire(ids.indexOf(k), 5)); }
     const t = [...nom].slice(0, 24).map(c => c.charCodeAt(0)).filter(c => c > 31 && c < 1024); ecrire(t.length, 5); t.forEach(c => ecrire(c, 10));
     return b.match(/.{1,6}/g).map(x => ALPHA[parseInt(x.padEnd(6, '0'), 2)]).join('');
@@ -51,28 +52,31 @@
     if (typeof code !== 'string' || code.length > 600 || /[^\w-]/.test(code)) return null;
     const b = [...code].map(c => ALPHA.indexOf(c).toString(2).padStart(6, '0')).join(''); let i = 0, court = false;
     const lire = n => { if (i + n > b.length) court = true; const v = parseInt(b.slice(i, i + n) || '0', 2); i += n; return v; };
-    const forme = lire(3), neuf = forme === 2; if (forme !== 1 && !neuf) return null;
-    const n = lire(5), pl = { ronds: {}, liens: [], rds: [] }, but = {}, depart = {}, id = k => 'N' + k, volume = neuf && lire(1) === 1, memoire = neuf ? lire(4) : 0, nr = neuf ? lire(3) : 0, simples = new Set();
-    if (n < 3 || n > 24 || (memoire && memoire < 3) || nr > 4) return null; if (volume) pl.volume = true;
+    const forme = lire(3), trois = forme === 3, neuf = trois || forme === 2; if (forme !== 1 && !neuf) return null;
+    const n = lire(5), pl = { ronds: {}, liens: [], rds: [] }, but = {}, but2 = {}, depart = {}, id = k => 'N' + k, volume = neuf && lire(1) === 1, memoire = neuf ? lire(4) : 0, nr = neuf ? lire(3) : 0, simples = new Set(), mode = trois ? MODES[lire(2)] : '', pouvoirs = trois ? PUISSANTS.filter(() => lire(1)) : [];
+    if (n < 3 || n > 24 || (memoire && memoire < 3) || nr > 4) return null; if (volume) pl.volume = true; if (pouvoirs.length) pl.pouvoirs = pouvoirs;
     for (let k = 0; k < n; k++) {
       const c = neuf ? 9 : 8; pl.ronds[id(k)] = volume ? [0, 0, 0].map(() => Math.round(lire(11) - 1024) / 100) : [lire(c) / 10, lire(c) / 10]; const g = lire(neuf ? 3 : 2), p = lire(4), q = lire(4);
-      if (g > 5 || (volume && g && g !== 2)) return null; if (!g) simples.add(k); if (g === 4) (pl.leviers = pl.leviers || []).push(id(k)); if (g === 5) (pl.glace = pl.glace || []).push(id(k));
+      if (g > (trois ? 6 : 5) || (volume && g && g !== 2 && !trois) || (volume && g === 5)) return null; if (!g) simples.add(k); if (g === 4) (pl.leviers = pl.leviers || []).push(id(k)); if (g === 5) (pl.glace = pl.glace || []).push(id(k));
       if (g === 1) pl.rds.push(id(k)); else if (g === 2) { if (pl.monstre) return null; pl.monstre = id(k); } else if (g === 3) { if (pl.cle) return null; pl.cle = id(k); }
       if (g === 1 || g === 2) { if (p || q) return null; }
+      if (g === 6) { const e = lire(4); if (!e || e > 12) return null; (pl.enclos = pl.enclos || {})[id(k)] = TOUS[e - 1]; }
+      if (mode === 'double') { const e = lire(4); if (e && (g === 1 || g === 2)) return null; if (e) but2[id(k)] = TOUS[e - 1]; }
       if (p) but[id(k)] = TOUS[p - 1]; if (q) depart[id(k)] = TOUS[q - 1];
     }
     const vus = new Set(), portails = [];
-    for (let k = lire(6); k > 0; k--) { const a = lire(5), c = lire(5), t = lire(neuf ? 4 : 3); if (t === 5) portails.push(a, c); if (a >= n || c >= n || a === c || t > (neuf ? 7 : 4) || (volume && t) || vus.has(a + c * 32) || vus.has(c + a * 32)) return null; vus.add(a + c * 32); pl.liens.push(t === 1 ? id(a) + '-' + id(c) + '!' : id(a) + TYPES[t] + id(c)); }
+    for (let k = lire(6); k > 0; k--) { const a = lire(5), c = lire(5), t = lire(neuf ? 4 : 3); if (t === 5) portails.push(a, c); if (a >= n || c >= n || a === c || t > (trois ? 11 : neuf ? 7 : 4) || (volume && t && !trois) || vus.has(a + c * 32) || vus.has(c + a * 32)) return null; vus.add(a + c * 32); pl.liens.push(t === 1 ? id(a) + '-' + id(c) + '!' : id(a) + TYPES[t] + id(c)); }
     if (portails.length > 8 || new Set(portails).size < portails.length) return null;
     for (let r = 1; r <= nr; r++) {      // une roue : des cases simples, toutes à la même distance du centre
       const t = [...Array(Math.min(8, lire(4)))].map(() => lire(5)); if (volume || t.length < 3 || new Set(t).size < t.length || t.some(k => !simples.has(k))) return null;
       const P = t.map(k => pl.ronds[id(k)]), c = [0, 1].map(i => P.reduce((s, p) => s + p[i], 0) / P.length), d = P.map(p => dist(p, c)); if (Math.max(...d) - Math.min(...d) > .5 || d[0] < 2.5 || d[0] > 8) return null; (pl.roues = pl.roues || {})['G' + r] = t.map(id);
     }
     let nom = ''; for (let k = lire(5); k > 0; k--) nom += String.fromCharCode(lire(10));
-    const A = Object.values(but).sort(), B = Object.values(depart).sort(), P = Object.values(pl.ronds);
-    if (court || A.length < 2 || A.join() !== B.join() || new Set(A).size !== A.length || !A.some(PT.estAnimal)) return null;
-    if (P.some((p, x) => P.some((q, y) => y > x && Math.hypot(...p.map((v, i) => v - q[i])) < 3))) return null; if (pl.glace) pl.suite = PT.aligner(pl);
-    return { nom: nom.replace(/[\u0000-\u001f\u007f-\u009f]/g, ''), memoire: memoire || undefined, plateau: pl, but, depart };
+    const A = Object.values(but).sort(), B = Object.values(depart).sort(), C = Object.values(but2).sort(), P = Object.values(pl.ronds), partiel = mode === 'passage';
+    if (court || B.length < 2 || !A.length || (partiel ? A.some(p => !B.includes(p)) : A.join() !== B.join()) || (mode === 'double' && C.join() !== B.join()) || new Set(B).size !== B.length || new Set(A).size !== A.length || !A.some(PT.estAnimal)) return null;
+    if (pl.enclos && [but, but2, depart].some(o => Object.keys(o).some(k => pl.enclos[k] && pl.enclos[k] !== o[k]))) return null;
+    if (P.some((p, x) => P.some((q, y) => y > x && Math.hypot(...p.map((v, i) => v - q[i])) < 3))) return null; PT.preparer(pl);
+    return { nom: nom.replace(/[\u0000-\u001f\u007f-\u009f]/g, ''), memoire: memoire || undefined, ...(mode === 'miroir' ? { miroir: true } : mode === 'double' ? { but2 } : partiel ? { passage: true } : {}), plateau: pl, but, depart };
   };
   const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
   PT.coderCoups = (niv, c) => { const ids = Object.keys(niv.plateau.ronds).concat(Object.keys(niv.plateau.roues || {})); return c.map(m => m.map(k => B36[ids.indexOf(k)]).join('')).join(''); };

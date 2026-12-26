@@ -3,20 +3,23 @@
   const $ = id => document.getElementById(id), { U, R } = PT, PAS = 2.4, COLS = 7, LIGNES = 8, AXE = PAS * (COLS - 1) / 2, MILIEU = PAS * (LIGNES - 1) / 2, ECART = 3.6, ECART_PONT = 4.6, MAX = 24, SECONDES = 8;      // SECONDES : combien de temps on voit un modèle caché
   const ETAPES = ['Cases', 'Traits', 'Jetons', 'Départ', 'Publier'];
   const TITRES = ['Place les cases de ton plateau', 'Relie les cases entre elles', 'Compose le modèle à retrouver', 'Mélange pour créer le départ', 'Donne un nom et publie'];
-  const neuf = () => ({ nom: '', ronds: {}, types: {}, liens: [], roues: {}, volume: false, memoire: 0, but: {}, depart: null, solution: null, sym: true, etape: 0 });
+  const neuf = () => ({ nom: '', ronds: {}, types: {}, liens: [], roues: {}, volume: false, memoire: 0, enclos: {}, pouvoirs: [], libres: [], miroir: false, but: {}, but2: null, suite: null, depart: null, solution: null, sym: true, etape: 0 });      // libres : jetons qui pourront finir n'importe où ; but2 et suite : le deuxième modèle et ses coups
   let b = neuf(), pile = [], outil = ['case', '-', 'dragon'], choix = null, travail = 0, aVenir = null, vue3 = null;   // choix : case touchée en premier
 
-  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), dire = t => { $('aMessage').textContent = t; };
+  const dist = (p, q) => Math.hypot(...p.map((v, i) => v - q[i])), dire = t => { $('aMessage').textContent = t; };
   const garder = () => { PT.jeu.etat.brouillon = b; PT.jeu.garder(); };
   const photo = () => { pile.push(JSON.stringify(b)); if (pile.length > 80) pile.shift(); };
   const special = k => b.types[k] === 'rds' || b.types[k] === 'monstre';
   const reflet = k => { if (b.volume) return; const [x, y] = b.ronds[k]; return Object.keys(b.ronds).find(q => Math.abs(b.ronds[q][0] - (2 * AXE - x)) < .15 && Math.abs(b.ronds[q][1] - y) < .15); };
   const plateau = () => {
     const de = t => Object.keys(b.ronds).filter(k => b.types[k] === t), pl = { ronds: b.ronds, liens: b.liens, rds: de('rds'), monstre: de('monstre')[0], cle: de('cle')[0] }, glace = de('glace'), leviers = de('levier');
-    if (b.volume) pl.volume = true; if (glace.length) { pl.glace = glace; pl.suite = PT.aligner(pl); } if (leviers.length) pl.leviers = leviers; if (Object.keys(b.roues).length) pl.roues = b.roues; return pl;
+    if (b.volume) pl.volume = true; if (glace.length) pl.glace = glace; if (leviers.length) pl.leviers = leviers; if (Object.keys(b.roues).length) pl.roues = b.roues;
+    const enclos = de('enclos'), pouvoirs = b.pouvoirs.filter(p => Object.values(b.but).includes(p)); if (enclos.length) pl.enclos = Object.fromEntries(enclos.map(k => [k, b.enclos[k]])); if (pouvoirs.length) pl.pouvoirs = pouvoirs; return PT.preparer(pl);
   };
-  const niveau = () => JSON.parse(JSON.stringify({ nom: b.nom, memoire: b.memoire || undefined, plateau: plateau(), but: b.but, depart: b.depart || b.but }));
-  const perime = () => { b.depart = b.solution = null; travail++; };   // le plateau a changé : le départ est à refaire
+  const libres = () => b.libres.filter(p => Object.values(b.but).includes(p)), compte = () => Object.fromEntries(Object.entries(b.but).filter(e => !b.libres.includes(e[1])));
+  const niveau = () => { const pl = plateau(), partiel = libres().length > 0; return JSON.parse(JSON.stringify({ nom: b.nom, memoire: b.memoire || undefined, passage: partiel || undefined, miroir: (b.miroir && !partiel && !!PT.reflet(pl)) || undefined, but2: (!partiel && b.but2) || undefined, plateau: pl, but: compte(), depart: b.depart || b.but })); };
+  const coups = () => [...(b.solution || []), ...(b.but2 && b.suite || [])];
+  const perime = () => { b.depart = b.solution = b.but2 = b.suite = null; travail++; };   // le plateau a changé : le départ est à refaire
 
   /* ---------- modifications ---------- */
   function ajouterCase(x, y, type) {
@@ -43,11 +46,13 @@
   function typer(k, type) {
     if (type === 'monstre' || type === 'cle') for (const q in b.types) if (b.types[q] === type) delete b.types[q];
     if (type === 'case') delete b.types[k]; else b.types[k] = type;
+    if (type === 'enclos') { if (!b.enclos[k]) { const pris = Object.values(b.enclos), ici = b.but[k]; b.enclos[k] = PT.estAnimal(ici) && !pris.includes(ici) ? ici : BETES().find(p => !pris.includes(p)) || BETES()[0]; } if (b.but[k] !== b.enclos[k]) delete b.but[k]; } else delete b.enclos[k];
     if (special(k)) delete b.but[k];
   }
+  const BETES = () => PT.JETONS_CODE.filter(PT.estAnimal);
   function retirerCase(k) {
     const g = roueDe(k); if (g) { const t = b.roues[g]; delete b.roues[g]; b.roues = Object.fromEntries(Object.values(b.roues).map((x, i) => ['G' + (i + 1), x])); return t.forEach(retirerCase); }      // une roue part en entier
-    delete b.ronds[k]; delete b.types[k]; delete b.but[k]; b.liens = b.liens.filter(s => { const l = PT.lireLien(s); return l.a !== k && l.b !== k; });
+    delete b.ronds[k]; delete b.types[k]; delete b.but[k]; delete b.enclos[k]; b.liens = b.liens.filter(s => { const l = PT.lireLien(s); return l.a !== k && l.b !== k; });
   }
   const trouver = (x, y) => b.liens.findIndex(s => { const l = PT.lireLien(s); return (l.a === x && l.b === y) || (l.a === y && l.b === x); });
   function relier(x, y, t) {                       // crée le trait, ou change sa sorte
@@ -62,6 +67,7 @@
     }
     if (t === '~' && dist(p, q) < ECART_PONT) return 'Trop court pour un pont : écarte les deux cases.';
     if ('|/'.includes(t) && dist(p, q) < ECART_PONT) return 'Trop court pour une porte : écarte les deux cases.';
+    if ('+*{}'.includes(t) && dist(p, q) < ECART_PONT) return `Trop court pour ${'+*'.includes(t) ? 'un trait de jour ou de nuit' : 'une liane'} : écarte les deux cases.`;
     if (!b.volume && Object.values(b.roues).some(c => ecart(centre(c), p, q) < dist(b.ronds[c[0]], centre(c)) - .3)) return 'Ce trait couperait une roue.';
     if (!b.volume && Object.keys(b.ronds).some(k => k !== x && k !== y && passe(b.ronds[k], p, q))) return 'Une case est sur le chemin.';
     if (i < 0 && b.liens.length >= 60) return '60 traits au maximum.';
@@ -94,8 +100,9 @@
       if (t === 'gomme') { const r = roueDe(k); retirerCase(k); if (m && m !== k && m in b.ronds && !!roueDe(m) === !!r) retirerCase(m); }
       else if (t.startsWith('roue')) { pile.pop(); return dire('Touche un point libre pour poser la roue.'); }
       else if (roueDe(k) && t !== 'case') { pile.pop(); return dire('Les cases d\'une roue restent simples.'); }
+      else if (t === 'enclos' && deja === t) { const l = BETES(); b.enclos[k] = l[(l.indexOf(b.enclos[k]) + 1) % l.length]; if (b.but[k] !== b.enclos[k]) delete b.but[k]; perime(); return fin(`Enclos réservé : ${PT.NOMS[b.enclos[k]].toLowerCase()}. Touche encore pour changer d'animal.`); }
       else { const v = deja === t ? 'case' : t; typer(k, v); if (m && m !== k && v !== 'monstre' && v !== 'cle') typer(m, v); }
-      perime(); return fin('');
+      perime(); return fin(t === 'enclos' && b.enclos[k] ? `Enclos réservé : ${PT.NOMS[b.enclos[k]].toLowerCase()}. Touche encore pour changer d'animal.` : '');
     }
     if (e === 1) {
       if (!choix) { choix = k; dessiner(); return dire('Touche maintenant l\'autre case.'); }
@@ -104,7 +111,10 @@
     }
     if (e === 2) {
       if (special(k)) return dire('Pas de jeton ici : cette case doit rester libre au départ.');
-      photo(); const p = outil[2], ici = b.but[k];
+      const p = outil[2], ici = b.but[k];
+      if (p === 'libre') { if (!ici) return dire('Touche un jeton déjà posé.'); if (!b.libres.includes(ici) && Object.keys(compte()).length < 2) return dire('Garde au moins un jeton qui compte.'); photo(); b.libres = b.libres.includes(ici) ? b.libres.filter(q => q !== ici) : [...b.libres, ici]; perime(); return fin(b.libres.includes(ici) ? 'Jeton libre : il pourra finir n\'importe où.' : 'Ce jeton compte de nouveau.'); }
+      if (p === 'pouvoir') { if (!FORTS[ici]) return dire('Seuls le lapin, le bœuf et le dragon ont un pouvoir : pose-en un, puis touche-le.'); photo(); b.pouvoirs = b.pouvoirs.includes(ici) ? b.pouvoirs.filter(q => q !== ici) : [...b.pouvoirs, ici]; perime(); return fin(b.pouvoirs.includes(ici) ? FORTS[ici] : 'Pouvoir retiré.'); }
+      if (p !== 'gomme' && b.enclos[k] && b.enclos[k] !== p) return dire(`Enclos réservé : ${PT.NOMS[b.enclos[k]].toLowerCase()}.`); photo();
       if (p === 'gomme' || ici === p) delete b.but[k];
       else { for (const q in b.but) if (b.but[q] === p) delete b.but[q]; b.but[k] = p; const reste = PT.JETONS_CODE.filter(j => !Object.values(b.but).includes(j)); outil[2] = reste.find(j => PT.JETONS_CODE.indexOf(j) > PT.JETONS_CODE.indexOf(p)) || reste[0] || p; }
       perime(); return fin('');
@@ -113,6 +123,7 @@
       if (special(k)) return dire('Cette case reste vide au départ.');
       if (!choix) { choix = k; dessiner(); return dire('Touche la case avec qui échanger.'); }
       const x = choix; choix = null; if (x === k) { dessiner(); return dire(''); }
+      const d0 = b.depart || b.but; if ([[x, d0[k]], [k, d0[x]]].some(([c, j]) => j && b.enclos[c] && b.enclos[c] !== j)) { dessiner(); return dire('Cet enclos est réservé à un autre animal.'); }
       photo(); const d = b.depart || (b.depart = { ...b.but }), p = d[x], q = d[k]; delete d[x]; delete d[k]; if (q) d[x] = q; if (p) d[k] = p; b.solution = null;
       fin('Je vérifie que c\'est faisable…'); return verifier();
     }
@@ -121,6 +132,8 @@
   function toucherTrait(i) {
     const l = PT.lireLien(b.liens[i]), t = outil[1]; if (b.etape !== 1) return; choix = null;
     if (l.porte && t === '/') { tracer(l.a, l.b, l.porte === 2 ? '|' : '/'); return dire(l.porte === 2 ? 'Porte ouverte au départ.' : 'Porte fermée au départ.'); }
+    if (l.astre && t === '+') { tracer(l.a, l.b, l.astre === 2 ? '+' : '*'); return dire(l.astre === 2 ? 'Trait de jour : ouvert un coup sur deux, dès le départ.' : 'Trait de nuit : ouvert un coup sur deux, à partir du deuxième.'); }
+    if (l.liane && t === '{') { tracer(l.a, l.b, l.liane === 2 ? '{' : '}'); return dire(l.liane === 2 ? 'Liane tendue au départ.' : 'Liane lâchée au départ.'); }
     l.sens && t === '>' ? tracer(l.b, l.a) : tracer(l.a, l.b);
   }
   function toucherPoint(x, y) {
@@ -146,16 +159,25 @@
   }
   function melanger(vise, nom) {
     const pb = probleme(); if (pb) return dire(pb);
-    photo(); const moi = ++travail, base = niveau(), libre = !!(base.plateau.glace || base.plateau.roues || base.plateau.leviers), fini = performance.now() + (vise > 30 ? 6000 : 3000); let mieux = null, k = Math.random() * 1e9 | 0, s = null, niv = null;
+    photo(); const moi = ++travail, base = niveau(), P = base.plateau, libre = !!(P.glace || P.roues || P.leviers || P.enclos || P.pouvoirs || base.passage || P.liens.some(s => /[+*{}]/.test(s))), fini = performance.now() + (vise > 30 ? 6000 : 3000); let mieux = null, k = Math.random() * 1e9 | 0, s = null, niv = null;
     dire('Je mélange…'); $('aOutils').querySelectorAll('[data-melange]').forEach(x => x.setAttribute('aria-pressed', x.dataset.melange === nom));
     tranches(moi, () => {
       if (performance.now() > fini || (mieux && Math.abs(mieux[1].length - vise) < 3)) {
         if (!mieux) { dire('Je n\'arrive pas à mélanger ce plateau : ajoute des traits ou libère une case.'); return true; }
         b.depart = Object.fromEntries(Object.entries(mieux[0]).filter(e => e[1])); b.solution = mieux[1]; fin(`Mélangé. Faisable en ${mieux[1].length} coups.`); return true;
       }
-      if (!s) { const r = PT.hasard(k++), d = libre ? PT.brouiller(base.plateau, base.but, vise + r() * vise * 4 | 0, r) : PT.melanger(base.plateau, base.but, vise * 2 + r() * vise * 8 | 0, r); if (!d || PT.gagne(d, base.but)) return; niv = { ...base, depart: d }; s = base.plateau.roues ? PT.solveur(niv.plateau, PT.debut(niv), niv.but, 0, 30000, 500) : PT.solveur(niv.plateau, PT.debut(niv), niv.but, 3, 9000); }
+      if (!s) { const r = PT.hasard(k++), d = libre ? PT.brouiller(base.plateau, b.but, vise + r() * vise * 4 | 0, r) : PT.melanger(base.plateau, b.but, vise * 2 + r() * vise * 8 | 0, r); if (!d || PT.gagne(d, base.but)) return; niv = { ...base, depart: d }; s = base.plateau.roues ? PT.solveur(niv.plateau, PT.debut(niv), niv.but, 0, 30000, 500) : PT.solveur(niv.plateau, PT.debut(niv), niv.but, 3, 9000); }
       const c = s.avancer(300); if (c === undefined) return; s = null;
       if (c && c.length && (!mieux || Math.abs(c.length - vise) < Math.abs(mieux[1].length - vise))) mieux = [niv.depart, c];
+    });
+  }
+  /* un deuxième modèle, à construire en partant du premier */
+  function doubler() {
+    photo(); const moi = ++travail, base = niveau(), depart = PT.debut({ plateau: base.plateau, depart: b.but }), vise = Math.max(8, Math.min(24, (b.solution || []).length)), fini = performance.now() + 4000; let k = Math.random() * 1e9 | 0, s = null, but = null, mieux = null; dire('Je prépare un deuxième modèle…');
+    tranches(moi, () => {
+      if (performance.now() > fini || (mieux && Math.abs(mieux[1].length - vise) < 4)) { if (!mieux) { pile.pop(); dire('Je n\'ai pas trouvé de deuxième modèle sur ce plateau.'); return true; } b.miroir = false; b.memoire = 0; [b.but2, b.suite] = mieux; fin(`Deuxième modèle prêt : ${coups().length} coups en tout.`); return true; }
+      if (!s) { const r = PT.hasard(k++), d = PT.brouiller(base.plateau, b.but, vise + r() * vise * 4 | 0, r); but = Object.fromEntries(Object.entries(d).filter(e => e[1])); if (PT.gagne(d, b.but)) return; s = PT.solveur(base.plateau, depart, but, base.plateau.roues ? 0 : 3, 9000, base.plateau.roues ? 500 : 0); }
+      const c = s.avancer(300); if (c === undefined) return; s = null; if (c && c.length && (!mieux || Math.abs(c.length - vise) < Math.abs(mieux[1].length - vise))) mieux = [but, c];
     });
   }
   function probleme() {
@@ -166,6 +188,8 @@
     if (n < 2 || !Object.values(b.but).some(PT.estAnimal)) return 'Place au moins 2 jetons, dont un animal (étape Jetons).';
     if (n >= ks.length) return 'Laisse au moins une case vide pour pouvoir bouger.';
     if (b.liens.some(s => s.includes('=')) && !b.types[plateau().cle]) return 'Il y a un cadenas mais pas de clé (étape Cases).';
+    if (Object.keys(b.enclos).some(k => b.but[k] && b.but[k] !== b.enclos[k])) return 'Un enclos ne peut garder que son animal (étape Jetons).';
+    if (!Object.values(compte()).some(PT.estAnimal)) return 'Au moins un animal doit compter dans le modèle (étape Jetons).';
     if (b.liens.some(s => /[|/]/.test(s)) && !Object.values(b.types).includes('levier')) return 'Il y a une porte mais pas de levier (étape Cases).';
   }
 
@@ -180,10 +204,10 @@
     const zones = e === 1 ? b.liens.map((s, i) => { const l = PT.lireLien(s), [x1, y1] = lieux[l.a], [x2, y2] = lieux[l.b], d = `M${x1} ${y1}L${x2} ${y2}`; return (l.portail ? `<path class="fil-portail" d="${d}" style="stroke:${PT.PORTAILS[b.liens.filter((q, j) => j < i && q.includes('@')).length % 4][0]}"/>` : '') + `<path d="${d}" data-l="${i}" fill="none" stroke="transparent" stroke-width="30" style="cursor:pointer"/>`; }) : [];
     t.setAttribute('viewBox', bo.join(' ')); t.style.touchAction = 'none';
     t.innerHTML = (e || b.volume ? PT.rosace(bo) : b.sym ? `<path d="M${AXE * U} ${bo[1] + 14}V${bo[1] + bo[3] - 14}" stroke="#dcb264" stroke-opacity=".3" stroke-width="1.500" stroke-dasharray="3 7" fill="none"/>` : '') + points + PT.dessinerRoues(pl, lieux).replace(/ tabindex="0" role="button" aria-label="[^"]*"/g, '');
-    const cases = Object.keys(b.ronds).map((k, i) => { const [x, y, z] = lieux[k], p = pos[k], n = p ? PT.NOMS[p] : { rds: 'RDS', monstre: 'Case monstre', cle: 'Case clé', levier: 'Case à levier', glace: 'Case gelée' }[b.types[k]] || (roueDe(k) ? 'Case de roue' : 'Case vide');
-        return [k, `<g class="case-a${choix === k ? ' choisi' : ''}" data-c="${k}" transform="translate(${x} ${y})${z === 1 ? '' : ` scale(${z})`}" tabindex="0" role="button" aria-label="${n}, case ${i + 1}">${PT.dessinerCase(pl, k, e >= 3 ? b.but[k] : '')}${p ? PT.jeton(p) : ''}${b.types[k] === 'cle' ? PT.insigneCle : ''}<circle class="appel" r="${R + 3}"/></g>`]; });
+    const cases = Object.keys(b.ronds).map((k, i) => { const [x, y, z] = lieux[k], p = pos[k], n = p ? PT.NOMS[p] : { rds: 'RDS', monstre: 'Case monstre', cle: 'Case clé', levier: 'Case à levier', glace: 'Case gelée', enclos: 'Enclos' }[b.types[k]] || (roueDe(k) ? 'Case de roue' : 'Case vide');
+        return [k, `<g class="case-a${choix === k ? ' choisi' : ''}" data-c="${k}" transform="translate(${x} ${y})${z === 1 ? '' : ` scale(${z})`}" tabindex="0" role="button" aria-label="${n}, case ${i + 1}">${PT.dessinerCase(pl, k, e >= 3 ? b.but[k] : '')}${p ? `<g${b.libres.includes(p) ? ' class="jeton-libre"' : ''}>${PT.jeton(p)}</g>${b.pouvoirs.includes(p) ? PT.marque(p) : ''}` : ''}${b.types[k] === 'cle' ? PT.insigneCle : ''}<circle class="appel" r="${R + 3}"/></g>`]; });
     if (b.volume) {                                 // en 3D, ce qui est devant passe par-dessus
-      const l = cases.map(([k, h]) => [lieux[k][3], h]); b.liens.forEach((s, i) => { const m = PT.lireLien(s); l.push([Math.min(lieux[m.a][3], lieux[m.b][3]) - .01, PT.dessinerTraits({ ...pl, liens: [s] }, lieux).fond + (zones[i] || '')]); }); t.innerHTML += l.sort((x, y) => x[0] - y[0]).map(x => x[1]).join('');
+      const l = cases.map(([k, h]) => [lieux[k][3], h]); b.liens.forEach((s, i) => { const m = PT.lireLien(s); const T = PT.dessinerTraits({ ...pl, liens: [s] }, lieux); l.push([Math.min(lieux[m.a][3], lieux[m.b][3]) - .01, T.fond + T.dessus + (zones[i] || '')]); }); t.innerHTML += l.sort((x, y) => x[0] - y[0]).map(x => x[1]).join('');
     } else { const { fond, dessus } = PT.dessinerTraits(pl, lieux); t.innerHTML += fond + zones.join('') + cases.map(x => x[1]).join('') + dessus; }
     t.classList.toggle('volume', b.volume);
     for (const g of t.querySelectorAll('.lien')) g.classList.add('libre');
@@ -195,12 +219,13 @@
   const CROIX = '<path d="M-13 -13L13 13M13 -13L-13 13" fill="none" stroke="#f7e2a4" stroke-width="6" stroke-linecap="round"/>', dessin = (s, boite) => `<svg viewBox="${boite}" aria-hidden="true">${s}</svg>`;
   const rond = s => dessin(s, '-42 -42 84 84'), brin = t => { const { fond, dessus } = PT.dessinerTraits({ ronds: { a: [-2.7, 0], z: [2.7, 0] }, liens: [`a${t}z`], rds: [] }); return dessin((fond + dessus).replace(/class="lien /g, 'class="lien libre '), '-62 -26 124 52'); };
   const anneau = n => rond(`<circle class="piste" r="24" style="stroke-width:17"/>${[...Array(n)].map((_, k) => { const a = ((n === 4 ? 45 : 0) + k * 360 / n) * Math.PI / 180; return `<circle cx="${(24 * Math.sin(a)).toFixed(1)}" cy="${(-24 * Math.cos(a)).toFixed(1)}" r="${n === 4 ? 10 : 8.5}" fill="#0a2422" stroke="#dcb264" stroke-width="2.500"/>`; }).join('')}<g transform="scale(.36)">${PT.moyeu(30, 1)}</g>`);
-  const CASES = [['case', 'Case', () => rond(PT.puits())], ['rds', 'RDS', () => rond(PT.roue)], ['monstre', 'Monstre', () => rond(PT.gouffre)], ['cle', 'Clé', () => rond(PT.puits() + PT.insigneCle)], ['levier', 'Levier', () => rond(PT.puits() + PT.insigneLevier)], ['glace', 'Glace', () => rond(PT.gele())], ['roue4', 'Roue 4', () => anneau(4)], ['roue6', 'Roue 6', () => anneau(6)], ['gomme', 'Gomme', () => rond(CROIX)]];
-  const TRAITS = [['-', 'Normal', () => brin('-')], ['~', 'Pont', () => brin('~')], ['>', 'Sens', () => brin('>')], ['=', 'Cadenas', () => brin('=')], ['!', 'Rouge', () => brin('-').replace('class="lien libre ', 'class="lien libre rouge ')], ['/', 'Porte', () => brin('/')], ['@', 'Portails', () => dessin([-30, 30].map(x => `<g transform="translate(${x} 0) scale(.5)" style="--c:${PT.PORTAILS[0][0]}">${PT.puits()}<g class="portail">${PT.arche}</g></g>`).join(''), '-62 -26 124 52')], ['x', 'Gomme', () => dessin(CROIX, '-62 -26 124 52')]];
+  const CASES = [['case', 'Case', () => rond(PT.puits())], ['rds', 'RDS', () => rond(PT.roue)], ['monstre', 'Monstre', () => rond(PT.gouffre)], ['cle', 'Clé', () => rond(PT.puits() + PT.insigneCle)], ['levier', 'Levier', () => rond(PT.puits() + PT.insigneLevier)], ['glace', 'Glace', () => rond(PT.gele())], ['enclos', 'Enclos', () => rond(PT.barriere('tigre') + PT.puits())], ['roue4', 'Roue 4', () => anneau(4)], ['roue6', 'Roue 6', () => anneau(6)], ['gomme', 'Gomme', () => rond(CROIX)]];
+  const TRAITS = [['-', 'Normal', () => brin('-')], ['~', 'Pont', () => brin('~')], ['>', 'Sens', () => brin('>')], ['=', 'Cadenas', () => brin('=')], ['!', 'Rouge', () => brin('-').replace('class="lien libre ', 'class="lien libre rouge ')], ['/', 'Porte', () => brin('/')], ['+', 'Jour, nuit', () => brin('+')], ['{', 'Liane', () => brin('{')], ['@', 'Portails', () => dessin([-30, 30].map(x => `<g transform="translate(${x} 0) scale(.5)" style="--c:${PT.PORTAILS[0][0]}">${PT.puits()}<g class="portail">${PT.arche}</g></g>`).join(''), '-62 -26 124 52')], ['x', 'Gomme', () => dessin(CROIX, '-62 -26 124 52')]];
   const dessins = new Map(), palette = (l, e, nom) => `<div class="palette" role="group" aria-label="${nom}">${l.map(([v, n, f]) => { if (!dessins.has(e + v)) dessins.set(e + v, f()); return bouton(`data-outil="${v}"`, dessins.get(e + v) + `<span>${n}</span>`, outil[e] === v); }).join('')}${b.volume ? '' : bouton('data-sym', dessin('<path d="M0 -28V28" fill="none" stroke="#f7e2a4" stroke-width="3" stroke-dasharray="5 6"/><path d="M-10 -18L-34 14H-10ZM10 -18L34 14H10Z" fill="none" stroke="#f7e2a4" stroke-width="4" stroke-linejoin="round"/>', e ? '-62 -30 124 60' : '-42 -42 84 84') + '<span>Symétrie</span>', b.sym)}</div>`;
   const plat = v => { const pl = { ronds: Object.fromEntries(v.p.map((q, k) => [k, q])), liens: v.liens.map(l => l.join('-')), volume: true }; return Object.values(PT.lieux(pl, PT.belleVue(pl))).map(q => [q[0] / U, q[1] / U]); };
   const meler = (a, z) => a.flatMap((x, i) => i % 2 ? [x, z[i >> 1] || ''] : [x]).concat(z.slice(a.length >> 1)).join('');      // une forme en 3D après deux formes à plat, pour qu'on les voie sans chercher
-  const permis = l => b.volume ? l.filter(([v]) => ['case', 'monstre', 'gomme', '-', 'x'].includes(v)) : l;      // en 3D : des cases et des traits simples, et un monstre
+  const permis = l => b.volume ? l.filter(([v]) => ['case', 'monstre', 'cle', 'levier', 'enclos', 'gomme', '-', '>', '=', '/', '+', 'x'].includes(v)) : l;      // en 3D : ce qui reste lisible quand la forme tourne
+  const FORTS = { lapin: 'Le lapin peut sauter par-dessus un jeton.', boeuf: 'Le bœuf peut pousser un jeton.', dragon: 'Le dragon peut s\'envoler une fois.' };
   function outils() {
     const e = b.etape, o = $('aOutils'), vide = !Object.keys(b.ronds).length;
     $('aEtape').textContent = TITRES[e]; $('aAnnuler').disabled = !pile.length; $('aVider').disabled = vide;
@@ -209,15 +234,15 @@
     const defile = o.querySelector('.formes') ? o.querySelector('.formes').scrollLeft : 0;
     o.innerHTML = e === 0 ? `<div class="rangee formes" role="group" aria-label="Partir d'une forme">${meler(PT.FORMES.map((f, i) => { const { p, liens } = PT.tracer(f); return `<button class="vignette" data-forme="${i}" aria-label="${f.nom}" title="${f.nom}">${PT.constellation(p, liens)}</button>`; }), PT.VOLUMES.map((v, i) => `<button class="vignette trois" data-volume="${i}" aria-label="${v.nom}, en 3D" title="${v.nom}, en 3D">${PT.constellation(plat(v), v.liens)}<span>3D</span></button>`))}</div>${palette(permis(CASES), 0, 'Sorte de case')}${suite}`
       : e === 1 ? `${palette(permis(TRAITS), 1, 'Sorte de trait')}<div class="rangee">${b.volume ? '' : '<button data-voisines>Tout relier</button>'}${suite}</div>`
-      : e === 2 ? `<div class="jetons" role="group" aria-label="Jetons">${PT.JETONS_CODE.map(p => `<button data-outil="${p}" aria-pressed="${outil[2] === p}" class="${Object.values(b.but).includes(p) ? 'pose' : ''}" aria-label="${PT.NOMS[p]}" title="${PT.NOMS[p]}"><svg viewBox="-28 -28 56 56">${PT.jeton(p)}</svg></button>`).join('')}${`<button data-outil="gomme" aria-pressed="${outil[2] === 'gomme'}" aria-label="Gomme" title="Gomme"><svg viewBox="-28 -28 56 56"><circle r="25" fill="#0a2625" stroke="#dcb264" stroke-width="2"/><path d="M-9 -9L9 9M9 -9L-9 9" stroke="#f7e2a4" stroke-width="4" stroke-linecap="round"/></svg></button>`}</div><div class="rangee"><button data-hasard>Au hasard</button>${suite}</div>`
+      : e === 2 ? `<div class="jetons" role="group" aria-label="Jetons">${PT.JETONS_CODE.map(p => `<button data-outil="${p}" aria-pressed="${outil[2] === p}" class="${Object.values(b.but).includes(p) ? 'pose' : ''}" aria-label="${PT.NOMS[p]}" title="${PT.NOMS[p]}"><svg viewBox="-28 -28 56 56">${PT.jeton(p)}</svg></button>`).join('')}${`<button data-outil="gomme" aria-pressed="${outil[2] === 'gomme'}" aria-label="Gomme" title="Gomme"><svg viewBox="-28 -28 56 56"><circle r="25" fill="#0a2625" stroke="#dcb264" stroke-width="2"/><path d="M-9 -9L9 9M9 -9L-9 9" stroke="#f7e2a4" stroke-width="4" stroke-linecap="round"/></svg></button>`}</div><div class="rangee"><button data-hasard>Au hasard</button>${[['libre', 'Libre'], ['pouvoir', 'Pouvoir']].map(([v, n]) => bouton(`data-outil="${v}"`, n, outil[2] === v)).join('')}</div>${suite}`
       : e === 3 ? `<div class="rangee" role="group" aria-label="Mélanger">${[['facile', 'Facile'], ['moyen', 'Moyen'], ['dur', 'Difficile']].map(([v, n]) => `<button data-melange="${v}" aria-pressed="false">${n}</button>`).join('')}</div><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button>${suite}</div>`
-      : `<label for="nNom">Nom du niveau</label><input id="nNom" maxlength="24" autocomplete="off" placeholder="Le secret du tigre"><button class="reglage" data-cache role="switch" aria-checked="${!!b.memoire}"><span>Modèle caché<small>On le voit ${SECONDES} secondes, puis on joue de mémoire</small></span><i></i></button><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button><button class="or" data-publier ${b.solution ? '' : 'disabled'}>Publier</button></div>`;
+      : `<label for="nNom">Nom du niveau</label><input id="nNom" maxlength="24" autocomplete="off" placeholder="Le secret du tigre"><div class="rangee" role="group" aria-label="Le modèle">${[['', 'Visible'], ['cache', 'Caché'], ['miroir', 'Miroir'], ['double', 'Double']].map(([v, n]) => bouton(`data-modele="${v}"`, n, v === (b.but2 ? 'double' : b.miroir ? 'miroir' : b.memoire ? 'cache' : ''))).join('')}</div><div class="rangee"><button data-essai ${b.depart ? '' : 'disabled'}>Essayer</button><button class="or" data-publier ${b.solution ? '' : 'disabled'}>Publier</button></div>`;
     if (e === 0) o.querySelector('.formes').scrollLeft = defile;
     if (e === 4) { $('nNom').value = b.nom; $('nNom').oninput = x => { b.nom = x.target.value; garder(); }; }
   }
   function etape(e) {
     travail++; choix = null; b.etape = e; for (const i of [0, 1]) if (!permis([CASES, TRAITS][i]).some(x => x[0] === outil[i])) outil[i] = ['case', '-'][i]; garder(); dessiner(); outils(); const pb = e > 2 && probleme();
-    dire(pb || [b.volume ? 'Tire le fond pour faire tourner la forme.' : 'Touche un point pour poser une case, ou pars d\'une forme.', 'Touche deux cases pour les relier, ou un trait pour le changer.', 'Choisis un jeton, puis touche sa case.', 'Choisis une difficulté, ou échange deux jetons à la main.', b.solution ? `Prêt : ${Object.keys(b.but).length} jetons, faisable en ${b.solution.length} coups.` : 'Il manque un départ vérifié : passe par l\'étape Départ.'][e]);
+    dire(pb || [b.volume ? 'Tire le fond pour faire tourner la forme.' : 'Touche un point pour poser une case, ou pars d\'une forme.', 'Touche deux cases pour les relier, ou un trait pour le changer.', 'Choisis un jeton, puis touche sa case.', 'Choisis une difficulté, ou échange deux jetons à la main.', b.solution ? `Prêt : ${Object.keys(b.but).length} jetons, faisable en ${coups().length} coups.` : 'Il manque un départ vérifié : passe par l\'étape Départ.'][e]);
     if (e === 3 && !b.depart && !pb) melanger(24, 'moyen');
   }
 
@@ -232,10 +257,10 @@
     if (!id) { const db = await partage(); if (!db) raison = 'Le code court n\'est pas disponible ici.'; else try {
       for (let k = 0; k < 6 && !id; k++) {
         const c = NOMS_CODE[Math.random() * 12 | 0] + '-' + (100 + Math.random() * 900 | 0), d = db.doc('niveaux/' + c);
-        if (!(await limite(d.get())).exists) { await limite(d.set({ code: complet, nom, coups: b.solution.length, solution: PT.coderCoups(niv, b.solution), date: Date.now() })); id = c; }
+        if (!(await limite(d.get())).exists) { await limite(d.set({ code: complet, nom, coups: coups().length, solution: PT.coderCoups(niv, coups()), date: Date.now() })); id = c; }
       }
     } catch (e) { raison = e && e.code === 'invalid_argument' ? 'Tu n\'as pas le droit d\'enregistrer un code court sur cette page.' : e && e.code === 'quota_exceeded' ? 'Il n\'y a plus de place pour un nouveau code court.' : 'Le code court n\'a pas pu être enregistré.'; } }
-    if (!deja) { PT.jeu.etat.miens.unshift({ id, nom, code: complet, coups: b.solution.length }); PT.jeu.etat.miens.length = Math.min(PT.jeu.etat.miens.length, 40); } garder();
+    if (!deja) { PT.jeu.etat.miens.unshift({ id, nom, code: complet, coups: coups().length }); PT.jeu.etat.miens.length = Math.min(PT.jeu.etat.miens.length, 40); } garder();
     bt.disabled = false; dire(id ? `Publié avec le code ${id}.` : 'Ton niveau est prêt à partager.');
     $('tp').textContent = id ? 'Niveau publié' : 'Niveau prêt'; $('pCourt').hidden = !id; $('pCode').textContent = id || ''; $('pComplet').value = complet; $('pCopier').textContent = 'Copier le code'; $('pCopier2').textContent = 'Copier le code complet';
     $('pNote').textContent = id ? 'Ou ce code complet, qui marche même sans accès aux niveaux publiés :' : `${raison} Envoie ce code complet, il marche partout :`;
@@ -292,19 +317,23 @@
     if (d.outil) { outil[b.etape] = d.outil; choix = null; dessiner(); outils(); }
     else if (d.forme) { photo(); forme(+d.forme); fin(PT.FORMES[d.forme].nom + ' : ajoute, enlève ou change des cases.'); }
     else if (d.volume) { photo(); volume(+d.volume); fin(PT.VOLUMES[d.volume].nom + ' : tire le fond pour faire tourner la forme.'); }
-    else if ('cache' in d) { b.memoire = b.memoire ? 0 : SECONDES; garder(); outils(); dire(b.memoire ? `Le modèle s'affichera ${SECONDES} secondes, puis il faudra s'en souvenir.` : 'Le modèle reste visible.'); }
+    else if ('modele' in d) {
+      const v = d.modele; if ((v === 'miroir' || v === 'double') && libres().length) return dire('Pas possible avec des jetons libres.'); if (v === 'miroir' && !PT.reflet(plateau())) return dire('Il faut un plateau symétrique, pareil à gauche et à droite.'); if (v === 'double') return b.depart ? doubler() : dire('Mélange d\'abord le départ.');
+      b.memoire = v === 'cache' ? SECONDES : 0; b.miroir = v === 'miroir'; b.but2 = b.suite = null; garder(); outils(); dire(v === 'cache' ? `Le modèle s'affichera ${SECONDES} secondes, puis il faudra s'en souvenir.` : v ? 'Le modèle sera montré à l\'envers, comme dans un miroir.' : 'Le modèle reste visible.');
+    }
     else if ('sym' in d) { b.sym = !b.sym; garder(); dessiner(); outils(); dire(b.sym ? 'Tout ce que tu poses est copié de l\'autre côté.' : 'Symétrie coupée.'); }
     else if ('suite' in d) etape(b.etape + 1);
     else if ('voisines' in d) { photo(); voisines(); perime(); fin('Touche un trait pour changer sa sorte.'); }
     else if ('hasard' in d) { photo(); remplir(); perime(); fin('Tu peux encore échanger des jetons.'); }
     else if (d.melange) melanger({ facile: 12, moyen: 24, dur: 42 }[d.melange], d.melange);
-    else if ('essai' in d) { travail++; PT.jeu.tester(niveau(), b.solution, c => { if (!b.solution || c.length < b.solution.length) { b.solution = c; garder(); } }); }
+    else if ('essai' in d) { travail++; PT.jeu.tester(niveau(), coups(), c => { if (b.solution && c.length >= coups().length) return; const r = PT.partager(niveau(), c); if (!r.solution.length) return; b.solution = r.solution; if (r.solution2) b.suite = r.solution2; garder(); }); }
     else if ('publier' in d) publier();
   };
   function remplir() {
-    const r = Math.random, libres = PT.brasser(Object.keys(b.ronds).filter(k => !special(k)), r), rouge = b.liens.map(PT.lireLien).find(l => l.rouge), n = Math.min(12, libres.length - 1); b.but = {};
+    const r = Math.random, libres = PT.brasser(Object.keys(b.ronds).filter(k => !special(k)), r), rouge = b.liens.map(PT.lireLien).find(l => l.rouge); b.but = {};
     if (rouge) { const k = [rouge.a, rouge.b].find(q => libres.includes(q)); if (k) { b.but[k] = 'noir'; libres.splice(libres.indexOf(k), 1); } }
-    const noms = ['blanc', ...(r() < .5 ? ['echange'] : []), ...PT.brasser(PT.ANIMAUX, r)]; libres.slice(0, n - (rouge ? 1 : 0)).forEach((k, i) => b.but[k] = noms[i]);
+    for (const k in b.enclos) { const i = libres.indexOf(k), p = b.enclos[k]; if (i < 0) continue; libres.splice(i, 1); if (r() < .6 && !Object.values(b.but).includes(p)) b.but[k] = p; }
+    const deja = Object.values(b.but), noms = ['blanc', ...(r() < .5 ? ['echange'] : []), ...PT.brasser(PT.ANIMAUX, r)].filter(p => !deja.includes(p)); b.libres = []; libres.slice(0, Math.min(12 - deja.length, libres.length - 1)).forEach((k, i) => b.but[k] = noms[i]);
   }
   $('aAnnuler').onclick = () => { if (!pile.length) return; const e = b.etape; travail++; choix = null; b = { ...neuf(), ...JSON.parse(pile.pop()) }; b.etape = e; vue3 = null; fin('Annulé.'); };
   $('aVider').onclick = () => { photo(); b = { ...neuf(), sym: b.sym }; outil[0] = 'case'; etape(0); };

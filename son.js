@@ -1,8 +1,16 @@
 /* Power Talisman — petits sons et musique de fond, entièrement synthétisés (aucun fichier audio). */
 (function (PT) {
   let ctx = null, bus = null, echo = null, minuteur = 0, temps = 0, pas = 0, hasard = null, melodie = 7, joue = false;
-  const VOLUME = 1.1, TEMPO = 74, CROCHE = 60 / TEMPO / 2;
-  const hz = n => 440 * 2 ** ((n - 69) / 12);
+  const VOLUME = 1.1, TEMPO = 74, BASE = 60 / TEMPO / 2;
+  /* chaque monde a son ambiance : la hauteur, l'allure et le timbre des cordes ; le reste du jeu garde celle de départ */
+  let hauteur = 0, CROCHE = BASE, timbre = 'triangle';
+  PT.ambiance = ton => {
+    const [h, v, s] = ton || [0, 1, 'triangle']; if (h === hauteur && s === timbre && CROCHE === BASE / v) return;
+    hauteur = h; CROCHE = BASE / v; timbre = s; if (!bus) return;
+    const vieux = bus, c = ctx; vieux.gain.cancelScheduledValues(c.currentTime); vieux.gain.setTargetAtTime(0, c.currentTime, .45); setTimeout(() => vieux.disconnect(), 4000);      // l'ancienne s'éteint, la nouvelle entre : jamais deux tonalités mêlées
+    monter(c); if (joue) { temps = c.currentTime + .7; pas = 0; bus.gain.setTargetAtTime(VOLUME, c.currentTime + .5, 1); }
+  };
+  const hz = n => 440 * 2 ** ((n + hauteur - 69) / 12);
   function contexte() {
     if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
     if (ctx.state === 'suspended') ctx.resume();
@@ -44,7 +52,7 @@
     const envie = [.75, .15, .5, .3, .55, .2, .5, .25][p] * ((k / 32 | 0) % 4 === 3 ? .45 : 1);   // une phrase sur quatre respire
     if (hasard() < envie) {
       melodie = Math.max(0, Math.min(GAMME.length - 1, melodie + [-2, -1, -1, 0, 1, 1, 2][hasard() * 7 | 0]));
-      const f = hz(GAMME[melodie]), v = .05 + hasard() * .025; note(c, f, t, .9, v, 'triangle', 2600, .004, true); note(c, f * 2, t, .25, v * .3, 'sine', 4000, .002, true);
+      const f = hz(GAMME[melodie]), v = .05 + hasard() * .025; note(c, f, t, .9, timbre === 'sine' ? v * 1.3 : timbre === 'triangle' ? v : v * .42, timbre, timbre === 'triangle' ? 2600 : 2000, .004, true); note(c, f * 2, t, .25, v * .3, 'sine', 4000, .002, true);
     }
   }
   PT.musique = marche => {

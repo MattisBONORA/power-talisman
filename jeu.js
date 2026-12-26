@@ -10,13 +10,16 @@
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu', etape = 0, depuis = 0;   // route : position connue -> coups qui mènent au modèle ; etape : 1 quand on en est au deuxième modèle, commencé au coup `depuis`
 
   /* pendant un versus, c'est la partie mise de côté qui est enregistrée */
-  const PARTIE = ['mode', 'sm', 'si', 'sn', 'sw', 'm', 'i', 'n', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde'], part = () => Object.fromEntries(PARTIE.map(k => [k, etat[k]])), aGarder = () => solo ? { ...etat, ...solo } : etat;
+  const PARTIE = ['mode', 'sm', 'si', 'sn', 'sw', 'm', 'i', 'n', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde'], part = () => Object.fromEntries(PARTIE.map(k => [k, etat[k]])), separer = s => ['saga', 'epreuve'].includes(s.mode) ? { ...s, saga: Object.fromEntries(EN_COURS.map(k => [k, s[k]])), mode: 'modele', coups: [], temps: 0, parti: false, aide: false, gagne: false } : { ...s, saga: null };
+  /* la partie de saga en cours est rangée à part (champ saga) : la version à dix mondes, qui partage la même sauvegarde, ne la prend pas pour la sienne */
+  const EN_COURS = ['mode', 'coups', 'temps', 'parti', 'aide', 'gagne'], aGarder = () => separer(solo ? { ...etat, ...solo } : etat);
   const garder = () => { etat.quand = Date.now(); try { localStorage.setItem(CLE, JSON.stringify(aGarder())); } catch { } if (PT.compte) PT.compte.change(); };
   const bruit = (...a) => etat.son && PT.bruit(...a);
   /* un record : [meilleur nombre de coups, meilleur temps en secondes, réussites]. Réussites : 1 = fini, 2 = objectif de coups, 4 = objectif de temps, 8 = parfait. Ce qui est réussi une fois reste acquis. */
   const cleSaga = (m, i) => `s${m + 1}-${i + 1}`, rec = (m, i) => etat.records[cleSaga(m, i)], matiere = b => !b ? 0 : b & 8 ? 4 : (b & 6) === 6 ? 3 : b & 6 ? 2 : 1, NOM = m => PT.MATIERES[m], deNom = m => (/^[aeiou]/.test(NOM(m)) ? 'd\'' : 'de ') + NOM(m);   // 1 bronze, 2 argent, 3 or, 4 cristal
   const secondes = () => Math.floor(etat.temps / 1000), duree = s => `${s / 60 | 0}:${deuxieme(s % 60)}`;
-  const LIBRE = ['localhost', '127.0.0.1'].includes(location.hostname), libre = () => LIBRE || etat.tout;      // sur l'ordinateur où on fabrique le jeu, tout est ouvert, sans toucher à la sauvegarde
+  const LIBRE = ['localhost', '127.0.0.1'].includes(location.hostname), libre = () => LIBRE || createur || etat.tout;      // sur l'ordinateur où on fabrique le jeu, ou avec le compte d'un créateur, tout est ouvert, sans toucher à la sauvegarde
+  let createur = false;
   const mondeOuvert = m => libre() || m === 0 || !!rec(m - 1, NIVEAUX - 1) || [...Array(NIVEAUX).keys()].some(i => rec(m, i)), infiniOuvert = () => libre() || !!rec(4, NIVEAUX - 1), atteint = () => { let m = MONDES; while (m > 1 && !mondeOuvert(m - 1)) m--; return m; };   // l'infini et l'atelier s'ouvrent après le monde 5
   const niveauOuvert = (m, i) => libre() || i === 0 || !!rec(m, i - 1) || !!rec(m, i);
   const deuxieme = v => String(v).padStart(2, '0');
@@ -626,6 +629,8 @@
     /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
     get ecran() { return ecran; },
     get garde() { return aGarder(); },
+    /* le compte connecté est celui d'un créateur (compte.js) : on redessine l'accueil si ça change */
+    ouvrir: oui => { if (oui === createur) return; createur = oui; if (ecran === 'accueil') aller('accueil'); },
     adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, trait: etat.trait, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
     /* ce que le versus utilise : jouer un niveau contre la montre, revenir à l'accueil, rappeler les règles spéciales */
     versus: (q, titre, passe = 0) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() - passe }; etat.mode = 'versus'; charger(); },
@@ -651,7 +656,7 @@
         s.coups = []; s.temps = 0; s.gagne = false;
         for (const k in s.records) { const [m, i] = k.split('-').map(Number), c = s.records[k][0], pareil = m === 1 && ![8, 9].includes(i); s.records[k] = [pareil ? c : null, null, pareil && c <= PT.objectifs(PT.niveau(0, i - 1).solution.length).coups ? 3 : 1]; }
       }
-      etat = { ...etat, ...PT.actualiser(s), v: 3 };
+      etat = { ...etat, ...PT.actualiser(s), v: 3 }; { const g = etat.saga; delete etat.saga; if (g && ['saga', 'epreuve'].includes(g.mode)) for (const k of EN_COURS) etat[k] = g[k]; }
     }
     const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
     etat.sm = borne(etat.sm, 0, MONDES - 1); etat.si = borne(etat.si, 0, NIVEAUX - 1); etat.sn = Math.max(1, etat.sn | 0); etat.sw = borne(etat.sw, 5, MONDES); etat.m = borne(etat.m, 0, ANCIENS - 1); etat.monde = borne(etat.monde, 5, ANCIENS); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);

@@ -6,6 +6,8 @@
     apiKey: 'AIzaSyACueFDXoOo3EhLYz0satwhbzND7N-xC_M', authDomain: 'power-talisman.firebaseapp.com', projectId: 'power-talisman',
     storageBucket: 'power-talisman.firebasestorage.app', messagingSenderId: '437836712792', appId: '1:437836712792:web:454b34737af6407268f32d'
   };
+  /* Les comptes des créateurs, pour qui tous les mondes sont ouverts : une empreinte de leur adresse, jamais l'adresse elle-même. */
+  const CREATEURS = ['32ec2bf14041c8f03ad33dff67f81ebf6502f29f7709a56465b37d02798d4793'];
   const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; PT.FIREBASE = CONFIG && { config: CONFIG, sdk: SDK };
   const $ = id => document.getElementById(id), copie = x => JSON.parse(JSON.stringify(x));
   let debut, dedans = null; const pretes = new Promise(r => { debut = r; });              // pretes : on sait enfin si quelqu'un est connecté ; dedans : son compte, pour le versus et les amis
@@ -33,7 +35,14 @@
     const { id } = moi, { brouillon, ...s } = copie(PT.jeu.garde);
     return envoi = envoi.catch(() => { }).then(() => svc.ecrire(id, JSON.stringify(s))).then(() => { dire('Progression sauvegardée.'); return true; }, () => { dire('Pas de connexion : ta progression reste sur cet appareil et partira plus tard.'); return false; });
   }
+  let vu = null;
+  async function reconnaitre(u) {
+    vu = u; let oui = false;
+    try { if (u && u.mail) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('power-talisman:' + u.mail.trim().toLowerCase())); oui = CREATEURS.includes([...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('')); } } catch { }
+    if (vu === u) PT.jeu.ouvrir(oui);
+  }
   async function arriver(u) {
+    reconnaitre(u);
     if (!u) { if (moi && PT.amis) PT.amis.changer(); moi = null; pret = false; return afficher(); }
     if (moi && moi.id === u.id) return;
     moi = u; pret = false; afficher(); dire('Je récupère ta progression…'); if (PT.amis) PT.amis.changer();
@@ -42,7 +51,7 @@
     if (!moi || moi.id !== u.id) return;
     const ici = copie(PT.jeu.garde), autre = ici.compte && ici.compte !== u.id;   // la partie de cet appareil est celle de quelqu'un d'autre : on ne mélange pas
     let s = autre ? loin : loin ? PT.reunir(ici, loin) : ici;
-    if (s && !autre && PT.jeu.ecran === 'partie') for (const k of ['mode', 'sm', 'si', 'sn', 'sw', 'm', 'i', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde']) s[k] = ici[k];   // ne pas toucher à la partie en cours
+    if (s && !autre && PT.jeu.ecran === 'partie') for (const k of ['mode', 'sm', 'si', 'sn', 'sw', 'm', 'i', 'coups', 'temps', 'parti', 'aide', 'gagne', 'jour', 'code', 'monde', 'saga']) s[k] = ici[k];   // ne pas toucher à la partie en cours
     if (autre && PT.jeu.ecran !== 'accueil' && PT.jeu.etat.mode !== 'versus') PT.jeu.aller('accueil');
     pret = true; PT.jeu.adopter(s && { ...s, brouillon: autre ? null : ici.brouillon }); PT.jeu.etat.compte = u.id; PT.jeu.garder(); await envoyer();
   }
@@ -74,7 +83,7 @@
       const [A, B, C] = await Promise.all(['app', 'auth', 'firestore-lite'].map(f => import(SDK + 'firebase-' + f + '.js'))), app = PT.profil ? A.initializeApp(CONFIG, 'joueur' + PT.profil) : A.initializeApp(CONFIG), auth = B.getAuth(app), base = C.getFirestore(app), fiche = id => C.doc(base, 'sauvegardes', id);
       auth.languageCode = 'fr'; await auth.authStateReady(); dedans = () => auth.currentUser && { app, uid: auth.currentUser.uid }; debut();
       PT.brancher({
-        suivre: f => B.onAuthStateChanged(auth, u => f(u && { id: u.uid, nom: u.displayName || 'Joueur' })),
+        suivre: f => B.onAuthStateChanged(auth, u => f(u && { id: u.uid, nom: u.displayName || 'Joueur', mail: u.emailVerified && u.email || '' })),
         entrer: () => { const g = new B.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); return B.signInWithPopup(auth, g); },
         sortir: () => B.signOut(auth),
         lire: async id => { const d = await C.getDoc(fiche(id)); return d.exists() ? d.data().donnees : null; },

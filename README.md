@@ -71,7 +71,7 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | `index.html`, `style.css` | la page et son habillage |
 | `moteur.js` | les règles, le solveur et le mélange |
 | `saga.js` | les 325 niveaux de la saga et la réserve de l'infini |
-| `decors.js` | les douze univers : décor, couleurs, nouveautés, ambiance |
+| `decors.js` | les treize univers : décor, couleurs, nouveautés, ambiance |
 | `carte.js` | la grande carte : cordon, paysages, nuages, selon la taille de l'écran |
 | `niveaux.js`, `mondes.js` | les niveaux classiques : défi du jour, versus et classé |
 | `formes.js` | les formes géométriques et les codes de niveau |

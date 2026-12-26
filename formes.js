@@ -55,7 +55,7 @@
     const lire = n => { if (i + n > b.length) court = true; const v = parseInt(b.slice(i, i + n) || '0', 2); i += n; return v; };
     const forme = lire(3), quatre = forme === 4, trois = quatre || forme === 3, neuf = trois || forme === 2; if (forme !== 1 && !neuf) return null;
     const n = lire(5), pl = { ronds: {}, liens: [], rds: [] }, but = {}, but2 = {}, depart = {}, id = k => 'N' + k, volume = neuf && lire(1) === 1, memoire = neuf ? lire(4) : 0, nr = neuf ? lire(3) : 0, simples = new Set(), mode = trois ? MODES[lire(2)] : '', pouvoirs = trois ? PUISSANTS.filter(() => lire(1)) : [];
-    if (n < 3 || n > 24 || (memoire && memoire < 3) || nr > 4) return null; if (volume) pl.volume = true; if (pouvoirs.length) pl.pouvoirs = pouvoirs;
+    if (n < 3 || n > 25 || (memoire && memoire < 3) || nr > 4) return null; if (volume) pl.volume = true; if (pouvoirs.length) pl.pouvoirs = pouvoirs;
     if (quatre) { const rivaux = PT.RIVAUX.map((_, i) => i).filter(() => lire(1)), g = lire(4); if (g > 12) return null; if (rivaux.length) pl.rivaux = rivaux; if (g) pl.gardien = TOUS[g - 1]; }
     for (let k = 0; k < n; k++) {
       const c = neuf ? 9 : 8; pl.ronds[id(k)] = volume ? [0, 0, 0].map(() => Math.round(lire(11) - 1024) / 100) : [lire(c) / 10, lire(c) / 10]; const g = lire(neuf ? 3 : 2), p = lire(4), q = lire(4);

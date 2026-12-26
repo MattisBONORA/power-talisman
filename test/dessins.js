@@ -9,11 +9,13 @@
     boeuf: ['#4f83cf', '#1d4a96', '#0b2453'], cheval: ['#918bdc', '#544cae', '#272166'], dragon: ['#d4504a', '#9c1a1e', '#520609'],
     chien: ['#d9ae2c', '#946a02', '#4a3300'], coq: ['#e08a45', '#b04e10', '#5f2503'], rat: ['#8b97a5', '#4c5866', '#232b35'],
     singe: ['#a57950', '#694222', '#351c09'], tigre: ['#4aa5ae', '#0d6470', '#04333b'], cochon: ['#d48aa3', '#a34566', '#571c33'],
-    blanc: ['#ffffff', '#e6e2d8', '#a8a294'], noir: ['#50545a', '#17191c', '#000000'], echange: ['#7fd0c4', '#1f8d84', '#0a4a46']
+    blanc: ['#ffffff', '#e6e2d8', '#a8a294'], noir: ['#50545a', '#17191c', '#000000'], echange: ['#7fd0c4', '#1f8d84', '#0a4a46'],
+    chimere: ['#e4f1ff', '#8fb6e2', '#37598f']      // seulement le talisman du treizième monde : elle ne se joue pas sur un plateau
   };
-  PT.NOMS = { lapin: 'Lapin', serpent: 'Serpent', mouton: 'Mouton', boeuf: 'Bœuf', cheval: 'Cheval', dragon: 'Dragon', chien: 'Chien', coq: 'Coq', rat: 'Rat', singe: 'Singe', tigre: 'Tigre', cochon: 'Cochon', blanc: 'Jeton blanc', noir: 'Jeton noir', echange: 'Jeton d\'échange' };
+  PT.NOMS = { lapin: 'Lapin', serpent: 'Serpent', mouton: 'Mouton', boeuf: 'Bœuf', cheval: 'Cheval', dragon: 'Dragon', chien: 'Chien', coq: 'Coq', rat: 'Rat', singe: 'Singe', tigre: 'Tigre', cochon: 'Cochon', blanc: 'Jeton blanc', noir: 'Jeton noir', echange: 'Jeton d\'échange', chimere: 'Chimère' };
 
   const FACE = {
+    chimere: [[1, '0,-32 -16,-26 -28,-15 -33,0 -31,14 -24,26 -12,34 0,38'], [3, '-13,-25 -31,-33 -26,-14'], [2, '-26,-16 -46,-14 -32,0'], [3, '-32,-3 -48,8 -30,13'], [2, '-31,10 -42,27 -23,24'], [3, '-25,21 -28,41 -12,32'], [2, '-14,30 -10,48 0,41 0,34'], [4, '0,-27 -12,-22 -9,-6 0,-9'], [3, '-12,-22 -25,-12 -23,-2 -9,-6'], [5, '0,-9 -9,-6 -7,11 0,11'], [4, '-9,-6 -23,-2 -21,12 -7,11'], [3, '-21,12 -7,11 -12,20 -17,24'], [5, '0,14 -7,11 -13,20 -9,28 0,25'], [3, '0,25 -9,28 -6,36 0,37'], [0, '0,9 -7,9 0,17'], [0, '-21,-5 -9,1 -17,5'], [0, '0,26 -8,28 -3,31 0,31']],
     lapin: [[4, '-3,-14 -13,-18 -21,-42 -15,-48 -6,-36'], [2, '-3,-14 -6,-36 -15,-48 -9,-22'], [4, '0,-16 -13,-18 -20,-4 -7,-4'], [3, '-20,-4 -21,10 -12,22 -7,-4'], [5, '0,-16 -7,-4 -5,16 0,16'], [4, '-7,-4 -12,22 -5,16'], [3, '-5,16 -12,22 -7,32 0,36 0,24'], [2, '-21,10 -17,24 -7,32 -12,22'], [0, '-17,0 -9,4 -15,7'], [0, '0,24 -5,18 0,17']],
     boeuf: [[4, '-9,-24 -24,-24 -38,-32 -43,-48 -28,-37 -11,-34'], [2, '-9,-24 -24,-24 -38,-32 -43,-48 -47,-30 -34,-17 -15,-16'], [2, '-16,-13 -40,-12 -33,-2 -18,-3'], [4, '0,-34 -11,-34 -16,-13 0,-8'], [3, '-16,-13 -18,-3 -13,20 -6,4 0,-8'], [5, '0,-8 -6,4 -8,22 0,22'], [2, '-6,4 -13,20 -8,22'], [4, '0,22 -13,20 -17,29 -12,39 0,43'], [0, '-13,28 -5,30 -9,35'], [0, '-15,-5 -7,0 -14,2']],
     mouton: [[4, '0,-28 -12,-26 -14,-10 0,-14'], [5, '0,-14 -7,-2 -6,20 0,24'], [3, '0,-14 -14,-10 -14,4 -7,-2'], [2, '-14,4 -11,24 -6,20 -7,-2'], [4, '0,24 -6,20 -11,24 -8,35 0,40'], [0, '-13,-3 -7,1 -13,3'], [0, '0,30 -5,27 0,27']],
@@ -40,6 +42,8 @@
     }
     const corne = d => `<g fill="none" stroke-linecap="round"><path d="${d}" stroke="${METAL[1]}" stroke-width="12"/><path d="${d}" stroke="${METAL[3]}" stroke-width="8.500"/><path d="${d}" stroke="${METAL[5]}" stroke-width="2.400" transform="translate(-1 -2)"/><path d="${d}" stroke="${METAL[1]}" stroke-width="8" stroke-dasharray="1.200 5.500" stroke-linecap="butt"/></g>`;
     const cornes = nom === 'mouton' ? corne('M-9 -23C-26 -38 -45 -22 -41 -2C-38 14 -20 14 -20 1C-20 -7 -29 -8 -30 -2') + `<g transform="scale(-1 1)">${corne('M-9 -23C-26 -38 -45 -22 -41 -2C-38 14 -20 14 -20 1C-20 -7 -29 -8 -30 -2')}</g>` : '';
+    /* la chimère : deux longues cornes de bouc derrière la crinière, une goutte de cristal au front */
+    if (nom === 'chimere') { const c = corne('M-10 -26C-12 -42 -24 -52 -37 -46C-46 -41 -45 -31 -38 -30'); return c + `<g transform="scale(-1 1)">${c}</g>` + FACE[nom].map(([t, p]) => poly(t, p) + poly(t ? Math.max(1, t - 1) : 0, reflet(p))).join('') + '<path d="M0 -27L-6 -18L0 -8Z" fill="#e9fbff"/><path d="M0 -27L6 -18L0 -8Z" fill="#7cc4ec"/>'; }
     return cornes + FACE[nom].map(([t, p]) => poly(t, p) + poly(t ? Math.max(1, t - 1) : 0, reflet(p))).join('');
   }
   const pierre = (nom, r) => { const [a, b, c] = PT.PIERRES[nom]; return `<radialGradient id="g-${nom}" cx=".36" cy=".3" r=".78"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`; };

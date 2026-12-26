@@ -30,12 +30,13 @@
   /* ---------- code d'un niveau : cases, traits, modèle et départ, tassés dans une suite de lettres ---------- */
   const TOUS = PT.JETONS_CODE = ['lapin', 'serpent', 'mouton', 'boeuf', 'cheval', 'dragon', 'chien', 'coq', 'rat', 'singe', 'tigre', 'cochon', 'blanc', 'noir', 'echange'];
   const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', TYPES = ['-', '!', '~', '>', '=', '@', '|', '/', '+', '*', '{', '}'], MODES = ['', 'miroir', 'double', 'passage'], PUISSANTS = ['lapin', 'boeuf', 'dragon'];
-  /* Trois écritures, de la plus ancienne à la plus récente, pour que tous les vieux codes marchent encore : 1 = premiers objets ; 2 = glace, portes, portails, roues, 3D, modèle caché ; 3 = jour et nuit, lianes, enclos, pouvoirs des animaux, modèle en miroir, double ou partiel. */
+  /* Trois écritures, de la plus ancienne à la plus récente, pour que tous les vieux codes marchent encore : 1 = premiers objets ; 2 = glace, portes, portails, roues, 3D, modèle caché ; 3 = jour et nuit, lianes, enclos, pouvoirs des animaux, modèle en miroir, double ou partiel ; 4 = la même que 3, avec les rivaux et le gardien de la clé. */
   PT.coder = (niv, nom = '') => {
     const pl = niv.plateau, ids = Object.keys(pl.ronds), x0 = Math.min(...ids.map(k => pl.ronds[k][0])), y0 = Math.min(...ids.map(k => pl.ronds[k][1])), roues = Object.values(pl.roues || {}), dans = (l, k) => !!l && l.includes(k); let b = '';
-    const trois = !!(pl.enclos || (pl.pouvoirs || []).length || niv.miroir || niv.but2 || niv.passage || pl.liens.some(s => /[+*{}]/.test(s)) || (pl.volume && (pl.rds.length || pl.cle || pl.leviers || pl.liens.some(s => !/-[^!]*$/.test(s))))), neuf = trois || !!(pl.volume || niv.memoire || pl.glace || pl.leviers || roues.length || pl.liens.some(s => /[@|/]/.test(s)));
+    const quatre = !!(pl.gardien || (pl.rivaux || []).length), trois = quatre || !!(pl.enclos || (pl.pouvoirs || []).length || niv.miroir || niv.but2 || niv.passage || pl.liens.some(s => /[+*{}]/.test(s)) || (pl.volume && (pl.rds.length || pl.cle || pl.leviers || pl.liens.some(s => !/-[^!]*$/.test(s))))), neuf = trois || !!(pl.volume || niv.memoire || pl.glace || pl.leviers || roues.length || pl.liens.some(s => /[@|/]/.test(s)));
     const ecrire = (v, n) => b += Math.max(0, Math.min(2 ** n - 1, Math.round(v))).toString(2).padStart(n, '0');
-    ecrire(trois ? 3 : neuf ? 2 : 1, 3); ecrire(ids.length, 5); if (neuf) { ecrire(pl.volume ? 1 : 0, 1); ecrire(niv.memoire || 0, 4); ecrire(roues.length, 3); } if (trois) { ecrire(niv.miroir ? 1 : niv.but2 ? 2 : niv.passage ? 3 : 0, 2); for (const p of PUISSANTS) ecrire(PT.pouvoir(pl, p) ? 1 : 0, 1); }
+    ecrire(quatre ? 4 : trois ? 3 : neuf ? 2 : 1, 3); ecrire(ids.length, 5); if (neuf) { ecrire(pl.volume ? 1 : 0, 1); ecrire(niv.memoire || 0, 4); ecrire(roues.length, 3); } if (trois) { ecrire(niv.miroir ? 1 : niv.but2 ? 2 : niv.passage ? 3 : 0, 2); for (const p of PUISSANTS) ecrire(PT.pouvoir(pl, p) ? 1 : 0, 1); }
+    if (quatre) { PT.RIVAUX.forEach((_, i) => ecrire(dans(pl.rivaux, i) ? 1 : 0, 1)); ecrire(TOUS.indexOf(pl.gardien) + 1, 4); }
     for (const k of ids) {
       if (pl.volume) pl.ronds[k].forEach(v => ecrire((v + 10.24) * 100, 11)); else { ecrire((pl.ronds[k][0] - x0) * 10, neuf ? 9 : 8); ecrire((pl.ronds[k][1] - y0) * 10, neuf ? 9 : 8); }
       ecrire(pl.rds.includes(k) ? 1 : k === pl.monstre ? 2 : k === pl.cle ? 3 : dans(pl.leviers, k) ? 4 : dans(pl.glace, k) ? 5 : pl.enclos && pl.enclos[k] ? 6 : 0, neuf ? 3 : 2); ecrire(TOUS.indexOf(niv.but[k]) + 1, 4); ecrire(TOUS.indexOf(niv.depart[k]) + 1, 4);
@@ -52,9 +53,10 @@
     if (typeof code !== 'string' || code.length > 600 || /[^\w-]/.test(code)) return null;
     const b = [...code].map(c => ALPHA.indexOf(c).toString(2).padStart(6, '0')).join(''); let i = 0, court = false;
     const lire = n => { if (i + n > b.length) court = true; const v = parseInt(b.slice(i, i + n) || '0', 2); i += n; return v; };
-    const forme = lire(3), trois = forme === 3, neuf = trois || forme === 2; if (forme !== 1 && !neuf) return null;
+    const forme = lire(3), quatre = forme === 4, trois = quatre || forme === 3, neuf = trois || forme === 2; if (forme !== 1 && !neuf) return null;
     const n = lire(5), pl = { ronds: {}, liens: [], rds: [] }, but = {}, but2 = {}, depart = {}, id = k => 'N' + k, volume = neuf && lire(1) === 1, memoire = neuf ? lire(4) : 0, nr = neuf ? lire(3) : 0, simples = new Set(), mode = trois ? MODES[lire(2)] : '', pouvoirs = trois ? PUISSANTS.filter(() => lire(1)) : [];
-    if (n < 3 || n > 24 || (memoire && memoire < 3) || nr > 4) return null; if (volume) pl.volume = true; if (pouvoirs.length) pl.pouvoirs = pouvoirs;
+    if (n < 3 || n > 25 || (memoire && memoire < 3) || nr > 4) return null; if (volume) pl.volume = true; if (pouvoirs.length) pl.pouvoirs = pouvoirs;
+    if (quatre) { const rivaux = PT.RIVAUX.map((_, i) => i).filter(() => lire(1)), g = lire(4); if (g > 12) return null; if (rivaux.length) pl.rivaux = rivaux; if (g) pl.gardien = TOUS[g - 1]; }
     for (let k = 0; k < n; k++) {
       const c = neuf ? 9 : 8; pl.ronds[id(k)] = volume ? [0, 0, 0].map(() => Math.round(lire(11) - 1024) / 100) : [lire(c) / 10, lire(c) / 10]; const g = lire(neuf ? 3 : 2), p = lire(4), q = lire(4);
       if (g > (trois ? 6 : 5) || (volume && g && g !== 2 && !trois) || (volume && g === 5)) return null; if (!g) simples.add(k); if (g === 4) (pl.leviers = pl.leviers || []).push(id(k)); if (g === 5) (pl.glace = pl.glace || []).push(id(k));
@@ -75,6 +77,8 @@
     const A = Object.values(but).sort(), B = Object.values(depart).sort(), C = Object.values(but2).sort(), P = Object.values(pl.ronds), partiel = mode === 'passage';
     if (court || B.length < 2 || !A.length || (partiel ? A.some(p => !B.includes(p)) : A.join() !== B.join()) || (mode === 'double' && C.join() !== B.join()) || new Set(B).size !== B.length || new Set(A).size !== A.length || !A.some(PT.estAnimal)) return null;
     if (pl.enclos && [but, but2, depart].some(o => Object.keys(o).some(k => pl.enclos[k] && pl.enclos[k] !== o[k]))) return null;
+    if (pl.gardien && (!pl.cle || !B.includes(pl.gardien))) return null;
+    if (pl.rivaux && (PT.couples(pl).flat().some(p => !B.includes(p)) || [but, but2, depart].some(o => PT.querelle(pl, o)))) return null;
     if (P.some((p, x) => P.some((q, y) => y > x && Math.hypot(...p.map((v, i) => v - q[i])) < 3))) return null; PT.preparer(pl);
     return { nom: nom.replace(/[\u0000-\u001f\u007f-\u009f]/g, ''), memoire: memoire || undefined, ...(mode === 'miroir' ? { miroir: true } : mode === 'double' ? { but2 } : partiel ? { passage: true } : {}), plateau: pl, but, depart };
   };

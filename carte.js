@@ -4,9 +4,12 @@
   const NB = 25, { sin, cos, PI, abs, sign, hypot, min, max, round } = Math, f = v => Math.round(v * 10) / 10;
   /* pour chaque monde : de quel côté part la route, forme des virages, longues lignes plus ou moins plates, largeur en bas et en haut */
   const ALLURE = [[1, .86, .62, 1, 1], [-1, .95, .5, .9, 1], [1, .78, .66, 1, .9], [-1, 1, .44, 1, 1], [1, .72, .7, 1, 1], [-1, .92, .55, .94, 1], [1, .84, .6, 1, .92], [-1, .76, .68, 1, 1], [1, 1, .4, 1, .94], [-1, .88, .58, .92, 1], [1, .8, .62, 1, 1], [-1, .9, .52, 1, .86]];
-  /* le sol de chaque monde : couleur en bas, couleur en haut */
-  const SOLS = [['#5b371a', '#9a6a35'], ['#2c7a62', '#79b480'], ['#8d4a4c', '#d08a5c'], ['#3b347f', '#7a70c4'], ['#6f5a34', '#b7924f'], ['#b04a34', '#efa45c'], ['#4f5599', '#a08fc0'], ['#2b7484', '#68b4a8'], ['#1f6238', '#5da454'], ['#b87636', '#eabb6e'], ['#3f8bab', '#a8d8e6'], ['#74202b', '#cf5a42']];
-  const HEX = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mele = (a, b, t) => { const x = HEX(a), y = HEX(b); return '#' + x.map((v, i) => round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const HEX = c => c.length < 6 ? [1, 2, 3].map(i => parseInt(c[i] + c[i], 16)) : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mele = (a, b, t) => { const x = HEX(a), y = HEX(b); return '#' + x.map((v, i) => round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  /* le sol de chaque monde est la laque de ses plateaux : couleur en bas, couleur en haut */
+  const SOLS = PT.UNIVERS.map(U => [mele(U.laque[2], U.laque[1], .5), mele(U.laque[1], '#c9974a', .12)]);
+  /* tout le paysage passe à la laque et à l'or : chaque couleur garde sa clarté et un peu de sa teinte, le reste devient laque sombre, émail du monde, or, puis or pâle */
+  const MARCHES = [0, .14, .34, .5, .66, .84, 1], GAMMES = PT.UNIVERS.map(U => { const e = PT.PIERRES[U.animal]; return [U.laque[0], mele(U.laque[2], e[2], .5), mele(e[1], '#ffffff', .05), mele(e[0], '#d9a955', .22), mele(e[0], '#eec981', .66), '#f3d592', '#fff3d2']; }), deja = PT.UNIVERS.map(() => ({}));
+  const laquer = (s, w, garde = .36) => s.replace(/#(?:[0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z])/gi, c => deja[w][c + garde] || (deja[w][c + garde] = (() => { const [r, g, b] = HEX(c), v = (r * .3 + g * .59 + b * .11) / 255; let i = 0; while (i < 5 && v > MARCHES[i + 1]) i++; return mele(mele(GAMMES[w][i], GAMMES[w][i + 1], min(1, (v - MARCHES[i]) / (MARCHES[i + 1] - MARCHES[i]))), c, garde); })()));
 
   /* ---------- le tracé ---------- */
   PT.grandeCarte = (l, h) => {
@@ -29,19 +32,21 @@
     }
     mondes[0].bas = total; mondes[0].h = total - mondes[0].haut; mondes[11].haut = 0; mondes[11].h = mondes[11].bas;
     const au = g => { const m = mondes[g / NB | 0]; return m.etapes[g % NB]; };
+    /* du talisman d'un monde au premier niveau du suivant : la corde ondule un peu à travers les nuages */
+    const passage = w => { const [x0, y0] = mondes[w - 1].etapes[NB - 1], [x1, y1] = mondes[w].etapes[0], c = w % 2 ? 1 : -1, r = []; for (let i = 0; i < 24; i++) { const t = i / 24; r.push([x0 + (x1 - x0) * t + c * pion * .3 * sin(2 * PI * t) * sin(PI * t), y0 + (y1 - y0) * t]); } return r; };
     /* le bout de route entre deux étapes, comptées de 0 à 299 */
-    const entre = (a, b) => { if (a > b) return entre(b, a).reverse(); const r = []; for (let g = a; g < b; g++) { const m = mondes[g / NB | 0], i = g % NB; if (i < NB - 1) r.push(...m.points.slice(m.rangs[i], m.rangs[i + 1] + 1)); else r.push(m.etapes[i], mondes[m.w + 1].etapes[0]); } return r.length ? r : [au(a)]; };
+    const entre = (a, b) => { if (a > b) return entre(b, a).reverse(); const r = []; for (let g = a; g < b; g++) { const m = mondes[g / NB | 0], i = g % NB; if (i < NB - 1) r.push(...m.points.slice(m.rangs[i], m.rangs[i + 1] + 1)); else r.push(...passage(m.w + 1), mondes[m.w + 1].etapes[0]); } return r.length ? r : [au(a)]; };
     /* la route d'un monde, avec le passage de la porte qui vient du monde d'avant ; `i` : jusqu'à quelle étape */
-    const route = (w, i = NB - 1) => { const m = mondes[w], debut = w ? [mondes[w - 1].etapes[NB - 1]] : []; return i < 0 ? [] : debut.concat(m.points.slice(0, m.rangs[i] + 1)); };
-    return { l, h: total, pion, cx, large, porte, mondes, au, entre, route };
+    const route = (w, i = NB - 1) => { const m = mondes[w], debut = w ? passage(w) : []; return i < 0 ? [] : debut.concat(m.points.slice(0, m.rangs[i] + 1)); };
+    return { l, h: total, pion, cx, large, porte, mondes, au, entre, route, passage };
   };
-  const chemin = P => P.length ? 'M' + P.filter((_, i) => i % 3 === 0 || i === P.length - 1).map(q => f(q[0]) + ' ' + f(q[1])).join('L') : '';
+  const chemin = P => P.length ? 'M' + P.filter((_, i) => i < 30 || i % 3 === 0 || i === P.length - 1).map(q => f(q[0]) + ' ' + f(q[1])).join('L') : '';
   /* les torons du cordon : de petits traits en biais, tous les `pas` pixels */
   const torons = (P, pas, e) => { let d = '', reste = 0; for (let i = 1; i < P.length; i++) { const [x, y] = P[i - 1], dx = P[i][0] - x, dy = P[i][1] - y, L = hypot(dx, dy); if (!L) continue; const u = dx / L, v = dy / L; while (reste <= L) { const a = x + u * reste, b = y + v * reste; d += `M${f(a - v * e - u * e * .55)} ${f(b + u * e - v * e * .55)}L${f(a + v * e + u * e * .55)} ${f(b - u * e + v * e * .55)}`; reste += pas; } reste -= L; } return d; };
 
   /* ---------- les objets du paysage : volumes à facettes, une face claire, une face sombre, un filet d'or ---------- */
   const or = a => `rgb(247 222 160/${a})`, P = (p, c, o = '') => `<path d="M${p.map(q => f(q[0]) + ' ' + f(q[1])).join('L')}Z" fill="${c}" ${o}/>`, T = (p, a = .55, e = 1.2) => `<path d="M${p.map(q => f(q[0]) + ' ' + f(q[1])).join('L')}" fill="none" stroke="${or(a)}" stroke-width="${f(e)}" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const O = (x, y, r, c, o = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" ${o}/>`, E = (x, y, a, b, c, o = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a)}" ry="${f(b)}" fill="${c}" ${o}/>`, ombre = (x, y, s) => E(x, y, s * .5, s * .13, '#000', 'opacity=".22"');
+  const O = (x, y, r, c, o = '') => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${c}" ${o}/>`, E = (x, y, a, b, c, o = '') => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(a)}" ry="${f(b)}" fill="${c}" ${o}/>`, ombre = (x, y, s) => E(x, y, s * .5, s * .13, '#000', 'opacity=".35" stroke="none"');
   /* un bloc : largeur a, hauteur b, moitié claire, moitié sombre */
   const bloc = (x, y, a, b, c1, c2) => P([[x - a, y], [x - a, y - b], [x, y - b], [x, y]], c1) + P([[x, y], [x, y - b], [x + a, y - b], [x + a, y]], c2), toit = (x, y, a, b, c1, c2, d = 0) => P([[x - a, y], [x - d, y - b], [x, y - b], [x, y]], c1) + P([[x, y], [x, y - b], [x + d, y - b], [x + a, y]], c2) + T([[x - a, y], [x - d, y - b], [x + d, y - b], [x + a, y]], .7);
   const rocher = (c1, c2, c3) => (x, y, s) => P([[x - s * .5, y], [x - s * .42, y - s * .34], [x - s * .12, y - s * .58], [x, y]], c1) + P([[x, y], [x - s * .12, y - s * .58], [x + s * .26, y - s * .44], [x + s * .5, y]], c2) + P([[x - s * .42, y - s * .34], [x - s * .12, y - s * .58], [x + s * .26, y - s * .44], [x - s * .02, y - s * .3]], c3) + T([[x - s * .42, y - s * .34], [x - s * .12, y - s * .58], [x + s * .26, y - s * .44]], .5);
@@ -110,7 +115,7 @@
     [rangees(46, 92, .5)]
   ];
   /* ---------- les petits riens : cailloux, fleurs, clous, étoiles… semés partout, jamais sur la route ---------- */
-  const caillou = (c1, c2) => (x, y, s) => E(x, y, s * .5, s * .13, '#000', 'opacity=".18"') + P([[x - s * .45, y], [x - s * .3, y - s * .34], [x + s * .04, y - s * .42], [x, y]], c1) + P([[x, y], [x + s * .04, y - s * .42], [x + s * .4, y - s * .2], [x + s * .45, y]], c2);
+  const caillou = (c1, c2) => (x, y, s) => E(x, y, s * .5, s * .13, '#000', 'opacity=".3" stroke="none"') + P([[x - s * .45, y], [x - s * .3, y - s * .34], [x + s * .04, y - s * .42], [x, y]], c1) + P([[x, y], [x + s * .04, y - s * .42], [x + s * .4, y - s * .2], [x + s * .45, y]], c2);
   const fleur = (c1, c2) => (x, y, s) => T([[x, y], [x, y - s * .55]], .35, 1.6) + [...Array(5)].map((_, i) => { const a = i * 2 * PI / 5 - PI / 2; return O(x + s * .19 * cos(a), y - s * .7 + s * .19 * sin(a), s * .15, i % 2 ? c1 : c2); }).join('') + O(x, y - s * .7, s * .11, '#ffe6a0');
   const losange = (c1, c2) => (x, y, s) => P([[x - s * .3, y - s * .4], [x, y - s * .85], [x, y]], c1) + P([[x, y], [x, y - s * .85], [x + s * .3, y - s * .4]], c2), feu = (x, y, s) => `<path d="M${f(x)} ${f(y - s)}L${f(x + s * .13)} ${f(y - s * .63)}L${f(x + s * .5)} ${f(y - s * .5)}L${f(x + s * .13)} ${f(y - s * .37)}L${f(x)} ${f(y)}L${f(x - s * .13)} ${f(y - s * .37)}L${f(x - s * .5)} ${f(y - s * .5)}L${f(x - s * .13)} ${f(y - s * .63)}Z" fill="#fff3cf" opacity=".85"/>`;
   const piece = (x, y, s) => E(x, y - s * .1, s * .34, s * .16, '#8a5f1e') + E(x, y - s * .2, s * .34, s * .16, '#f0c766') + `<rect x="${f(x - s * .08)}" y="${f(y - s * .24)}" width="${f(s * .16)}" height="${f(s * .08)}" fill="#8a5f1e"/>`, cercle = (c, a) => (x, y, s) => `<ellipse cx="${f(x)}" cy="${f(y - s * .2)}" rx="${f(s * .5)}" ry="${f(s * .17)}" fill="none" stroke="${c}" stroke-width="1.600" opacity="${a}"/><ellipse cx="${f(x)}" cy="${f(y - s * .2)}" rx="${f(s * .26)}" ry="${f(s * .08)}" fill="none" stroke="${c}" stroke-width="1.300" opacity="${a}"/>`;
@@ -133,19 +138,21 @@
   };
   /* les nuages au pied du monde w : ceux du fond, sous le cordon, et deux grands bancs devant, qui s'écartent quand le monde s'ouvre */
   PT.nuages = (C, w) => {
-    const m = C.mondes[w], { l, cx, pion } = C, y = m.bas, r = PT.hasard(w * 977 + 5), a = mele(SOLS[w - 1][1], '#fff6e4', .62), b = mele(SOLS[w][0], '#fff6e4', .5), z = mele(SOLS[w][0], SOLS[w - 1][1], .5), id = 'nue' + w, large = l + pion * 6;
-    const deg = `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#fffaf0"/><stop offset=".55" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="${id}b" x2="0" y2="1"><stop stop-color="${mele(a, '#ffffff', .25)}"/><stop offset="1" stop-color="${mele(z, a, .5)}"/></linearGradient></defs>`, g = pion * 1.2, bout = pion * 3.4;
+    const m = C.mondes[w], { l, cx, pion } = C, y = m.bas, r = PT.hasard(w * 977 + 5), id = 'nue' + w, large = l + pion * 6;
+    const N = SOLS[w], em = PT.PIERRES[PT.UNIVERS[w].animal], deg = `<defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#fbe6ad"/><stop offset=".5" stop-color="#dcae58"/><stop offset="1" stop-color="${mele('#9a6a2a', N[0], .25)}"/></linearGradient><linearGradient id="${id}b" x2="0" y2="1"><stop stop-color="${mele(em[0], '#e9c274', .22)}"/><stop offset="1" stop-color="${mele(em[1], em[2], .45)}"/></linearGradient><linearGradient id="${id}c" x2="0" y2="1"><stop stop-color="${mele(em[1], N[1], .3)}"/><stop offset="1" stop-color="${mele(em[2], N[0], .5)}"/></linearGradient></defs>`, g = pion * 1.2, bout = pion * 3.4;
     return { haut: y - pion * 2.6, h: pion * 5.2, ecart: g + pion * .7,
-      fond: deg + `<g opacity=".92">${banc(-pion, l + pion, y - pion * .28, pion * .9, pion * 1.5, r, `url(#${id}b)`, .5)}${banc(-pion * 1.4, l + pion, y + pion * .3, pion * .7, pion * 1.25, r, `url(#${id}b)`, .6)}</g>`,
+      fond: deg + banc(-pion * 1.2, l + pion, y - pion * .62, pion * .95, pion * 1.7, r, `url(#${id}c)`, .55) + banc(-pion, l + pion * 1.3, y - pion * .08, pion * .95, pion * 1.45, r, `url(#${id}b)`, .7) + banc(-pion * 1.5, l + pion, y + pion * .48, pion * .8, pion * 1.25, r, `url(#${id}b)`, .8),
       gauche: banc(-bout, cx - g * 1.25, y - pion * .12, pion * .95, pion * 1.35, r, `url(#${id})`) + banc(-bout, cx - g * 1.35, y + pion * .5, pion * .7, pion * 1.1, r, `url(#${id})`),
       droite: banc(cx + g * 1.25, l + bout, y - pion * .02, pion * .95, pion * 1.35, r, `url(#${id})`) + banc(cx + g * 1.5, l + bout, y + pion * .56, pion * .7, pion * 1.1, r, `url(#${id})`) };
   };
 
+  /* le cadre d'un panneau de laque : un double filet d'or sur les côtés, une volute dans chaque coin, comme sur les plateaux */
+  const cadre = (m, l, pion) => { const a = pion * .16, b = pion * .27, y0 = m.haut + (m.w < 11 ? pion * .75 : pion * 1.9), y1 = m.bas - pion * (m.w ? .75 : 2.2), q = pion * .5; let d = ''; for (const [X, sx] of [[0, 1], [l, -1]]) for (const [Y, sy] of [[y0, 1], [y1, -1]]) { const p = (x, y) => f(X + sx * x) + ' ' + f(Y + sy * y); d += `M${p(a, (y1 - y0) / 2)}L${p(a, q)}Q${p(a, 0)} ${p(a + q, 0)}L${p(a + q * 2.4, 0)}M${p(b, (y1 - y0) / 2)}L${p(b, q * 1.15)}Q${p(b, q * .24)} ${p(b + q * .9, q * .24)}L${p(b + q * 2.1, q * .24)}M${p(b + q * .35, q * 2)}L${p(b + q * .35, q * 1.15)}Q${p(b + q * .35, q * .6)} ${p(b + q * .9, q * .6)}L${p(b + q * 1.5, q * .6)}Q${p(b + q * 1.85, q * .6)} ${p(b + q * 1.85, q * .95)}Q${p(b + q * 1.85, q * 1.25)} ${p(b + q * 1.5, q * 1.25)}Q${p(b + q * 1.25, q * 1.25)} ${p(b + q * 1.25, q * 1)}`; } return `<path d="${d}" fill="none" stroke="#dcb264" stroke-opacity=".75" stroke-width="1.600" stroke-linecap="round"/>`; };
   /* ---------- le paysage d'un monde, en coordonnées de la carte ---------- */
   PT.paysage = (C, w) => {
     const m = C.mondes[w], { l, pion } = C, r = PT.hasard(w * 131 + 7), route = C.route(w).concat(w < 11 ? [[C.cx, m.haut - 40]] : []).filter((_, i) => i % 6 === 0), mis = [];
     const avant = w ? SOLS[w - 1][1] : SOLS[0][0], apres = w < 11 ? SOLS[w + 1][0] : SOLS[11][1], id = 'sol' + w;
-    let s = `<defs><linearGradient id="${id}" x2="0" y1="1" y2="0"><stop stop-color="${mele(avant, SOLS[w][0], .5)}"/><stop offset=".14" stop-color="${SOLS[w][0]}"/><stop offset=".86" stop-color="${SOLS[w][1]}"/><stop offset="1" stop-color="${mele(SOLS[w][1], apres, .5)}"/></linearGradient><radialGradient id="lueur${w}"><stop stop-color="#fff4d0" stop-opacity=".2"/><stop offset="1" stop-color="#fff4d0" stop-opacity="0"/></radialGradient></defs><rect y="${f(m.haut)}" width="${l}" height="${f(m.h + 1)}" fill="url(#${id})"/>` + RELIEFS[w].map(q => q(m, l, r)).join('') + (w && w !== 4 ? MOTIFS[w](m, l, r) : '');
+    let s = `<defs><linearGradient id="${id}" x2="0" y1="1" y2="0"><stop stop-color="${mele(avant, SOLS[w][0], .5)}"/><stop offset=".14" stop-color="${SOLS[w][0]}"/><stop offset=".86" stop-color="${SOLS[w][1]}"/><stop offset="1" stop-color="${mele(SOLS[w][1], apres, .5)}"/></linearGradient><radialGradient id="lueur${w}"><stop stop-color="#fff4d0" stop-opacity=".2"/><stop offset="1" stop-color="#fff4d0" stop-opacity="0"/></radialGradient></defs><rect y="${f(m.haut)}" width="${l}" height="${f(m.h + 1)}" fill="url(#${id})"/>` + laquer(RELIEFS[w].map(q => q(m, l, r)).join(''), w, .12) + MOTIFS[w](m, l, r) + cadre(m, l, pion);
     /* de douces taches de lumière au creux des virages */
     m.etapes.forEach(([x, y], i) => { if (i % 6 === 3) s += E(x < C.cx ? x + pion * 1.6 : x - pion * 1.6, y, pion * 3.2, pion * 1.3, `url(#lueur${w})`); });
     const L = OBJETS[w], somme = L.reduce((a, o) => a + o[1], 0), tirer = () => { let v = r() * somme, i = 0; while ((v -= L[i][1]) > 0) i++; return L[i][0]; };
@@ -153,7 +160,7 @@
     for (const [taille, essais] of [[pion * 2.7, 90], [pion * 2.05, 160], [pion * 1.5, 260], [pion * 1.05, 320], [pion * .7, 260]]) for (let k = 0; k < essais * max(1, min(2, l / 800)); k++) { const x = r() * l, y = m.haut + r() * m.h, q = taille * (.88 + r() * .24); if (libre(x, y, q)) mis.push({ x, y, q, o: tirer() }); }
     /* les petits riens, par petits groupes */
     const semis = MENUS[w]; for (let k = 0, n = l * m.h / 5200; k < n; k++) { const x0 = r() * l, y0 = m.haut + r() * m.h, o = semis[r() * semis.length | 0], nb = 1 + (r() * 2.6 | 0); for (let i = 0; i < nb; i++) { const x = x0 + (r() - .5) * pion * 1.1, y = y0 + (r() - .5) * pion * .6, q = pion * (.2 + r() * .16); if (y - q > m.haut + pion * .4 && y < m.bas - pion * .5 && !route.some(p => hypot(p[0] - x, p[1] - y + q * .4) < pion * .6 + q * .4) && !mis.some(z => z.q > pion * .5 ? abs(z.x - x) < z.q * .42 && y > z.y - z.q * .95 && y < z.y + 5 : hypot(z.x - x, z.y - y) < q * .8)) mis.push({ x, y, q, o }); } }
-    return s + mis.sort((a, b) => a.y - b.y).map(o => o.o(o.x, o.y, o.q)).join('');
+    return s + `<g stroke="#e3b965" stroke-opacity=".8" stroke-width="${f(pion * .017)}" stroke-linejoin="round">${laquer(mis.sort((a, b) => a.y - b.y).map(o => o.o(o.x, o.y, o.q)).join(''), w)}</g>`;
   };
   /* le cordon : une ombre, une âme, des torons ; la partie déjà faite brille */
   PT.cordon = (C, w, jusque) => {

@@ -3,17 +3,17 @@
 (function (PT) {
   /* laque : [fond, plateau clair, plateau sombre, creux] ; ton : transposition et vitesse de la musique, timbre de la mélodie */
   PT.UNIVERS = [
-    { animal: 'rat', titre: 'Le grenier', dit: 'Les premiers objets', neuf: { 4: 'blanc', 8: 'rds', 13: 'noir', 18: 'pont' }, laque: ['#170e06', '#5a3d1c', '#33210f', '#1b1108'], ton: [0, 1, 'triangle'] },
-    { animal: 'mouton', titre: 'Les collines', dit: 'Sens uniques et échanges', neuf: { 3: 'sens', 8: 'echange', 13: 'monstre', 18: 'passage' }, laque: ['#061c1c', '#1c5a52', '#0f3835', '#0a2625'], ton: [3, .94, 'sine'] },
-    { animal: 'cochon', titre: 'Le verger', dit: 'Enclos, traits rouges et cadenas', neuf: { 3: 'enclos', 9: 'rouge', 15: 'verrou' }, laque: ['#1d0b14', '#6a2f42', '#3c1a28', '#230d17'], ton: [5, 1.02, 'triangle'] },
-    { animal: 'lapin', titre: 'La lune', dit: 'Le saut et les portails', neuf: { 3: 'saut', 10: 'portail' }, laque: ['#0d0a20', '#40337a', '#221b48', '#130f2b'], ton: [-2, .88, 'sine'] },
-    { animal: 'chien', titre: 'La citadelle', dit: 'Portes, leviers et flèches', neuf: { 3: 'porte', 11: 'fleche' }, laque: ['#120f0a', '#594d2c', '#322b18', '#1a160c'], ton: [-4, 1, 'sawtooth'] },
-    { animal: 'coq', titre: 'L\'aurore', dit: 'Le jour, la nuit et le miroir', neuf: { 3: 'astre', 12: 'miroir' }, laque: ['#1f0c07', '#7a3a1c', '#451f10', '#260f08'], ton: [2, 1.06, 'triangle'] },
-    { animal: 'cheval', titre: 'La steppe', dit: 'Les rouages et les doubles modèles', neuf: { 3: 'roue', 13: 'double' }, laque: ['#0c0e22', '#3a3f7d', '#1f2349', '#11142c'], ton: [-3, 1.1, 'triangle'] },
+    { animal: 'rat', titre: 'Le grenier', dit: 'La pyramide et les règles de base', neuf: { 4: 'blanc', 5: 'pont', 8: 'noir', 10: 'rds', 14: 'rouge', 17: 'fleche', 25: 'monstre' }, laque: ['#170e06', '#5a3d1c', '#33210f', '#1b1108'], ton: [0, 1, 'triangle'] },
+    { animal: 'mouton', titre: 'Les collines', dit: 'D\'autres formes, et des rivaux', neuf: { 3: 'echange', 9: 'rivaux', 17: 'sens' }, laque: ['#061c1c', '#1c5a52', '#0f3835', '#0a2625'], ton: [3, .94, 'sine'] },
+    { animal: 'cochon', titre: 'Le verger', dit: 'L\'enclos et le gardien de la clé', neuf: { 3: 'enclos', 11: 'verrou' }, laque: ['#1d0b14', '#6a2f42', '#3c1a28', '#230d17'], ton: [5, 1.02, 'triangle'] },
+    { animal: 'lapin', titre: 'La lune', dit: 'Le saut et les portails', neuf: { 3: 'saut', 13: 'portail' }, laque: ['#0d0a20', '#40337a', '#221b48', '#130f2b'], ton: [-2, .88, 'sine'] },
+    { animal: 'chien', titre: 'La citadelle', dit: 'Les portes et la glace', neuf: { 3: 'porte', 14: 'glace' }, laque: ['#120f0a', '#594d2c', '#322b18', '#1a160c'], ton: [-4, 1, 'sawtooth'] },
+    { animal: 'coq', titre: 'L\'aurore', dit: 'Le jour, la nuit et le passage', neuf: { 3: 'astre', 13: 'passage' }, laque: ['#1f0c07', '#7a3a1c', '#451f10', '#260f08'], ton: [2, 1.06, 'triangle'] },
+    { animal: 'cheval', titre: 'La steppe', dit: 'Les rouages et les doubles modèles', neuf: { 3: 'roue', 14: 'double' }, laque: ['#0c0e22', '#3a3f7d', '#1f2349', '#11142c'], ton: [-3, 1.1, 'triangle'] },
     { animal: 'boeuf', titre: 'Les rizières', dit: 'Le bœuf pousse', neuf: { 3: 'pousse' }, laque: ['#05161c', '#1d5468', '#0f3340', '#09212a'], ton: [4, .92, 'sine'] },
     { animal: 'singe', titre: 'La jungle', dit: 'Les lianes', neuf: { 3: 'liane' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
     { animal: 'serpent', titre: 'Le désert', dit: 'Les plateaux en 3D', neuf: { 3: 'volume' }, laque: ['#1c1006', '#74501f', '#422c11', '#241707'], ton: [-1, .96, 'sawtooth'] },
-    { animal: 'tigre', titre: 'Le sommet', dit: 'La glace', neuf: { 3: 'glace' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
+    { animal: 'tigre', titre: 'Le sommet', dit: 'Le miroir de glace', neuf: { 3: 'miroir' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
     { animal: 'dragon', titre: 'Le palais céleste', dit: 'Le vol du dragon', neuf: { 3: 'vol' }, laque: ['#1a0608', '#6d1f26', '#3e1015', '#22080b'], ton: [-5, 1.04, 'triangle'] }
   ];
   const f = v => Math.round(v * 10) / 10, or = a => `rgb(236 200 124/${a})`;

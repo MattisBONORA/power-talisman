@@ -127,7 +127,7 @@
   let carte = null, marche = 0;
   /* où en est le joueur dans ce monde : le niveau qui l'attend, sinon le premier pas encore réussi */
   const etapeDe = m => { const q = reprise(); if (q.mode === 'saga' && q.sm === m) return q.si; const i = RANGS.find(i => !rec(m, i)); return i === undefined ? NIVEAUX - 1 : i; };
-  const annonce = (m, i) => { const n = PT.UNIVERS[m].neuf[i + 1]; if (n) return 'Nouveauté : ' + regleDe(n)[1].toLowerCase(); return [...PT.objetsDe(PT.nivSaga(m, i))].map(o => regleDe(o)[1]).sort((a, b) => /^Le jeton/.test(a) - /^Le jeton/.test(b)).slice(0, 3).map((t, k) => k ? t[0].toLowerCase() + t.slice(1) : t).join(', ') || 'Rien que des talismans'; };
+  const annonce = (m, i) => { if (i === NIVEAUX - 1) return 'Niveau monstre : très dur à finir'; const n = PT.UNIVERS[m].neuf[i + 1]; if (n) return 'Nouveauté : ' + regleDe(n)[1].toLowerCase(); const l = [...PT.objetsDe(PT.nivSaga(m, i))].map(o => regleDe(o)[1]).sort((a, b) => /^Le jeton/.test(a) - /^Le jeton/.test(b)).map(t => t.replace(/^RDS, .*/, 'RDS').replace(/^(Les? |La |L')/, '')); let s = ''; for (const t of l) if ((s + t).length < 38) s += (s ? ', ' : '') + (/^RDS/.test(t) ? t : t.toLowerCase()); return s ? s[0].toUpperCase() + s.slice(1) : 'Rien que des talismans'; };
   /* la grande carte : trois couches (terres, cordon, étapes) dans une vue qui défile du premier monde, en bas, au dernier, tout en haut */
   let toile = null, moiG = 0, couches = {}, regard = 0;
   const couleur = (m, i) => { const n = PT.nivSaga(m, i); return PT.UNIVERS[m].neuf[i + 1] ? 'nouveau' : n.memoire || n.miroir || n.but2 || n.passage ? 'jeu' : i > 19 ? 'dur' : ''; };
@@ -167,14 +167,19 @@
   const poserHeros = g => { const [x, y] = carte.au(g); $('heros').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
   const placerHeros = g => { const e = $('heros'), a = PT.UNIVERS[g / NIVEAUX | 0].animal; if (!e) return; moiG = g; if (e.dataset.a !== a) { e.dataset.a = a; e.innerHTML = medaille(a) + '<i></i>'; $('retrouver').innerHTML = medaille(a); } poserHeros(g); e.querySelector('i').textContent = g % NIVEAUX + 1; marquer(); };
   /* le jeton du joueur avance le long du cordon jusqu'au niveau suivant ; toucher la carte arrête le lancement automatique */
+  /* le monde suivant s'ouvre : ses nuages, encore fermés, s'écartent devant le jeton */
+  function ecarter(m) {
+    if (!couches[m]) peindre(m); const n = $('nuees').querySelector(`[data-w="${m}"]`); if (!n) return; const B = [...n.querySelectorAll('.banc')];
+    B.forEach(b => b.style.transition = 'none'); n.classList.add('clos'); n.getBoundingClientRect(); setTimeout(() => { B.forEach(b => b.style.transition = ''); n.classList.remove('clos'); bruit(196, .9, .05); bruit(294, .9, .05, .25); }, 380);
+  }
   function marcher(a, b, puis) {
-    const e = $('heros'), moi = ++marche; if (!e) return puis(); placerHeros(a); const long = b % NIVEAUX ? 760 : 1500, fin = () => { if (moi !== marche || ecran !== 'accueil' || page !== 'niveaux') return; placerHeros(b); bruit(587, .2, .09); bruit(880, .3, .07, .1); setTimeout(() => { if (moi === marche && ecran === 'accueil' && page === 'niveaux' && !document.querySelector('dialog[open]')) puis(); }, 520); };
-    monter(b); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { poserHeros(b); e.animate(carte.entre(a, b).filter((_, i, T) => i % 2 === 0 || i === T.length - 1).map(([x, y]) => ({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` })), { duration: long, delay: 260, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); } setTimeout(fin, long + 260);
+    const e = $('heros'), moi = ++marche; if (!e) return puis(); placerHeros(a); const long = b % NIVEAUX ? 760 : 2100, fin = () => { if (moi !== marche || ecran !== 'accueil' || page !== 'niveaux') return; placerHeros(b); bruit(587, .2, .09); bruit(880, .3, .07, .1); setTimeout(() => { if (moi === marche && ecran === 'accueil' && page === 'niveaux' && !document.querySelector('dialog[open]')) puis(); }, 520); };
+    monter(b); if (!(b % NIVEAUX)) ecarter(b / NIVEAUX); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { poserHeros(b); e.animate(carte.entre(a, b).filter((_, i, T) => i % 2 === 0 || i === T.length - 1).map(([x, y]) => ({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)` })), { duration: long, delay: 260, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); } setTimeout(fin, long + 260);
   }
   /* un nouveau monde : ce qu'on va y découvrir */
   function presenter(m) {
     const v = PT.UNIVERS[m], cle = 'm:' + m; if (!etat.vus.includes(cle)) { etat.vus.push(cle); garder(); }
-    $('mBete').innerHTML = medaille(v.animal); $('mRang').textContent = `Monde ${m + 1}`; $('mTitre').textContent = v.titre; $('mNeuf').innerHTML = Object.entries(v.neuf).map(([i, o]) => { const r = regleDe(o); return `<li>${vue(r[3])}<span><b>${r[1]}</b>niveau ${i}</span></li>`; }).join(''); $('monde').showModal();
+    $('mBete').innerHTML = medaille(v.animal); $('mRang').textContent = `Monde ${m + 1}`; $('mTitre').textContent = v.titre; $('mNeuf').innerHTML = (m === 1 ? `<li>${vue('<path class="tourne" d="M-40 -20L-24 -9L-30 10H-50L-56 -9ZM-10 -17H10L20 0L10 17H-10L-20 0ZM30 16V-4L43 -20L56 -4V16Z"/>')}<span><b>D'autres formes</b>dans tous les niveaux</span></li>` : '') + Object.entries(v.neuf).map(([i, o]) => { const r = regleDe(o); return `<li>${vue(r[3])}<span><b>${r[1]}</b>niveau ${i}</span></li>`; }).join(''); $('monde').showModal();
   }
 
   let vignettes = null;

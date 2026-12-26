@@ -4,7 +4,7 @@
   $('symboles').innerHTML = PT.definitions();   // intro.js en a déjà posé une partie pour le dragon
 
   /* mode : 'modele' (m, i), 'infini' (n), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne) */
-  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, monde: 5, pseudo: '', compte: null, quand: 0, refait: 1 });
+  const NEUF = () => ({ v: 3, mode: 'modele', m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, monde: 5, pseudo: '', compte: null, quand: 0, refait: 1 });
   let etat = NEUF();
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu';   // route : position connue -> coups qui mènent au modèle
 
@@ -174,6 +174,7 @@
   let volet = false;
   /* pendant la partie : le plateau sur tout l'écran, ou le modèle toujours à côté. Au départ, plein écran sur téléphone. */
   document.documentElement.classList.toggle('tel', TEL);
+  const symboles = () => etat.symboles ?? TEL;     // les petits symboles en bas à droite des jetons mal placés : au départ, seulement sur téléphone
   const vueDe = () => etat.vue || (PT.TEL ? 'plein' : 'modele');
   function poserVue() {
     const d = document.documentElement.dataset, cache = TEL && !!(niv && niv.memoire), range = TEL && vueDe() === 'plein'; d.vue = cache || (vueDe() === 'plein' && !(range && volet)) ? 'plein' : 'modele'; d.volet = !cache && range && volet ? 'oui' : 'non';
@@ -221,7 +222,7 @@
     for (const g of svg.querySelectorAll('.pion')) {
       const p = g.dataset.p, k = ou(p), ok = niv.but[k] === p, d = cases(k); bons += ok;
       d.forEach(x => { if (x.echange) return; utiles.add(x.lien); for (let i = 1; i < x.via.length; i++) utiles.add(pl.liens.find(s => { const l = PT.lireLien(s); return (l.a === x.via[i - 1] && l.b === x.via[i]) || (l.b === x.via[i - 1] && l.a === x.via[i]); })); });
-      g.style.transform = lieu(k); g.classList.toggle('ok', ok); if (TEL) { const a = !ok && !niv.memoire && niv.but[k] || '', b = g.querySelector('.attendu'); if (b.dataset.p !== a) { b.dataset.p = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non');
+      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && !ok && !niv.memoire && niv.but[k] || '', b = g.querySelector('.attendu'); if (b.dataset.p !== a) { b.dataset.p = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non');
       g.classList.toggle('use', p === 'echange' && !jeu.echange);
       if (p === 'blanc') g.querySelector('.reste').textContent = jeu.blanc;
       g.setAttribute('aria-label', PT.NOMS[p] + (p === 'blanc' ? `, ${jeu.blanc} déplacements restants` : '') + (ok ? ', bien placé' : '') + (d.length ? ', peut bouger' : ', bloqué'));
@@ -481,7 +482,8 @@
   $('jouer').onclick = () => $('regles').close();
   $('affichage').onclick = e => { const b = e.target.closest('[data-vue]'); if (!b) return; etat.vue = b.dataset.vue; volet = false; majOptions(); garder(); changerVue(); };
   $('oRegles').onclick = () => { $('options').close(); regles(REGLES, 'Les règles', ''); };
-  const majOptions = () => { poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
+  const majOptions = () => { poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oSymboles').setAttribute('aria-checked', symboles()); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
+  $('oSymboles').onclick = () => { etat.symboles = !symboles(); majOptions(); garder(); if (ecran === 'partie') rafraichir(); };
   $('oMusique').onclick = () => { etat.musique = !etat.musique; PT.musique(etat.musique); majOptions(); garder(); };
   $('oSon').onclick = () => { etat.son = !etat.son; majOptions(); garder(); bruit(440); };
   document.addEventListener('click', e => {
@@ -511,7 +513,7 @@
     /* ce que le compte utilise : remplacer toute la sauvegarde, ou repartir de zéro (null) */
     get ecran() { return ecran; },
     get garde() { return aGarder(); },
-    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
+    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
     /* ce que le versus utilise : jouer un niveau contre la montre, revenir à l'accueil, rappeler les règles spéciales */
     versus: (q, titre) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() }; etat.mode = 'versus'; charger(); },
     finVersus: () => { if (solo) Object.assign(etat, solo); duel = solo = null; niv = null; aller('accueil', 'menu'); },
@@ -539,7 +541,7 @@
       etat = { ...etat, ...PT.actualiser(s), v: 3 };
     }
     const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
-    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
+    etat.m = borne(etat.m, 0, MONDES - 1); etat.monde = borne(etat.monde, 5, MONDES); etat.pseudo = String(etat.pseudo || ''); if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
     if (!['modele', 'infini', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'modele'; etat.coups = []; }
     for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 15)) delete etat.records[k]; }

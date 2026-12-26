@@ -465,3 +465,8 @@ body:has(#partie:not([hidden])) #decor::after{background:var(--nuit);opacity:.6}
 .palette{grid-template-columns:repeat(6,minmax(0,1fr))}.jeton-libre{opacity:.45}#toile .signal,#toile .liane{pointer-events:none}
 #cible[data-genre]:not([data-genre=""])>svg{height:calc(100% - 15px)}
 @media(max-width:420px){.palette button{font-size:min(12px,2.95vw);padding-inline:0}}
+/* les règles, en pages */
+#liste{align-content:start}#liste li[hidden]{display:none}
+#tourne{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px}#tourne[hidden]{display:none}#tourne b{min-width:74px;text-align:center;font-size:16px;color:var(--ivoire)}
+#tourne button{width:58px;min-height:44px;margin:0;padding:0;display:grid;place-content:center}#tourne svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#tourne button:disabled{opacity:.32}
+@media(max-width:480px){#oMusique,#oSon{padding-inline:11px;font-size:15.5px;gap:6px}#oMusique i,#oSon i{width:46px}#oMusique[aria-checked=true] i::after,#oSon[aria-checked=true] i::after{transform:translateX(16px)}}

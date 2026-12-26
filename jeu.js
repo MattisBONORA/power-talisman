@@ -67,8 +67,27 @@
   function regles(l, titre, bouton) {
     $('tr').textContent = titre; $('jouer').textContent = bouton; $('jouer').hidden = !bouton;
     $('liste').innerHTML = l.map(r => `<li>${vue(r[3])}<div><h3>${r[1]}</h3>${r[2]}</div></li>`).join('');
-    if (!$('regles').open) $('regles').showModal(); $('regles').scrollTop = 0;
+    if (!$('regles').open) $('regles').showModal(); feuille = 0; relier();
   }
+  /* trop de règles pour l'écran : on les range en pages, pour ne jamais faire défiler */
+  let feuilles = [], feuille = 0;
+  function relier() {
+    const d = $('regles'), L = $('liste'), li = [...L.children]; if (!d.open) return;
+    li.forEach(e => e.hidden = false); L.style.minHeight = ''; $('tourne').hidden = true; feuilles = [li];
+    if (d.scrollHeight > d.clientHeight + 2) {
+      $('tourne').hidden = false; const place = L.offsetHeight - (d.scrollHeight - d.clientHeight), trou = parseFloat(getComputedStyle(L).rowGap) || 0, H = li.map(e => e.offsetHeight); let h = Infinity; feuilles = [];
+      li.forEach((e, i) => { if (h + trou + H[i] > place) { feuilles.push([]); h = -trou; } feuilles[feuilles.length - 1].push(e); h += trou + H[i]; });
+      if (feuilles.length < 2) $('tourne').hidden = true; else L.style.minHeight = Math.max(...feuilles.map(f => f.reduce((s, e) => s + e.offsetHeight + trou, -trou))) + 'px';
+    }
+    feuilleterRegles(0);
+  }
+  function feuilleterRegles(d) {
+    feuille = Math.min(feuilles.length - 1, Math.max(0, feuille + d)); const F = feuilles[feuille];
+    for (const e of $('liste').children) e.hidden = !F.includes(e);
+    $('tourne').querySelector('b').textContent = `${feuille + 1} sur ${feuilles.length}`; $('tourne').querySelectorAll('button').forEach(b => b.disabled = +b.dataset.tourne < 0 ? !feuille : feuille === feuilles.length - 1); $('regles').scrollTop = 0;
+  }
+  /* toutes les règles, dans l'ordre où la saga les fait découvrir */
+  const toutesRegles = () => { const o = PT.UNIVERS.flatMap(u => Object.values(u.neuf)).map(n => REGLE[n] || n), rang = r => o.includes(r[0]) ? o.indexOf(r[0]) + 1 : r[0] === 'memoire' ? 99 : 0; return [...REGLES].sort((a, b) => rang(a) - rang(b)); };
   function tutoriel() {
     const neuve = etat.mode === 'saga' && niv.neuf && !etat.vus.includes('s:' + niv.neuf) && regleDe(niv.neuf), l = REGLES.filter(r => r === neuve || (!etat.vus.includes(r[0]) && r[4](niv)));
     if (!l.length) return;
@@ -87,8 +106,8 @@
   }
 
   /* ---------- accueil ---------- */
-  const RANGS = [...Array(NIVEAUX).keys()], etoiles = m => [4, 3, 2, 1].map(x => [x, RANGS.filter(i => rec(m, i) && matiere(rec(m, i)[2]) === x).length]).filter(e => e[1]), faits = m => RANGS.filter(i => rec(m, i)).length;
-  const total = m => etoiles(m).map(([x, n]) => `<i title="${n} étoile${n > 1 ? 's' : ''} ${deNom(x)}">${PT.astre(x)}${n}</i>`).join(''), duBete = a => 'du ' + PT.NOMS[a].toLowerCase(), medaille = (a, c = '') => `<svg class="medaille ${c}" viewBox="-32 -32 64 64" aria-hidden="true">${PT.jeton(a, 0, 0, 30)}</svg>`;
+  const RANGS = [...Array(NIVEAUX).keys()], faits = m => RANGS.filter(i => rec(m, i)).length;
+  const duBete = a => 'du ' + PT.NOMS[a].toLowerCase(), medaille = (a, c = '') => `<svg class="medaille ${c}" viewBox="-32 -32 64 64" aria-hidden="true">${PT.jeton(a, 0, 0, 30)}</svg>`;
   const cadenas = '<svg class="cadenas" viewBox="-12 -12 24 24" aria-hidden="true"><use href="#i-cadenas" x="-12" y="-12" width="24" height="24"/></svg>', icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
   /* ---------- l'univers d'un monde : ses couleurs partout, son décor derrière la carte et la partie ---------- */
@@ -570,7 +589,11 @@
   $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = $('gFermer').onclick = () => { $('gagne').close(); sortir(); };
   $('jouer').onclick = () => $('regles').close();
   $('affichage').onclick = e => { const b = e.target.closest('[data-vue]'); if (!b) return; etat.vue = b.dataset.vue; volet = false; majOptions(); garder(); changerVue(); };
-  $('oRegles').onclick = () => { $('options').close(); regles(REGLES, 'Les règles', ''); };
+  $('oRegles').onclick = () => { $('options').close(); regles(toutesRegles(), 'Les règles', ''); };
+  $('tourne').onclick = e => { const b = e.target.closest('button'); if (b) { bruit('choix'); feuilleterRegles(+b.dataset.tourne); } };
+  $('regles').addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); feuilleterRegles(d); } });
+  { let x = null, y = 0; const R = $('regles'); R.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true }); R.addEventListener('touchend', e => { if (x === null) return; const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; x = null; if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) feuilleterRegles(dx < 0 ? 1 : -1); }); }
+  addEventListener('resize', () => { if ($('regles').open) { feuille = 0; relier(); } });
   const majOptions = () => { poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oSymboles').setAttribute('aria-checked', symboles()); $('oTrait').setAttribute('aria-checked', etat.trait); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
   $('oSymboles').onclick = () => { etat.symboles = !symboles(); majOptions(); garder(); if (ecran === 'partie') rafraichir(); };
   $('oTrait').onclick = () => { etat.trait = !etat.trait; majOptions(); garder(); if (ecran === 'partie') viserJeton(); };
@@ -578,7 +601,7 @@
   $('oSon').onclick = () => { etat.son = !etat.son; majOptions(); garder(); bruit(440); };
   document.addEventListener('click', e => {
     const o = e.target.closest('[data-ouvre]'), f = e.target.closest('[data-ferme]');
-    if (o) o.dataset.ouvre === 'regles' ? regles(REGLES, 'Les règles', '') : (majOptions(), $('options').showModal());
+    if (o) o.dataset.ouvre === 'regles' ? regles(toutesRegles(), 'Les règles', '') : (majOptions(), $('options').showModal());
     if (f) f.closest('dialog').close();
     if (e.target.closest('[data-retour]')) ecran === 'partie' ? sortir() : aller('accueil', 'menu');
   });

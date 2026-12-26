@@ -4,7 +4,7 @@
   PT.REGLES = { blanc: 3, pont: 3, echange: 1, vol: 1 };   // coups du blanc, passages d'un pont fragile, échanges et vols du dragon par niveau
   /* Les deux objectifs d'un niveau, calculés depuis la meilleure solution connue (`par` coups) : 20 % de coups en plus, et un temps en secondes, réflexion de départ comprise, plus large quand le niveau est long.
      `max` est le nombre de coups autorisés, volontairement large : quatre fois la meilleure solution. */
-  PT.objectifs = par => ({ coups: Math.ceil(par * 1.2), temps: Math.max(45, Math.ceil((10 + par * (4 + par / 30)) / 5) * 5), max: par * 4 });
+  PT.objectifs = par => { const temps = Math.max(45, Math.ceil((10 + par * (4 + par / 30)) / 5) * 5); return { coups: Math.ceil(par * 1.2), temps, cristal: Math.max(25, Math.ceil(temps * .6 / 5) * 5), max: par * 4 }; };      // cristal : le temps, bien plus court, qu'il faut tenir avec la meilleure solution
   PT.INDICE = 10;   // secondes ajoutées au chrono par indice
   /* Recherches successives pour un indice : [poids, positions max, largeur]. La première est rapide, les suivantes vont chercher les chemins très longs. */
   PT.ESSAIS = [[2.5, 60000], [0, 200000, 1000], [0, 450000, 4000]];

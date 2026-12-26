@@ -22,9 +22,11 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
   | 10, le serpent | Le désert | plateaux en 3D |
   | 11, le tigre | Le sommet | miroir de glace, grandes patinoires |
   | 12, le dragon | Le palais céleste | vol du dragon |
+  | 13, la chimère | Le paradis | rien de nouveau : tout ensemble |
 
 - **Tout se mélange** : un objet découvert dans un monde revient dans les suivants, avec les autres. La difficulté monte du niveau 1 au 25, et d'un monde à l'autre : un niveau est dur parce qu'il est dur à finir, pas parce que ses coups sont comptés.
 - **Un niveau monstre à la fin de chaque monde** : le niveau 25 est le seul où l'on trouve la case monstre. Le plateau est plein, cette case est le seul trou, et le finir ouvre le monde suivant.
+- **Un treizième monde à mériter** : le paradis de la chimère, au-dessus des nuages, ne s'ouvre que lorsque les douze mondes sont entièrement en cristal. Il n'a que des niveaux extrêmement durs.
 - **Une nouveauté sert vraiment** : dans le niveau qui présente un objet, on ne peut pas réussir sans lui, ou alors ce serait bien plus long.
 - **Les rivaux** : deux animaux qui portent le même anneau et le même signe ne peuvent jamais être côte à côte, même en passant.
 - **Le gardien de la clé** : les cadenas ne sont ouverts que tant que l'animal du portrait se tient sur la case à la clé. S'il la quitte, ils se referment.
@@ -40,7 +42,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
 - **Amis** : on choisit un nom de joueur, on ajoute ses amis avec le leur, on voit qui est en ligne et on les invite d'un appui. Le nom suit le compte Google si on en a un. Sans nom, un lien ou un code suffit toujours pour jouer entre amis.
 - **Statistiques contre chaque ami** : parties gagnées et perdues, pourcentage, série en cours, record et dix dernières parties. Touche son nom dans la liste.
-- **Une étoile par niveau**, de plus en plus belle : bronze (niveau fini), argent (objectif de temps ou de coups), or (les deux), cristal (la meilleure solution connue, dans le temps et sans indice). Le chrono part dès que le niveau s'affiche, et chaque indice ajoute 10 secondes.
+- **Une étoile par niveau**, de plus en plus belle : bronze (niveau fini), argent (objectif de temps ou de coups), or (les deux), cristal (la meilleure solution connue, dans un temps bien plus court et sans indice). Le cristal s'ouvre quand le monde est fini : on y revient alors pour passer chaque étoile en cristal. Un monde fini porte la matière de son étoile la plus faible. Le chrono part dès que le niveau s'affiche, et chaque indice ajoute 10 secondes.
 - **Compte Google**, si on veut : la progression est alors sauvegardée en ligne et suit d'un appareil à l'autre. Sans compte, elle reste sur l'appareil.
 - **Un maximum de coups conseillé** : 4 fois la meilleure solution connue du niveau. Le jeu prévient quand on l'atteint, et on peut continuer quand même.
 - **Indices** à tout moment. Le jeu cherche aussi loin que le maximum du niveau à partir de la position, puis répond : trouvé, trouvé mais trop loin, ou pas trouvé. S'il vaut mieux revenir en arrière, il dit de combien de coups et le bouton Annuler le fait d'un appui.
@@ -68,7 +70,7 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | --- | --- |
 | `index.html`, `style.css` | la page et son habillage |
 | `moteur.js` | les règles, le solveur et le mélange |
-| `saga.js` | les 300 niveaux de la saga et la réserve de l'infini |
+| `saga.js` | les 325 niveaux de la saga et la réserve de l'infini |
 | `decors.js` | les douze univers : décor, couleurs, nouveautés, ambiance |
 | `carte.js` | la grande carte : cordon, paysages, nuages, selon la taille de l'écran |
 | `niveaux.js`, `mondes.js` | les niveaux classiques : défi du jour, versus et classé |

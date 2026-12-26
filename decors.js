@@ -14,8 +14,11 @@
     { animal: 'singe', titre: 'La jungle', dit: 'Les lianes', neuf: { 3: 'liane' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
     { animal: 'serpent', titre: 'Le désert', dit: 'Les plateaux en 3D', neuf: { 3: 'volume' }, laque: ['#1c1006', '#74501f', '#422c11', '#241707'], ton: [-1, .96, 'sawtooth'] },
     { animal: 'tigre', titre: 'Le sommet', dit: 'Le miroir de glace', neuf: { 3: 'miroir' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
-    { animal: 'dragon', titre: 'Le palais céleste', dit: 'Le vol du dragon', neuf: { 3: 'vol' }, laque: ['#1a0608', '#6d1f26', '#3e1015', '#22080b'], ton: [-5, 1.04, 'triangle'] }
+    { animal: 'dragon', titre: 'Le palais céleste', dit: 'Le vol du dragon', neuf: { 3: 'vol' }, laque: ['#1a0608', '#6d1f26', '#3e1015', '#22080b'], ton: [-5, 1.04, 'triangle'] },
+    /* au-dessus des nuages : il ne s'ouvre que lorsque les douze autres sont entièrement en cristal, et n'apprend rien de nouveau */
+    { animal: 'chimere', titre: 'Le paradis', dit: 'Que des niveaux extrêmement durs', neuf: {}, laque: ['#0c1630', '#4468a6', '#26427a', '#122144'], sol: ['#3a62a4', '#e2c08a', '#a98bb4'], ton: [7, .82, 'sine'] }
   ];
+  PT.GRANDS = 12;                                  // les mondes de la route ; le treizième est à part
   const f = v => Math.round(v * 10) / 10, or = a => `rgb(236 200 124/${a})`;
   /* une palette d'outils : tout est fait de polygones et de filets */
   function outils(w, l, h, suffixe) {
@@ -113,6 +116,17 @@
       s += etage(h * .56, 34 * u, 9 * u) + etage(h * .56 - 13 * u, 25 * u, 8 * u) + etage(h * .56 - 24.6 * u, 16 * u, 7 * u) + trait([[x, h * .56 - 35 * u], [x, h * .56 - 41 * u]], .9, .8);
       const mer = (y, z, c, d) => { let t = ''; for (let i = -1; i * z * .9 < l + z; i++) for (const k of [1, .72, .44]) t += rond((i + (d % 2) * .5) * z * .9, h * y, z * .55 * k, k === 1 ? c : 'none', `stroke="${or(k === 1 ? .5 : .26)}" stroke-width="${f(.35 * u)}"`); return t + T.P([[0, h * y], [l, h * y], [l, h], [0, h]], c); };
       return s + mer(.585, 17 * u, '#8a2f30', 0) + mer(.66, 21 * u, '#6b2029', 1) + mer(.755, 26 * u, '#4c141d', 2) + mer(.88, 32 * u, '#300b13', 3);
+    },
+    chimere(T) {                                   // un temple de nacre au-dessus d'une mer de nuages, dans la lumière
+      const { l, h, u, P, trait, rond, halo } = T, x = l / 2, y = h * .3; let s = T.ciel('#1c3670', '#4f7fc2', '#c9d6e6', '#f2d79a'), a = '';
+      for (let i = 0; i < 28; i += 2) { const q = Math.hypot(l, h), c = i * Math.PI / 14; a += `M${f(x)} ${f(y)}L${f(x + q * Math.cos(c))} ${f(y + q * Math.sin(c))}L${f(x + q * Math.cos(c + .11))} ${f(y + q * Math.sin(c + .11))}Z`; } s += `<path d="${a}" fill="#fff3cf" opacity=".13"/>` + halo(x, y, 70 * u, '#fff0c0', .85) + rond(x, y, 24 * u, 'none', `stroke="${or(.7)}" stroke-width="${f(.5 * u)}"`) + rond(x, y, 28 * u, 'none', `stroke="${or(.4)}" stroke-width="${f(.3 * u)}"`);
+      const ile = (cx, cy, q) => P([[cx - q, cy], [cx - q * .55, cy + q * .5], [cx - q * .1, cy + q * .95], [cx, cy]], '#a58fb4') + P([[cx, cy], [cx - q * .1, cy + q * .95], [cx + q * .5, cy + q * .45], [cx + q, cy]], '#6d6596') + P([[cx - q * 1.08, cy], [cx - q * .6, cy - q * .22], [cx + q * .6, cy - q * .22], [cx + q * 1.08, cy], [cx + q * .3, cy + q * .14], [cx - q * .4, cy + q * .12]], '#8fc3a4') + trait([[cx - q * 1.08, cy], [cx - q * .6, cy - q * .22], [cx + q * .6, cy - q * .22], [cx + q * 1.08, cy]], .8, .4);
+      s += T.nuage(l * .16, h * .16, 12 * u, '#ffffff55') + T.nuage(l * .86, h * .12, 10 * u, '#ffffff44') + ile(l * .13, h * .4, 11 * u) + ile(l * .88, h * .34, 9 * u) + ile(x, h * .55, 33 * u);
+      const b = h * .55 - 7 * u, z = 23 * u, q = 17 * u; for (let i = 0; i < 3; i++) s += P([[x - z * (1.24 - i * .08), b - i * 1.5 * u], [x + z * (1.24 - i * .08), b - i * 1.5 * u], [x + z * (1.24 - i * .08), b - (i + 1) * 1.5 * u], [x - z * (1.24 - i * .08), b - (i + 1) * 1.5 * u]], ['#c9b78f', '#e2d3ae', '#f6ebcf'][i]); const c = b - 4.5 * u; s += P([[x - z * .9, c], [x + z * .9, c], [x + z * .9, c - q], [x - z * .9, c - q]], '#7f93bd');
+      for (let i = 0; i < 6; i++) { const k = x + (i - 2.5) * z * .36, e = 2 * u; s += P([[k - e, c], [k - e, c - q], [k, c - q], [k, c]], '#fff8e6') + P([[k, c], [k, c - q], [k + e, c - q], [k + e, c]], '#d3c4a4') + trait([[k - e * 1.4, c - q], [k + e * 1.4, c - q]], .9, .7); }
+      s += P([[x - z * 1.14, c - q], [x - z * 1.14, c - q - 2.6 * u], [x + z * 1.14, c - q - 2.6 * u], [x + z * 1.14, c - q]], '#f3e4bd') + P([[x - z * 1.2, c - q - 2.6 * u], [x, c - q - 13 * u], [x, c - q - 2.6 * u]], '#fdf3d8') + P([[x, c - q - 2.6 * u], [x, c - q - 13 * u], [x + z * 1.2, c - q - 2.6 * u]], '#d8c08c') + trait([[x - z * 1.2, c - q - 2.6 * u], [x, c - q - 13 * u], [x + z * 1.2, c - q - 2.6 * u], [x - z * 1.2, c - q - 2.6 * u]], 1, .6) + rond(x, c - q - 6 * u, 2.2 * u, '#8fd4f2', `stroke="${or(1)}" stroke-width="${f(.5 * u)}"`);
+      const mer = (k, z, c, d) => { let t = ''; for (let i = -1; i * z * .9 < l + z; i++) for (const v of [1, .72, .44]) t += rond((i + (d % 2) * .5) * z * .9, h * k, z * .55 * v, v === 1 ? c : 'none', `stroke="${or(v === 1 ? .9 : .5)}" stroke-width="${f(.35 * u)}"`); return t + P([[0, h * k], [l, h * k], [l, h], [0, h]], c); };
+      return s + mer(.7, 18 * u, '#f3e2bd', 0) + mer(.77, 22 * u, '#dcc7a6', 1) + mer(.85, 27 * u, '#8f9cc4', 0) + mer(.94, 32 * u, '#4a65a0', 1);
     }
   };
   PT.decor = (w, l, h, suffixe = '') => `<svg viewBox="0 0 ${f(l)} ${f(h)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENES[PT.UNIVERS[w].animal](outils(w, l, h, suffixe))}</svg>`;

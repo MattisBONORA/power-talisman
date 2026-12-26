@@ -111,14 +111,15 @@
     z.style.setProperty('--n', C.taille.toFixed(1) + 'px');
     z.innerHTML = `<svg viewBox="0 0 ${l} ${h}" aria-hidden="true"><path class="ombre" d="${C.trait(NIVEAUX)}"/><path class="reste" d="${C.trait(NIVEAUX)}"/>${suivi ? `<path class="suivi" d="${C.trait(suivi)}"/>` : ''}</svg>` + C.etapes.map(([x, y], i) => {
       const o = ouvert && niveauOuvert(m, i), r = rec(m, i), fin = i === NIVEAUX - 1, neuf = U1.neuf[i + 1];
-      return `<button data-i="${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" ${o ? '' : 'disabled'} class="pas${r ? ' fait' : ''}${fin ? ' sommet' : ''}${ouvert && i === la ? ' la' : ''}" aria-label="Niveau ${i + 1}${fin ? `, le talisman ${duBete(U1.animal)}` : ''}${neuf ? ', nouveauté : ' + regleDe(neuf)[1].toLowerCase() : ''}${r ? `, étoile ${deNom(matiere(r[2]))}${r[1] === null ? '' : ', ' + duree(r[1])}` : o ? '' : ', verrouillé'}">${fin ? medaille(U1.animal, r ? '' : 'terne') : `<span>${i + 1}</span>`}${r ? PT.astre(matiere(r[2])) : neuf && !fin ? '<i class="neuf"></i>' : ''}</button>`;
+      return `<button data-i="${i}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px" ${o ? '' : 'disabled'} class="pas${r ? ' fait' : ''}${fin ? ' sommet' : ''}" aria-label="Niveau ${i + 1}${fin ? `, le talisman ${duBete(U1.animal)}` : ''}${neuf ? ', nouveauté : ' + regleDe(neuf)[1].toLowerCase() : ''}${r ? `, étoile ${deNom(matiere(r[2]))}${r[1] === null ? '' : ', ' + duree(r[1])}` : o ? '' : ', verrouillé'}">${fin ? medaille(U1.animal, r ? '' : 'terne') : `<span>${i + 1}</span>`}${r ? PT.astre(matiere(r[2])) : neuf && !fin ? '<i class="neuf"></i>' : ''}</button>`;
     }).join('') + (ouvert ? `<div id="heros">${medaille(U1.animal)}<i>${la + 1}</i></div>` : ''); placerHeros(ici === undefined ? la : ici);
   }
-  const placerHeros = i => { const e = $('heros'); if (!e) return; const [x, y] = carte.etapes[i]; e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.querySelector('i').textContent = i + 1; };
+  const poserHeros = i => { const [x, y] = carte.etapes[i]; $('heros').style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; };
+  const placerHeros = i => { const e = $('heros'); if (!e) return; poserHeros(i); e.querySelector('i').textContent = i + 1; $('chemin').querySelectorAll('.pas').forEach((b, k) => b.classList.toggle('la', k === i)); };
   /* le jeton du joueur avance jusqu'au niveau suivant ; toucher la carte arrête le lancement automatique */
   function marcher(a, b, puis) {
     const e = $('heros'), moi = ++marche; if (!e) return puis(); placerHeros(a); const fin = () => { if (moi !== marche || ecran !== 'accueil' || page !== 'niveaux') return; placerHeros(b); bruit(587, .2, .09); bruit(880, .3, .07, .1); setTimeout(() => { if (moi === marche && ecran === 'accueil' && page === 'niveaux' && !document.querySelector('dialog[open]')) puis(); }, 520); };
-    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) e.animate(carte.entre(a, b).map(([x, y], i, T) => ({ transform: `translate(${x}px,${y - Math.sin(Math.PI * i / (T.length - 1)) * 16}px)` })), { duration: 760, delay: 260, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); setTimeout(fin, 1020);
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) { poserHeros(b); e.animate(carte.entre(a, b).map(([x, y], i, T) => ({ transform: `translate(${x}px,${y - Math.sin(Math.PI * i / (T.length - 1)) * 16}px)` })), { duration: 760, delay: 260, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'backwards' }); } setTimeout(fin, 1020);
   }
   /* un nouveau monde : ce qu'on va y découvrir */
   function presenter(m) {

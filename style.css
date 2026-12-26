@@ -269,13 +269,13 @@ dd{font-size:28px;font-variant-numeric:lining-nums tabular-nums;white-space:nowr
 .rangee{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}.rangee::-webkit-scrollbar{display:none}
 .rangee button{flex:1 0 auto;padding:0 4px;font-size:13.5px;box-shadow:none}
 .rangee .or{flex-grow:2}
-.rangee [aria-pressed=true]{background:linear-gradient(#35857c,#22635d);color:#fff3cf;border-color:var(--or2);box-shadow:inset 0 0 0 1px var(--or2)}
+.rangee [aria-pressed=true]{background:linear-gradient(var(--s1,#35857c),var(--s2,#22635d));color:#fff3cf;border-color:var(--or2);box-shadow:inset 0 0 0 1px var(--or2)}
 .rangee .vignette{flex:none;width:66px;height:66px;padding:5px}.vignette svg{width:100%;height:100%}
 /* les outils de l'atelier : le dessin de l'objet et son nom dessous, tous visibles d'un coup */
 .palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 .palette button{display:grid;justify-items:center;align-content:center;gap:1px;padding:4px 2px 5px;min-height:0;font-size:12px;line-height:1.1;box-shadow:none;border-radius:12px;overflow:hidden}
 .palette svg{height:30px;width:auto;max-width:100%;overflow:visible;pointer-events:none}.palette span{white-space:nowrap}
-.palette [aria-pressed=true]{background:linear-gradient(#35857c,#22635d);color:#fff3cf;border-color:var(--or2);box-shadow:inset 0 0 0 1px var(--or2)}
+.palette [aria-pressed=true]{background:linear-gradient(var(--s1,#35857c),var(--s2,#22635d));color:#fff3cf;border-color:var(--or2);box-shadow:inset 0 0 0 1px var(--or2)}
 .trois{position:relative}.trois span{position:absolute;right:4px;bottom:2px;font-size:12px;color:var(--or2)}
 .fil-portail{fill:none;stroke-width:3;stroke-dasharray:3 9;stroke-linecap:round;opacity:.8}
 .jetons{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.jetons button{padding:2px;min-height:0;aspect-ratio:1;border-radius:50%;background:none;border:2px solid transparent;box-shadow:none}.jetons svg{width:100%;height:100%;display:block}
@@ -298,9 +298,9 @@ input::placeholder{color:#6f918a}
 
 /* ---------- fenêtres ---------- */
 dialog{border:1.5px solid var(--or);padding:26px 22px 20px;width:min(480px,calc(100vw - 28px));max-height:calc(100% - 28px);overflow:auto;border-radius:22px;color:var(--ivoire);
- background:radial-gradient(100% 60% at 50% 0,#226660,transparent),linear-gradient(#134340,#0a2928);box-shadow:inset 0 0 0 5px rgb(4 18 17/.5),inset 0 0 0 6px rgb(220 178 100/.4),0 20px 60px rgb(0 0 0/.6)}
+ background:radial-gradient(100% 60% at 50% 0,var(--p1,#226660),transparent),linear-gradient(var(--p3,#134340),var(--p4,#0a2928));box-shadow:inset 0 0 0 5px rgb(4 18 17/.5),inset 0 0 0 6px rgb(220 178 100/.4),0 20px 60px rgb(0 0 0/.6)}
 /* la croix reste en haut à droite, même quand on descend dans la fenêtre */
-dialog>.croix{position:sticky;top:-12px;z-index:3;display:grid;place-content:center;width:44px;height:44px;min-height:0;margin:-12px -10px -32px auto;padding:0;border-radius:50%;border:1.5px solid rgb(220 178 100/.55);background:#123b38}
+dialog>.croix{position:sticky;top:-12px;z-index:3;display:grid;place-content:center;width:44px;height:44px;min-height:0;margin:-12px -10px -32px auto;padding:0;border-radius:50%;border:1.5px solid rgb(220 178 100/.55);background:var(--b2,#123b38)}
 .croix svg{width:20px;height:20px;fill:none;stroke:var(--or2);stroke-width:2.4;stroke-linecap:round}dialog>.croix+h2{padding:0 38px;text-wrap:balance}
 dialog::-webkit-scrollbar{width:12px}dialog::-webkit-scrollbar-track{margin:20px 0;background:none}dialog::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:9px;background:rgb(220 178 100/.55) content-box}
 @supports not selector(::-webkit-scrollbar){dialog{scrollbar-width:thin;scrollbar-color:rgb(220 178 100/.55) transparent}}
@@ -330,7 +330,7 @@ dialog h3{font-size:20px;margin-bottom:3px;color:var(--or2)}
 #bVersus.neuf{box-shadow:0 0 0 2px var(--or2),0 0 22px rgb(240 210 140/.45)}
 #commandes #indice.quitter{font-size:clamp(12px,3.3vw,16px);padding-inline:4px}
 /* deux onglets : le classé en ligne, et les amis */
-#vOnglets{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:14px 0 6px;padding:4px;border-radius:16px;background:rgb(4 20 19/.6);border:1px solid rgb(220 178 100/.3)}#duel #vOnglets button{margin:0;min-height:44px;border:0;background:none;box-shadow:none;color:var(--brume);font-size:16px;border-radius:12px;padding:0 6px}#duel #vOnglets [aria-selected=true]{background:linear-gradient(#35857c,#22635d);color:#fff3cf;box-shadow:inset 0 0 0 1px var(--or2)}
+#vOnglets{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:14px 0 6px;padding:4px;border-radius:16px;background:rgb(4 20 19/.6);border:1px solid rgb(220 178 100/.3)}#duel #vOnglets button{margin:0;min-height:44px;border:0;background:none;box-shadow:none;color:var(--brume);font-size:16px;border-radius:12px;padding:0 6px}#duel #vOnglets [aria-selected=true]{background:linear-gradient(var(--s1,#35857c),var(--s2,#22635d));color:#fff3cf;box-shadow:inset 0 0 0 1px var(--or2)}
 #duel #vCodes.cache{display:none}
 #kMoi{display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0 4px}#kAstre .astre{width:78px;height:78px}#kMoi b{font:400 44px/1 Marcellus,Georgia,serif;color:var(--or2);font-variant-numeric:lining-nums}#kEcart{font:700 20px/1 Mulish,sans-serif;margin-left:9px}#kEcart.plus{color:#8fe39a}#kEcart.moins{color:#ff9d7a}#kRang{display:block;font-size:15px;color:var(--brume);margin-top:4px}#kMoi.cherche #kAstre{animation:tourne 2.4s linear infinite}@keyframes tourne{to{transform:rotate(360deg)}}
 #kTexte{min-height:44px;font-size:16px;text-wrap:balance}#kTitre{margin:16px 0 0;font-size:18px}#kPlace,#dMoi{color:var(--or2)}#kPlace:empty,#vFace:empty{display:none}
@@ -357,7 +357,7 @@ dialog h3{font-size:20px;margin-bottom:3px;color:var(--or2)}
 #vLettres{display:block;text-align:center;font-size:46px;letter-spacing:.14em;color:var(--or2);padding:2px 0 4px;font-variant-numeric:lining-nums}#vInvite.petit p{display:none}#vInvite.petit{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:16px}#vInvite.petit output{font-size:24px}#vInvite.petit button{width:auto;min-height:44px;margin:0;padding:0 18px}
 #duel #vJoueurs{gap:7px;margin:14px 0}#duel #vJoueurs li{display:flex;gap:10px;padding:9px 13px;border-radius:12px;background:rgb(4 20 19/.55);font-size:16px}#vJoueurs .rang{position:static;font:400 21px/1 Marcellus,Georgia,serif;color:var(--or2);width:26px;flex:none;text-align:center;font-variant-numeric:lining-nums}#duel #vJoueurs .astre{width:26px;height:26px}#vJoueurs .qui{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vJoueurs small{color:var(--brume);font-size:13px;white-space:nowrap}#vJoueurs .quoi{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
 #duel #vJoueurs .premier{background:linear-gradient(100deg,#7c5a1c,#3c3a1e);box-shadow:inset 0 0 0 1px var(--or2)}#vJoueurs .absent{opacity:.5}
-#vForce{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vForce button{min-height:44px;margin:0;padding:0 4px;font-size:15px;box-shadow:none}#vForce [aria-pressed=true]{background:linear-gradient(#35857c,#22635d);color:#fff3cf;box-shadow:inset 0 0 0 2px var(--or2)}
+#vForce{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vForce button{min-height:44px;margin:0;padding:0 4px;font-size:15px;box-shadow:none}#vForce [aria-pressed=true]{background:linear-gradient(var(--s1,#35857c),var(--s2,#22635d));color:#fff3cf;box-shadow:inset 0 0 0 2px var(--or2)}
 #depart{text-align:center}#rebours{display:block;font-size:110px;line-height:1.1;color:var(--or2);font-variant-numeric:lining-nums}#rappels{text-align:left}#rappels:empty{display:none}
 #rivaux{list-style:none;margin:0;padding:3px 34px 4px;display:flex;gap:6px;justify-content:center;position:relative;flex:none}#rivaux li{flex:0 1 190px;display:flex;justify-content:space-between;gap:8px;padding:4px 10px;border-radius:10px;font-size:14px;background:linear-gradient(90deg,#2d7a72 var(--p,0%),rgb(4 20 19/.7) var(--p,0%));border:1px solid rgb(220 178 100/.45)}#rivaux span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rivaux b{white-space:nowrap;font-variant-numeric:tabular-nums}#rivaux .fini{background:linear-gradient(#a8802f,#6f5019)}#rivaux .absent{opacity:.55}
 .deux{display:flex;gap:8px;margin-top:8px}.deux button{flex:1;margin:0!important;padding:0 4px}
@@ -412,7 +412,7 @@ html[data-infini=oui] #partie #commandes{grid-template-columns:repeat(4,1fr) 1.5
 #decor::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/.42),rgb(0 0 0/.1) 16%,rgb(0 0 0/.12) 78%,rgb(0 0 0/.5))}
 body:has(#partie:not([hidden])) #decor::after{background:var(--nuit);opacity:.6}
 .ecran{z-index:1}
-.monde{--p1:color-mix(in srgb,var(--laque2) 84%,#fff4d0);--p2:color-mix(in srgb,var(--laque) 60%,transparent);--p3:var(--laque);--p4:var(--creux);--b1:var(--laque2);--b2:var(--laque);--c1:color-mix(in srgb,var(--laque2) 78%,#8a7d6a);--c2:color-mix(in srgb,var(--laque) 70%,var(--creux));--q1:color-mix(in srgb,var(--creux) 45%,#000);--q2:var(--creux);--q3:var(--laque);--brume:#d6cbb2}
+.monde{--p1:color-mix(in srgb,var(--laque2) 84%,#fff4d0);--p2:color-mix(in srgb,var(--laque) 60%,transparent);--p3:var(--laque);--p4:var(--creux);--b1:var(--laque2);--b2:var(--laque);--s1:color-mix(in srgb,var(--laque2) 70%,#e8d9ae);--s2:color-mix(in srgb,var(--laque2) 88%,#e8d9ae);--c1:color-mix(in srgb,var(--laque2) 78%,#8a7d6a);--c2:color-mix(in srgb,var(--laque) 70%,var(--creux));--q1:color-mix(in srgb,var(--creux) 45%,#000);--q2:var(--creux);--q3:var(--laque);--brume:#d6cbb2}
 .monde body{background:var(--nuit)}
 /* la carte : un chemin de 25 pas */
 #niveaux{max-width:none;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(4px,1cqh,10px);touch-action:none;padding-inline:0}
@@ -463,3 +463,5 @@ body:has(#partie:not([hidden])) #decor::after{background:var(--nuit);opacity:.6}
 .trajet .saute:nth-child(2){justify-self:end}.trajet .saute:nth-child(4){justify-self:start}
 /* l'atelier */
 .palette{grid-template-columns:repeat(6,minmax(0,1fr))}.jeton-libre{opacity:.45}#toile .signal,#toile .liane{pointer-events:none}
+#cible[data-genre]:not([data-genre=""])>svg{height:calc(100% - 15px)}
+@media(max-width:420px){.palette button{font-size:min(12px,2.95vw);padding-inline:0}}

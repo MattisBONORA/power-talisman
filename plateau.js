@@ -133,7 +133,9 @@
   /* une case réservée : son animal est gravé au fond, on le voit quand la case est vide. Le jeton attendu à la fin, si c'en est un autre, reste en petit dans le coin. */
   const reservee = (p, but, c) => `<circle class="puits" r="${R + 2}"/>${PT.gravure(p, c)}` + (but ? `<circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="fil" r="${R + 2.200}"/>`) + (but && but !== p ? `<g class="attendu voulu" transform="translate(${f1(R * .7)} ${f1(R * .7)})"><circle r="${f1(R * .54)}"/>${PT.jeton(but, 0, 0, R * .47)}</g>` : '');
   /* la marque des animaux qui ont un pouvoir, en bas à gauche du jeton */
-  const MARQUES = { lapin: 'M-6.500 4.500Q0 -10 6 2.500M6.800 -3L6.300 3.200L.6 1.500', boeuf: 'M-7 0H3M-.5 -4L3.500 0L-.5 4M7 -6V6', dragon: 'M-7.500 3.500Q-5 -6.500 7.500 -6Q4 -3 5 -1Q1 -1.500 .5 1.500Q-3 .5 -7.500 3.500Z' };
+  const MARQUES = { lapin: 'M-6.500 4.500Q0 -10 6 2.500M6.800 -3L6.300 3.200L.6 1.500', boeuf: 'M-7 0H3M-.5 -4L3.500 0L-.5 4M7 -6V6', dragon: 'M-7.500 3.500Q-5 -6.500 7.500 -6Q4 -3 5 -1Q1 -1.500 .5 1.500Q-3 .5 -7.500 3.500Z', tigre: 'M-4.500 -5.500Q-6 1 -2.500 5.500M0 -6.500Q-1.500 .5 1.500 6.500M4.500 -6Q3.500 0 5.500 5' };
+  /* les pas du tigre : trois griffures au fond de la case, et un anneau en pointillés qui se voit même sous un autre jeton */
+  PT.griffes = `<circle class="piste-tigre" r="${R + 9}"/><g class="griffes">${['ombre-griffe', 'trait-griffe'].map(c => `<path class="${c}" d="M-10 -14Q-13 2 -5 15M0 -16Q-3 1 4 16M10 -15Q8 0 13 12"/>`).join('')}</g>`;
   PT.marque = p => `<g class="marque" transform="translate(${f1(-R * .74)} ${f1(R * .74)})"><circle r="11"/><path d="${MARQUES[p]}"/></g>`;
 
   /* ---------- rouages : un anneau de cases et, au centre, la roue à toucher ---------- */

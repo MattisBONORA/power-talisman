@@ -5,15 +5,15 @@
   PT.UNIVERS = [
     { animal: 'rat', titre: 'Le grenier', dit: 'Le triangle, puis d\'autres formes', neuf: { 4: 'rds', 9: 'rouge', 14: 'fleche', 25: 'monstre' }, laque: ['#170e06', '#5a3d1c', '#33210f', '#1b1108'], ton: [0, 1, 'triangle'] },
     { animal: 'mouton', titre: 'Les collines', dit: 'L\'échange et les rivaux', neuf: { 1: 'echange', 3: 'rivaux', 5: 'sens' }, laque: ['#061c1c', '#1c5a52', '#0f3835', '#0a2625'], ton: [3, .94, 'sine'] },
-    { animal: 'cochon', titre: 'Le verger', dit: 'L\'enclos, la clé et la porte', neuf: { 1: 'enclos', 5: 'verrou', 10: 'trouvee' }, laque: ['#1d0b14', '#6a2f42', '#3c1a28', '#230d17'], ton: [5, 1.02, 'triangle'] },
+    { animal: 'cochon', titre: 'Le verger', dit: 'L\'enclos, la clé et la porte', neuf: { 1: 'enclos', 5: 'verrou' }, laque: ['#1d0b14', '#6a2f42', '#3c1a28', '#230d17'], ton: [5, 1.02, 'triangle'] },
     { animal: 'lapin', titre: 'La lune', dit: 'Le saut et les portails', neuf: { 1: 'saut', 5: 'portail' }, laque: ['#0d0a20', '#40337a', '#221b48', '#130f2b'], ton: [-2, .88, 'sine'] },
-    { animal: 'chien', titre: 'La citadelle', dit: 'Les portes et la glace', neuf: { 1: 'porte', 5: 'glace' }, laque: ['#120f0a', '#594d2c', '#322b18', '#1a160c'], ton: [-4, 1, 'sawtooth'] },
+    { animal: 'chien', titre: 'La citadelle', dit: 'Les portes et la clé à ramasser', neuf: { 1: 'porte', 5: 'trouvee' }, laque: ['#120f0a', '#594d2c', '#322b18', '#1a160c'], ton: [-4, 1, 'sawtooth'] },
     { animal: 'coq', titre: 'L\'aurore', dit: 'Le jeton à deux faces', neuf: { 1: 'faces', 5: 'passage' }, laque: ['#1f0c07', '#7a3a1c', '#451f10', '#260f08'], ton: [2, 1.06, 'triangle'] },
     { animal: 'cheval', titre: 'La steppe', dit: 'Les rouages et les doubles modèles', neuf: { 1: 'roue', 5: 'double' }, laque: ['#0c0e22', '#3a3f7d', '#1f2349', '#11142c'], ton: [-3, 1.1, 'triangle'] },
     { animal: 'boeuf', titre: 'Les rizières', dit: 'Le bœuf pousse, chacun sa plaque', neuf: { 1: 'pousse', 5: 'plaque' }, laque: ['#05161c', '#1d5468', '#0f3340', '#09212a'], ton: [4, .92, 'sine'] },
-    { animal: 'singe', titre: 'La jungle', dit: 'Deux animaux attachés', neuf: { 1: 'cordon' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
+    { animal: 'singe', titre: 'La jungle', dit: 'Le cordon et les jumeaux', neuf: { 1: 'cordon', 5: 'jumeaux' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
     { animal: 'serpent', titre: 'Le désert', dit: 'Les plateaux en 3D', neuf: { 1: 'volume' }, laque: ['#1c1006', '#74501f', '#422c11', '#241707'], ton: [-1, .96, 'sawtooth'] },
-    { animal: 'tigre', titre: 'Le sommet', dit: 'Les jumeaux', neuf: { 1: 'jumeaux' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
+    { animal: 'tigre', titre: 'Le sommet', dit: 'Les pas du tigre et la glace', neuf: { 1: 'traces', 3: 'glace' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
     { animal: 'dragon', titre: 'Le palais céleste', dit: 'Le vol du dragon', neuf: { 1: 'vol' }, laque: ['#1a0608', '#6d1f26', '#3e1015', '#22080b'], ton: [-5, 1.04, 'triangle'] },
     /* au-dessus des nuages : il ne s'ouvre que lorsque les douze autres sont entièrement en cristal, et n'apprend rien de nouveau */
     { animal: 'chimere', titre: 'Le paradis', dit: 'Que des niveaux extrêmement durs', neuf: {}, laque: ['#0c1630', '#4468a6', '#26427a', '#122144'], sol: ['#3a62a4', '#e2c08a', '#a98bb4'], ton: [7, .82, 'sine'] }

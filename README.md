@@ -12,15 +12,15 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
   | --- | --- | --- |
   | 1, le rat | Le grenier | le triangle d'origine, avec de moins en moins de cases vides : roue de secours, trait rouge, roue fléchée ; d'autres formes du niveau 20 au 24 ; un monstre en triangle pour finir |
   | 2, le mouton | Les collines | jeton d'échange, rivaux, sens unique |
-  | 3, le cochon | Le verger | enclos, la clé et la porte, la clé à ramasser |
+  | 3, le cochon | Le verger | enclos, la clé et la porte |
   | 4, le lapin | La lune | saut du lapin, portails |
-  | 5, le chien | La citadelle | portes et leviers, glace |
+  | 5, le chien | La citadelle | portes et leviers, la clé à ramasser |
   | 6, le coq | L'aurore | jeton à deux faces, passage |
   | 7, le cheval | La steppe | rouages, deux modèles |
   | 8, le bœuf | Les rizières | force du bœuf, plaque d'un animal |
-  | 9, le singe | La jungle | le cordon |
+  | 9, le singe | La jungle | le cordon, les jumeaux |
   | 10, le serpent | Le désert | plateaux en 3D |
-  | 11, le tigre | Le sommet | jumeaux, grandes patinoires |
+  | 11, le tigre | Le sommet | pas du tigre (deux niveaux), glace et grandes patinoires |
   | 12, le dragon | Le palais céleste | vol du dragon |
   | 13, la chimère | Le paradis | rien de nouveau : tout ensemble |
 
@@ -47,7 +47,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Montrer le chemin**, une autre option, éteinte au départ : toucher un jeton trace un trait jusqu'à sa place.
 - **Mode infini**, ouvert après le monde 5 : des épreuves de plus en plus dures, puis des variantes. On peut passer une épreuve, et y revenir avec Annuler tant qu'on n'a pas joué la suivante. Il mélange les objets de tous les mondes déjà ouverts : au monde 9, on y croise le saut du lapin, les portails, les rouages et le cordon, parfois ensemble.
 - **Défi du jour** : chaque jour un nouveau niveau, le même pour tout le monde, quel que soit le monde atteint. Les objets jamais vus sont expliqués au début. Les trois meilleurs temps sont affichés, avec ta place (« Tu es 1 202e sur 3 001 »). On peut rejouer pour faire mieux.
-- **Atelier**, ouvert après le monde 5 : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé portée ou à ramasser et porte, plaque d'un animal et grilles, rivaux, monstre, enclos, leviers et portes, jeton à deux faces, cordon, jumeaux, portails, glace, roues, pouvoirs du lapin, du bœuf et du dragon, formes en 3D), choisis comment montrer le modèle (visible, caché ou en deux temps), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
+- **Atelier**, ouvert après le monde 5 : dessine ton plateau avec tous les objets du jeu (ponts, sens uniques, clé portée ou à ramasser et porte, plaque d'un animal et grilles, rivaux, monstre, enclos, leviers et portes, jeton à deux faces, cordon, jumeaux, portails, glace, roues, pouvoirs du lapin, du bœuf et du dragon, pas du tigre, formes en 3D), choisis comment montrer le modèle (visible, caché ou en deux temps), mélange-le, vérifie qu'il est faisable et partage-le avec un code.
 - **Classé en ligne** : le jeu te trouve un adversaire de ton niveau, vous recevez le même plateau et le premier qui finit gagne. On commence à 1 000 d'elo ; battre plus fort que soi rapporte plus. Bronze, puis argent à 1 100, or à 1 300, cristal à 1 500.
 - **Versus entre amis** : tout le monde reçoit le même niveau, le plus rapide gagne, et on voit l'avancée des autres en direct. De 2 à 8 joueurs, trois difficultés.
 - **Amis** : on choisit un nom de joueur, on ajoute ses amis avec le leur, on voit qui est en ligne et on les invite d'un appui. Le nom suit le compte Google si on en a un. Sans nom, un lien ou un code suffit toujours pour jouer entre amis.

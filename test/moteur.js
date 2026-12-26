@@ -2,10 +2,11 @@
 (function (PT) {
   /* Limites à ajuster facilement */
   PT.REGLES = { blanc: 3, pont: 3, echange: 1, vol: 1 };   // coups du blanc, passages d'un pont fragile, échanges et vols du dragon par niveau
-  /* Les deux objectifs d'un niveau, calculés depuis la meilleure solution connue (`par` coups) : 20 % de coups en plus, et un temps en secondes, serré : environ deux secondes par coup, réflexion comprise.
-     `max` est le nombre de coups autorisés, volontairement large : quatre fois la meilleure solution. */
-  PT.objectifs = par => { const temps = Math.max(20, Math.ceil((8 + par * (2 + par / 70)) / 5) * 5); return { coups: Math.ceil(par * 1.2), temps, cristal: Math.max(12, Math.ceil(temps * .6)), max: par * 4 }; };      // cristal : le temps, bien plus court, qu'il faut tenir avec la meilleure solution
-  PT.INDICE = 10;   // secondes ajoutées au chrono par indice
+  /* Les étoiles ne regardent que les coups, comparés au but : la meilleure solution connue (`par` coups). Cristal : le but, pile. Or : 1,5 fois le but. Argent : 2,5 fois. Bronze : 4 fois. Au-delà, le niveau est fini, mais sans étoile. */
+  PT.objectifs = par => ({ cristal: par, or: Math.max(par + 1, Math.floor(par * 1.5)), argent: Math.max(par + 2, Math.floor(par * 2.5)), max: par * 4 });
+  PT.paliers = par => { const o = PT.objectifs(par); return [Infinity, o.max, o.argent, o.or, o.cristal]; };      // coups permis pour l'étoile 1 (bronze), 2 (argent), 3 (or), 4 (cristal)
+  PT.etoilePour = (coups, par) => [4, 3, 2, 1].find(m => coups <= PT.paliers(par)[m]) || 0;
+  PT.INDICE = 2; PT.REVOIR = 5;   // coups ajoutés par un indice, et par un nouveau regard sur un modèle caché
   /* Recherches successives pour un indice : [poids, positions max, largeur]. La première est rapide, les suivantes vont chercher les chemins très longs. */
   PT.ESSAIS = [[2.5, 60000], [0, 200000, 1000], [0, 450000, 4000]];
   PT.ESSAIS_LONGS = [[4, 200000], [0, 800000, 12000]];     // quand le joueur redemande un indice au même endroit

@@ -58,5 +58,9 @@
     if (nom === 'echange') return jeton(nom, '#e9f7f1', '<g fill="none" stroke="#f3fbf7" stroke-width="4.600"><path d="M-19 -3A19 19 0 0 1 15 -12"/><path d="M19 3A19 19 0 0 1 -15 12"/></g><path d="M22 -19L21 -3L8 -11Z M-22 19L-21 3L-8 11Z" fill="#f3fbf7"/>');
     return cercle(nom, 'url(#laiton)') + `<g transform="scale(.8)"><g transform="translate(2 3)" opacity=".5" style="filter:none">${facettes(nom).replace(/(fill|stroke)="#[0-9a-f]+"/g, '$1="#000"')}</g>${facettes(nom)}</g><path d="M-36 -18A40 40 0 0 1 6 -40A46 46 0 0 0 -36 -18Z" fill="#fff" opacity=".28"/>`;
   };
-  PT.symboles = () => `<linearGradient id="laiton" x1=".1" y1=".05" x2=".85" y2=".95"><stop stop-color="#f7e2a6"/><stop offset=".35" stop-color="#c49a4c"/><stop offset=".6" stop-color="#7d5a22"/><stop offset="1" stop-color="#d9b66c"/></linearGradient>` + Object.keys(PT.PIERRES).map(n => pierre(n) + `<symbol id="p-${n}" viewBox="-50 -50 100 100">${PT.pion(n)}</symbol>`).join('');
+  /* la couleur d'une case de la carte : [clair, plein, sombre]. Bleu = un niveau, rouge = difficile, jaune = nouveauté, violet = mémoire. */
+  PT.CASES = { '': ['#5f9fd8', '#23609f', '#0e2c55'], dur: ['#e8776a', '#b02c28', '#570d11'], nouveau: ['#ffe27a', '#e0a818', '#7d5404'], memo: ['#b98ade', '#74409f', '#371554'] };
+  /* le même médaillon, mais posé sur la couleur de sa case */
+  PT.pionCase = (nom, c = '') => PT.pion(nom).replace(`url(#g-${nom})`, `url(#c-${c || 'bleu'})`);
+  PT.symboles = () => Object.entries(PT.CASES).map(([n, [a, b, c]]) => `<radialGradient id="c-${n || 'bleu'}" cx=".36" cy=".3" r=".78"><stop stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`).join('') + `<linearGradient id="laiton" x1=".1" y1=".05" x2=".85" y2=".95"><stop stop-color="#f7e2a6"/><stop offset=".35" stop-color="#c49a4c"/><stop offset=".6" stop-color="#7d5a22"/><stop offset="1" stop-color="#d9b66c"/></linearGradient>` + Object.keys(PT.PIERRES).map(n => pierre(n) + `<symbol id="p-${n}" viewBox="-50 -50 100 100">${PT.pion(n)}</symbol>`).join('');
 })(typeof window === 'undefined' ? module.exports : (window.PT = window.PT || {}));

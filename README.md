@@ -30,6 +30,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **La pyramide du début revient** une fois par monde, avec très peu d'objets, mais bien plus dure. Trois fois, c'est même le plateau exact d'un ancien niveau : 9 au niveau 37, 19 au niveau 165, 18 au niveau 234. La dernière attend au niveau 298, juste avant le dernier talisman.
 - **La couleur d'une case dit ce qui attend** : bleu, un niveau ; jaune, une nouveauté (la fiche l'appelle « Nouveauté ») ; violet, un modèle à retenir ; rouge avec un crâne, difficile. Elle ne change pas quand le niveau est fini : l'étoile se pose dessus. Le jeton du joueur prend la couleur de sa case.
 - **Une fiche avant chaque niveau** : le modèle, la difficulté, le but, les coups à ne pas dépasser pour chaque étoile, la nouveauté avec sa règle, les objets présents et les bonus à poser. Rien ne se lance tout seul : après une victoire, on revient sur la carte et on choisit.
+- **Jade, la gardienne des talismans** : un personnage accueille le joueur, présente chaque monde et annonce chaque nouveauté, chaque bonus et chaque mode qui s'ouvre, une seule fois. En touchant son portrait, sur la carte ou à l'accueil, on voit les quatre prochaines choses à débloquer, puis les dernières débloquées. Elle ne parle jamais pendant une partie, et on peut la couper dans les options.
 - **Les règles d'ici** : en partie, la fenêtre des règles ne montre que ce qui est sur le plateau. Un bouton montre toutes les règles.
 - **On apprend en jouant** : les premières règles sont dans les niveaux 1 à 5.
 - **Les étoiles se gagnent aux coups.** Le but est le plus petit nombre de coups connu : bronze jusqu'à 4 fois le but, argent 2,5 fois, or 1,5 fois. Au-delà de 4 fois, le niveau est fini, mais sans étoile. Le cristal, c'est le but exactement, sans bonus ; il s'ouvre quand tous les niveaux du monde sont finis. Le temps est affiché, il ne compte pas.
@@ -90,6 +91,7 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | `moteur.js` | les règles, le solveur et le mélange |
 | `saga.js` | les 325 niveaux de la saga, leur but, leur difficulté, et la réserve de l'infini |
 | `bonus.js` | les bonus : ce qu'ils changent, où ils se posent, lequel on gagne |
+| `guide.js` | Jade : son portrait, ses textes et sa bulle |
 | `decors.js` | les treize univers : décor, couleurs, nouveautés, ambiance |
 | `carte.js` | la grande carte : cordon, paysages, nuages, selon la taille de l'écran |
 | `niveaux.js`, `mondes.js` | les niveaux classiques : défi du jour, versus et classé |

@@ -63,6 +63,7 @@
       cordon: 'Deux animaux sont attachés par un cordon. Quand l\'un avance, l\'autre le suit.',
       jumeaux: 'Les jumeaux font le même pas en même temps, si la voie est libre.',
       rivaux: 'Deux rivaux ne se supportent pas. Ils ne doivent jamais se retrouver sur deux cases reliées.',
+      photo: 'Ils veulent tous être sur la photo ! Fais-les entrer un par un et place-les comme sur le modèle. Mais attention à la sortie : le premier entré doit sortir le premier.',
       volume: 'Le plateau est en volume, maintenant. Tire le fond avec le doigt pour le faire tourner.',
       traces: 'Le tigre ne revient jamais sur ses pas. Prévois tout son chemin avant de le bouger.',
       glace: 'Sur la glace, un jeton ne s\'arrête pas : il file tout droit jusqu\'au prochain obstacle.',

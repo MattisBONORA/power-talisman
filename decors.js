@@ -11,7 +11,7 @@
     { animal: 'coq', titre: 'L\'aurore', dit: 'Le jeton à deux faces et le passage', neuf: { 6: 'faces', 17: 'passage' }, laque: ['#1f0c07', '#7a3a1c', '#451f10', '#260f08'], ton: [2, 1.06, 'triangle'] },
     { animal: 'cheval', titre: 'La steppe', dit: 'Les rouages, les sens uniques, la flèche', neuf: { 2: 'roue', 12: 'sens', 22: 'fleche' }, laque: ['#0c0e22', '#3a3f7d', '#1f2349', '#11142c'], ton: [-3, 1.1, 'triangle'] },
     { animal: 'boeuf', titre: 'Les rizières', dit: 'Le bœuf pousse, chacun sa plaque', neuf: { 7: 'pousse', 18: 'plaque' }, laque: ['#05161c', '#1d5468', '#0f3340', '#09212a'], ton: [4, .92, 'sine'] },
-    { animal: 'singe', titre: 'La jungle', dit: 'Le cordon et les jumeaux', neuf: { 3: 'cordon', 14: 'jumeaux' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
+    { animal: 'singe', titre: 'La jungle', dit: 'Le cordon, les jumeaux et la photo', neuf: { 3: 'cordon', 14: 'jumeaux', 22: 'photo' }, laque: ['#07150a', '#28592c', '#15351a', '#0b2010'], ton: [1, 1.08, 'triangle'] },
     { animal: 'serpent', titre: 'Le désert', dit: 'Les rivaux et les plateaux en 3D', neuf: { 2: 'rivaux', 12: 'volume' }, laque: ['#1c1006', '#74501f', '#422c11', '#241707'], ton: [-1, .96, 'sawtooth'] },
     { animal: 'tigre', titre: 'Le sommet', dit: 'Les pas du tigre et la glace', neuf: { 2: 'traces', 12: 'glace' }, laque: ['#04141d', '#1f5a74', '#103646', '#08222e'], ton: [6, .9, 'sine'] },
     { animal: 'dragon', titre: 'Le palais céleste', dit: 'Le vol du dragon', neuf: { 2: 'vol' }, laque: ['#1a0608', '#6d1f26', '#3e1015', '#22080b'], ton: [-5, 1.04, 'triangle'] },

@@ -8,7 +8,7 @@
   const seg = (p, a, b) => { const u = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1]) / (u[0] * u[0] + u[1] * u[1] || 1))); return Math.hypot(p[0] - a[0] - t * u[0], p[1] - a[1] - t * u[1]); };
   const cote = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])), croise = (a, b, c, d) => cote(a, b, c) !== cote(a, b, d) && cote(c, d, a) !== cote(c, d, b);
   PT.placeRoue = pl => {
-    if (pl.volume) return null;
+    if (pl.volume || pl.file) return null;
     const R = pl.ronds, K = Object.keys(R), L = pl.liens.map(PT.lireLien), prises = new Set([...pl.rds, pl.monstre, ...(pl.glace || []), ...Object.values(pl.roues || {}).flat(), ...Object.keys(pl.enclos || {})]);
     const longs = L.filter(l => !l.portail).map(l => Math.hypot(R[l.a][0] - R[l.b][0], R[l.a][1] - R[l.b][1])).sort((a, b) => a - b), D = Math.max(4.2, Math.min(5.6, longs[longs.length >> 1] || 5));
     const boite = P => { const x = P.map(p => p[0]), y = P.map(p => p[1]); return [Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)]; }, [l0, h0] = boite(Object.values(R)); let top = null;
@@ -35,7 +35,7 @@
     passe: { nom: 'Passe-partout', dit: 'Toutes les portes sont ouvertes dès le départ.', poids: 3, des: 112, dessin: dessin('<circle cx="13" cy="20" r="7.500"/><path d="M20.500 20H36M30 20V27M35 20V25"/>'), va: n => contient(n.plateau, ['=', '#', '|', '/']) && !n.plateau.glace, pose: n => { const pl = libere(copie(n.plateau), ['=', '#', '|', '/']); for (const k of ['porteur', 'posee', 'plaque', 'poseur', 'leviers', 'cle', 'gardien']) delete pl[k]; return { ...n, plateau: refaire(pl) }; } },
     memoire: { nom: 'Bonne mémoire', dit: 'Le modèle reste affiché pendant tout le niveau.', poids: 2, des: 67, dessin: dessin('<path d="M4 20Q20 3 36 20Q20 37 4 20Z"/><circle cx="20" cy="20" r="5.500"/>'), va: n => !!n.memoire, pose: n => ({ ...n, memoire: 0 }) },
     ailes: { nom: 'Ailes du dragon', dit: 'Le dragon peut s\'envoler une fois vers n\'importe quelle case vide.', poids: 1.5, des: 97, dessin: dessin('<path d="M20 30C14 20 9 14 3 11C6 20 9 25 14 28M20 30C26 20 31 14 37 11C34 20 31 25 26 28M20 12V34M16 16L20 11L24 16"/>'),
-      va: n => jetons(n).includes('dragon') && !PT.pouvoir(n.plateau, 'dragon') && !['cordon', 'jumeaux', 'faces'].some(k => (n.plateau[k] || []).includes('dragon')) && n.plateau.porteur !== 'dragon', pose: n => { const pl = copie(n.plateau); pl.pouvoirs = [...(pl.pouvoirs || []), 'dragon']; return { ...n, plateau: refaire(pl) }; } }
+      va: n => !n.plateau.file && jetons(n).includes('dragon') && !PT.pouvoir(n.plateau, 'dragon') && !['cordon', 'jumeaux', 'faces'].some(k => (n.plateau[k] || []).includes('dragon')) && n.plateau.porteur !== 'dragon', pose: n => { const pl = copie(n.plateau); pl.pouvoirs = [...(pl.pouvoirs || []), 'dragon']; return { ...n, plateau: refaire(pl) }; } }
   };
   PT.BONUS_COUPS = COUPS; PT.BONUS_INDICES = INDICES;
   PT.bonusUtiles = niv => Object.keys(PT.BONUS).filter(b => PT.BONUS[b].va(niv));

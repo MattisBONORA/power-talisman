@@ -18,7 +18,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
   | 6, le coq | L'aurore | 126 à 150 | le jeton à deux faces (131), le passage (142) |
   | 7, le cheval | La steppe | 151 à 175 | les rouages (152), le sens unique (162), la roue fléchée (172) |
   | 8, le bœuf | Les rizières | 176 à 200 | la force du bœuf (182), la plaque d'un animal (193) |
-  | 9, le singe | La jungle | 201 à 225 | le cordon (203), les jumeaux (214) |
+  | 9, le singe | La jungle | 201 à 225 | le cordon (203), les jumeaux (214), la photo (222) |
   | 10, le serpent | Le désert | 226 à 250 | les rivaux (227), les plateaux en 3D (237) |
   | 11, le tigre | Le sommet | 251 à 275 | les pas du tigre (252), la glace (262) |
   | 12, le dragon | Le palais céleste | 276 à 300 | le vol du dragon (277) |
@@ -50,6 +50,7 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 - **Le jeton à deux faces** : deux animaux en un, il se retourne à chaque pas et doit arriver du bon côté.
 - **Le cordon** : deux animaux attachés, toujours côte à côte ; quand l'un avance, l'autre prend sa place.
 - **Les jumeaux** : deux animaux qui font le même pas dans la même direction, quand la voie est libre.
+- **La photo** : les jetons attendent dehors et entrent un par un, par une seule porte. Quand ils sont placés comme sur le modèle, la photo est prise ; ensuite ils ressortent par la même porte, le premier entré en premier. C'est la sortie qui est difficile : les photos sont choisies pour qu'un joueur qui avance sans prévoir s'y retrouve bloqué. Les passages du pont et les coups du jeton blanc comptent pour l'entrée et la sortie ensemble. Dans la saga et le mode infini ; l'atelier ne permet pas encore d'en créer.
 - **Des façons de jouer différentes**, de temps en temps : *passage* (seuls les jetons du modèle comptent ; les autres, en pierre grise, sont à pousser hors du chemin).
 - **Deux affichages au choix** dans les options : le plateau en plein écran, avec un bouton Modèle, ou le modèle toujours visible à côté. Toucher le modèle l'affiche en grand sur le plateau.
 - **Sur téléphone, rien à retenir** : le modèle a la même forme que le plateau, avec de gros jetons, et ce qui est bien placé s'y efface.

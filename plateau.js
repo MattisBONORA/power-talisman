@@ -20,9 +20,20 @@
   };
   PT.boite = (pl, marge) => {
     if (pl.volume) { const r = rayon(pl) * U * 1.03 + marge; return [-r, -r, r * 2, r * 2].map(f1); }
-    const p = Object.values(pl.ronds), x = p.map(a => a[0] * U), y = p.map(a => a[1] * U), a = Math.min(...x) - marge, b = Math.min(...y) - marge;
+    const p = Object.values(pl.ronds), x = p.map(a => a[0] * U), y = p.map(a => a[1] * U); if (pl.file) { const [i, j] = PT.ouverture(pl), [u, v] = pl.ronds[pl.porte], d = ALLEE - marge; x.push(u * U + i * d); y.push(v * U + j * d); }
+    const a = Math.min(...x) - marge, b = Math.min(...y) - marge;
     return [a, b, Math.max(...x) + marge - a, Math.max(...y) + marge - b].map(f1);
   };
+  /* Photo : la porte s'ouvre vers un côté libre du plateau, celui qui prend le moins de place. Rend [x, y, angle du dessin]. */
+  const ALLEE = R + 50;
+  PT.ouverture = pl => {
+    const P = pl.ronds, [x, y] = P[pl.porte], V = Object.values(P), bord = ([i, j]) => Math.max(...V.map(p => (p[0] - x) * i + (p[1] - y) * j));      // ce qu'il y a déjà du plateau de ce côté
+    const libre = ([i, j]) => V.every(p => (p[0] - x) * i + (p[1] - y) * j < 1 || Math.abs((p[0] - x) * j - (p[1] - y) * i) > 4), C = [[-1, 0, 0], [0, -1, 90], [1, 0, 180], [0, 1, 270]], L = C.filter(libre);
+    return (L.length ? L : C).reduce((m, d) => bord(d) > bord(m) + .5 ? d : m);
+  };
+  /* où se tient un jeton qui n'est pas encore entré, ou qui est déjà sorti */
+  PT.dehors = (pl, lieux) => { const [i, j] = PT.ouverture(pl), [x, y] = lieux[pl.porte]; return [f1(x + i * ALLEE), f1(y + j * ALLEE), 1, 0]; };
+  PT.portique = (pl, [x, y]) => { const h = R * .84, a = R + 27; return `<g class="portique" transform="translate(${x} ${y}) rotate(${PT.ouverture(pl)[2]})"><path class="allee" d="M${-ALLEE} ${f1(-h)}H0V${f1(h)}H${-ALLEE}Z"/><path class="rail" d="M${-ALLEE} ${f1(-h)}H${f1(-R * .62)}M${-ALLEE} ${f1(h)}H${f1(-R * .62)}"/><path class="entree" d="M${-a - 11} -13L${-a + 11} 0L${-a - 11} 13Z"/><path class="issue" d="M${-a + 11} -13L${-a - 11} 0L${-a + 11} 13Z"/></g>`; };
   /* Resserre ou étire un peu la forme pour que les jetons soient les plus gros possible dans une zone de l × h pixels, sans que rien ne se touche. */
   PT.ajuster = (pl, l, h, marge) => {
     if (pl.volume) return pl;
@@ -35,10 +46,10 @@
     const place = (x, min) => x >= Math.min(min[0], min[1] * gros) - .01;
     const tenir = Q => K.every((_, a) => K.every((_, b) => b <= a || place(pres(Q, a, b), [TEL ? 81 : 78, pres(P, a, b)])))
       && liens.every(([a, b, d, g]) => (!d || place(pres(Q, a, b), [d, pres(P, a, b) * g])) && K.every((_, p) => p === a || p === b || place(cote(Q, p, a, b), [R + (TEL ? 11 : 14), cote(P, p, a, b)])));
-    const etendue = i => Math.max(...P.map(p => p[i])) - Math.min(...P.map(p => p[i])), L = etendue(0), H = etendue(1); let mieux = null;
+    const etendue = i => Math.max(...P.map(p => p[i])) - Math.min(...P.map(p => p[i])), L = etendue(0), H = etendue(1), allee = [0, 0]; let mieux = null; if (pl.file) { const b = PT.boite(pl, marge), i = PT.ouverture(pl)[0] ? 0 : 1; allee[i] = Math.max(0, b[i + 2] - etendue(i) - marge * 2); }
     for (let x = .7; x < (TEL ? 1.501 : 1.301); x += .025) for (let y = .7; y < (TEL ? 1.801 : 1.301); y += .025) {
       if (x / y > max || y / x > max) continue;
-      const zoom = Math.min(l / (L * x + marge * 2), h / (H * y + marge * 2)), note = zoom * (1 - (TEL ? .05 : .12) * Math.abs(Math.log(x / y)));
+      const zoom = Math.min(l / (L * x + marge * 2 + allee[0]), h / (H * y + marge * 2 + allee[1])), note = zoom * (1 - (TEL ? .05 : .12) * Math.abs(Math.log(x / y)));
       if ((!mieux || note > mieux.note) && tenir(P.map(p => [p[0] * x, p[1] * y]))) mieux = { note, x, y };
     }
     const { x, y } = mieux || { x: 1, y: 1 };

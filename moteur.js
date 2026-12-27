@@ -26,6 +26,7 @@
      'A|B' porte ouverte au départ · 'A/B' porte fermée au départ : chaque fois qu'un jeton arrive sur une case à levier (leviers:[ids]), toutes les portes changent.
      'A+B' trait de jour · 'A*B' trait de nuit : à chaque coup joué, le jour et la nuit s'échangent (on commence de jour) · 'A{B' liane accrochée · 'A}B' liane décrochée : dès qu'un jeton passe par une liane, toutes changent de côté.
      enclos:{case: animal} : seul cet animal peut y entrer. pouvoirs:[animaux] : dans ce niveau, le lapin saute par-dessus un jeton voisin, le bœuf pousse le jeton voisin d'une case, le dragon vole une fois vers n'importe quelle case vide, le tigre ne revient jamais sur une case qu'il a quittée.
+     Photo : file:[jetons] attendent dehors, porte:id est la case par où ils entrent, un par un (le coup s'écrit [porte, porte]). Quand tous sont entrés et rangés comme le modèle (cliche), la photo est prise. Ensuite celui qui doit sortir s'en va tout seul dès qu'il est à la porte : premier entré, premier sorti. Le niveau est gagné quand tout le monde est dehors. Seulement avec des traits simples, rouges, des ponts et des sens uniques.
      En plus, dans les derniers mondes : glace:[ids] (on y glisse tout droit) et roues:{G1:[ids]} (un anneau de cases qui tourne d'un cran ; le coup s'écrit ['G1', 'G1']). */
   PT.lireLien = s => {
     const rouge = s.endsWith('!'), t = rouge ? s.slice(0, -1) : s, sens = t.includes('>'), pont = t.includes('~'), verrou = t.includes('='), grille = t.includes('#'), portail = t.includes('@'), porte = t.includes('|') ? 1 : t.includes('/') ? 2 : 0, astre = t.includes('+') ? 1 : t.includes('*') ? 2 : 0, liane = t.includes('{') ? 1 : t.includes('}') ? 2 : 0;      // 1 = ouvert au départ, 2 = fermé au départ
@@ -82,8 +83,16 @@
     const pos = {}, ponts = {}, ferme = {}, portes = {};
     for (const k in niv.plateau.ronds) pos[k] = niv.depart[k] || null;
     for (const s of niv.plateau.liens) if (s.includes('~')) ponts[s] = PT.REGLES.pont; else if ((niv.plateau.porteur || niv.plateau.posee) && s.includes('=')) portes[s] = false;
-    return prendre(niv.plateau, { pos, ponts, ferme, portes, porteur: null, blanc: PT.REGLES.blanc, echange: PT.REGLES.echange, vol: PT.REGLES.vol, ouvert: garde(niv.plateau, pos), bascule: false, cycle: false, liane: false, traces: {} });
+    return prendre(niv.plateau, { ...(niv.plateau.file ? { file: 0, photo: false } : {}), pos, ponts, ferme, portes, porteur: null, blanc: PT.REGLES.blanc, echange: PT.REGLES.echange, vol: PT.REGLES.vol, ouvert: garde(niv.plateau, pos), bascule: false, cycle: false, liane: false, traces: {} });
   };
+  /* Photo. jeu.file : combien sont entrés, puis, une fois la photo prise, combien sont ressortis. */
+  const cliche = (pl, jeu) => {
+    if (!jeu.photo && jeu.file === pl.file.length && PT.gagne(jeu.pos, pl.cliche)) { jeu.photo = true; jeu.file = 0; }
+    while (jeu.photo && jeu.file < pl.file.length && jeu.pos[pl.porte] === pl.file[jeu.file]) { jeu.pos[pl.porte] = null; jeu.file++; }
+    return true;
+  };
+  /* le niveau est-il gagné ? */
+  PT.reussi = (pl, jeu, but) => pl.file ? jeu.photo && jeu.file === pl.file.length : PT.gagne(jeu.pos, but);
   /* les pas du tigre : les cases qu'il a déjà quittées lui sont fermées, à lui seul */
   const ouTigre = pos => Object.keys(pos).find(k => pos[k] === 'tigre');
   const foulee = (pl, jeu, de, d) => { const a = ouTigre(jeu.pos), b = ouTigre(apres(jeu.pos, de, d)); return a !== b && !!jeu.traces[b]; };
@@ -109,6 +118,7 @@
   const atteintes = (pl, jeu, de) => {
     if (pl.roues && pl.roues[de]) return [{ vers: de, lien: de, tour: pl.roues[de] }];
     const { pos } = jeu, pion = pos[de], r = [];
+    if (pl.file && de === pl.porte && !pion && !jeu.photo && jeu.file < pl.file.length) return [{ vers: de, lien: '', entre: true }];
     if (!pion || (pion === 'blanc' && !jeu.blanc)) return r;
     for (const s of pl.liens) {
       const l = PT.lireLien(s), vers = l.a === de ? l.b : l.b === de ? l.a : null;
@@ -127,6 +137,7 @@
   PT.appliquer = (pl, jeu, de, vers) => {
     const d = PT.destinations(pl, jeu, de).find(x => x.vers === vers);
     if (!d) return false;
+    if (d.entre) { jeu.pos[de] = pl.file[jeu.file++]; return cliche(pl, jeu); }
     if (PT.pouvoir(pl, 'tigre')) { const a = ouTigre(jeu.pos); if (a && ouTigre(apres(jeu.pos, de, d)) !== a) jeu.traces = { ...jeu.traces, [a]: true }; }
     const { pos } = jeu; if (pl.liens.some(s => /[+*]/.test(s))) jeu.cycle = !jeu.cycle;
     if (d.tour) { const avant = d.tour.map(k => pos[k]); d.tour.forEach((_, i) => pos[d.tour[(i + 1) % avant.length]] = avant[i]); if (pl.gardien) jeu.ouvert = garde(pl, pos); prendre(pl, jeu); return true; }
@@ -141,7 +152,7 @@
     if (vers === pl.cle || (d.echange && de === pl.cle)) jeu.ouvert = true;
     if (levier(pl, vers) || (d.echange && levier(pl, de))) jeu.bascule = !jeu.bascule;
     if (pl.gardien) jeu.ouvert = garde(pl, pos);
-    prendre(pl, jeu); return true;
+    prendre(pl, jeu); return pl.file ? cliche(pl, jeu) : true;
   };
   /* Plateau en 3D : toutes les façons de tourner la forme sur elle-même. Le même arrangement vu d'un autre côté est le même modèle.
      Chaque rotation est donnée comme { case: case où elle arrive } ; la première ne change rien. */
@@ -170,7 +181,7 @@
     for (let i = 0; i < coups.length; i++) { if (!PT.appliquer(niv.plateau, j, ...coups[i])) break; if (PT.gagne(j.pos, niv.but)) { const solution2 = PT.verifier({ plateau: niv.plateau, depart: Object.fromEntries(Object.entries(j.pos).filter(e => e[1])), but: niv.but2 }, coups.slice(i + 1)); if (solution2.length) return { solution: coups.slice(0, i + 1), solution2 }; break; } }
     return { solution: [] };
   };
-  PT.verifier = (niv, coups) => { const j = PT.debut(niv); return coups.length && coups.every(m => PT.appliquer(niv.plateau, j, ...m)) && PT.gagne(j.pos, niv.but) ? coups : []; };
+  PT.verifier = (niv, coups) => { const j = PT.debut(niv); return coups.length && coups.every(m => PT.appliquer(niv.plateau, j, ...m)) && PT.reussi(niv.plateau, j, niv.but) ? coups : []; };
 
   /* ---------- solveur : A* pondéré, avance par petits paquets. poids 1 = presque toujours le minimum ----------
      Avec `large`, la recherche avance coup par coup en ne gardant que les `large` meilleures positions : elle trouve les chemins très longs.
@@ -190,7 +201,48 @@
   };
   /* la table qui retrouve une position : elle part petite et grandit avec la recherche, pour rester dans la mémoire rapide */
   const annuaire = (r, taille) => { r.annuaires = r.annuaires || {}; return r.index = (r.annuaires[taille] = r.annuaires[taille] || new Int32Array(taille)).fill(-1); };
+  /* Photo : on regarde toutes les positions, de proche en proche. La première solution trouvée est donc la plus courte, et si rien n'est trouvé, c'est vraiment perdu.
+     Une position = un octet par case, puis blanc, échange, un compteur par pont, la file et la photo. */
+  const photographe = (pl, jeu, max, limite) => {
+    const ids = Object.keys(pl.ronds), n = ids.length, m = pl.file.length, noms = [null, ...pl.file, 'noir'], num = p => p ? noms.indexOf(p) : 0, porte = ids.indexOf(pl.porte), vise = ids.map(k => num(pl.cliche[k])), ponts = pl.liens.filter(s => s.includes('~'));
+    const iB = n, iE = n + 1, iP = n + 2, iF = iP + ponts.length, iC = iF + 1, T = iC + 1, tB = num('blanc'), tE = num('echange'), noir = m + 1, voies = ids.map(() => []);
+    for (const s of pl.liens) { const l = PT.lireLien(s), a = ids.indexOf(l.a), b = ids.indexOf(l.b), j = ponts.indexOf(s); voies[a].push([b, l.rouge, j, l.simple]); if (!l.sens) voies[b].push([a, l.rouge, j, l.simple]); }
+    let cap = 1 << 13, etats = new Uint8Array(cap * T), pere = new Int32Array(cap), coup = new Uint16Array(cap), index = new Int32Array(cap * 4).fill(-1), N = 0, i = 0, fini = null, but = -1, coupe = false; const t = new Uint8Array(T);
+    const cle = (A, o) => { let h = 2166136261; for (let k = 0; k < T; k++) h = Math.imul(h ^ A[o + k], 16777619); return (h ^ h >>> 15) & index.length - 1; };
+    const ranger = (p, c) => {
+      if (!t[iC] && t[iF] === m) { let k = 0; while (k < n && t[k] === vise[k]) k++; if (k === n) { t[iC] = 1; t[iF] = 0; } }
+      while (t[iC] && t[iF] < m && t[porte] === t[iF] + 1) { t[porte] = 0; t[iF]++; }
+      let q = cle(t, 0), o; while ((o = index[q]) >= 0) { let k = 0; while (k < T && etats[o * T + k] === t[k]) k++; if (k === T) return; q = q + 1 & index.length - 1; }
+      if (N === cap) { cap *= 2; const e = new Uint8Array(cap * T), a = new Int32Array(cap), b = new Uint16Array(cap); e.set(etats); a.set(pere); b.set(coup); etats = e; pere = a; coup = b; index = new Int32Array(cap * 4).fill(-1); for (let k = 0; k < N; k++) { let u = cle(etats, k * T); while (index[u] >= 0) u = u + 1 & index.length - 1; index[u] = k; } q = cle(t, 0); while (index[q] >= 0) q = q + 1 & index.length - 1; }
+      etats.set(t, N * T); pere[N] = p; coup[N] = c; index[q] = N; if (t[iC] && t[iF] === m && but < 0) but = N; N++;
+    };
+    ids.forEach((k, a) => t[a] = num(jeu.pos[k])); t[iB] = jeu.blanc; t[iE] = jeu.echange; ponts.forEach((s, j) => t[iP + j] = jeu.ponts[s]); t[iF] = jeu.file; t[iC] = jeu.photo ? 1 : 0; ranger(-1, 0);
+    let bord = 1, loin = 0;      // les positions avant `bord` sont à `loin` coups du départ
+    return {
+      get explores() { return i; }, get coupe() { return coupe; },
+      avancer(budget = 5000) {
+        while (fini === null && budget-- > 0) {
+          if (but >= 0) { const r = []; for (let q = but; pere[q] >= 0; q = pere[q]) r.push([ids[coup[q] >> 5], ids[coup[q] & 31]]); fini = r.length <= limite && r.reverse(); break; }
+          if (i === bord) { bord = N; loin++; } if (i >= N || loin >= limite || N > max) { coupe = N > max; fini = false; break; }
+          const o = i * T, mettre = () => { for (let k = 0; k < T; k++) t[k] = etats[o + k]; };
+          if (!etats[o + iC] && etats[o + iF] < m && !etats[o + porte]) { mettre(); t[porte] = ++t[iF]; ranger(i, porte << 5 | porte); }
+          for (let a = 0; a < n; a++) {
+            const j = etats[o + a]; if (!j || (j === tB && !etats[o + iB])) continue;
+            for (const [b, rouge, p, simple] of voies[a]) {
+              const w = etats[o + b];
+              if (w) { if (j === tE && etats[o + iE] && simple && w !== noir && w !== tB) { mettre(); t[a] = w; t[b] = j; t[iE] = 0; ranger(i, a << 5 | b); } continue; }
+              if ((j === noir) !== rouge || (p >= 0 && !etats[o + iP + p])) continue;
+              mettre(); t[a] = 0; t[b] = j; if (j === tB) t[iB]--; if (p >= 0) t[iP + p]--; ranger(i, a << 5 | b);
+            }
+          }
+          i++;
+        }
+        return fini === null ? undefined : fini || null;
+      }
+    };
+  };
   PT.solveur = function (pl, jeu, but, poids = 3, max = 200000, large = 0, limite = Infinity) {
+    if (pl.file) return photographe(pl, jeu, 2e6, limite);
     /* Les jetons absents du modèle vont où ils veulent. Ceux que rien ne distingue comptent pour un seul et même jeton : il y a beaucoup moins de positions à regarder. */
     const aPrendre = !!pl.posee && !jeu.porteur, speciaux = [pl.gardien, pl.porteur, jeu.porteur, pl.poseur, ...(pl.faces || []), ...(pl.cordon || []), ...(pl.jumeaux || [])], libres = Object.values(jeu.pos).filter(p => p && !Object.values(but).includes(p)), pareil = libres.filter(p => !aPrendre && PT.estAnimal(p) && !PT.pouvoir(pl, p) && !Object.values(pl.enclos || {}).includes(p) && !speciaux.includes(p) && !PT.couples(pl).flat().includes(p)), pions = Object.values(but).concat(libres.filter(p => !pareil.includes(p)), pareil.slice(0, 1)), quel = p => pareil.includes(p) ? rebut : pions.indexOf(p), rebut = pions.length - 1; for (const f of pl.faces || []) if (!pions.includes(f)) pions.push(f);
     const dos = pions.map(p => pions.indexOf(PT.dos(pl, p))), duo = pions.map(p => pions.indexOf(PT.compagnon(pl.cordon, p) || PT.compagnon(pl.jumeaux, p))), liesA = pions.map(p => !!PT.compagnon(pl.cordon, p)), tQ = pions.indexOf(pl.poseur) + 1, aDeux = duo.some(x => x >= 0);
@@ -358,7 +410,7 @@
   PT.trouver = function* (pl, jeu, but, essais = PT.ESSAIS, limite = Infinity) {
     for (const e of pl.roues && essais.length > 1 ? essais.slice(1) : essais) {   // avec des roues, avancer coup par coup donne tout de suite de bien meilleurs chemins
       const [poids, max, large = 0] = e, s = PT.solveur(pl, jeu, but, poids, max, large, limite); let c; while ((c = s.avancer(300)) === undefined) yield e;
-      if (c) return { coups: c.length > 30 ? yield* raccourcir(pl, jeu, but, c, 120000) : c, sur: true };
+      if (c) return { coups: c.length > 30 && !pl.file ? yield* raccourcir(pl, jeu, but, c, 120000) : c, sur: true };
       if (!s.coupe) return { coups: null, sur: true };
     }
     return { coups: null, sur: false };
@@ -412,5 +464,5 @@
   };
 
   /* Identité d'une position, compteurs compris. */
-  PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '') + (jeu.bascule ? 'p' : '') + (jeu.cycle ? 'n' : '') + (jeu.liane ? 'l' : '') + (jeu.vol ? '' : 'v') + (jeu.traces ? Object.keys(jeu.traces).sort().map(k => 't' + k).join('') : '') + (jeu.porteur ? 'k' + jeu.porteur : '') + Object.values(jeu.portes).map(Number).join('');
+  PT.empreinte = jeu => Object.keys(jeu.pos).map(k => jeu.pos[k] || '-').join() + '|' + Object.values(jeu.ponts).join() + '|' + Object.keys(jeu.ferme).filter(k => jeu.ferme[k]).join() + '|' + jeu.blanc + jeu.echange + (jeu.ouvert ? 'o' : '') + (jeu.bascule ? 'p' : '') + (jeu.cycle ? 'n' : '') + (jeu.liane ? 'l' : '') + (jeu.vol ? '' : 'v') + (jeu.traces ? Object.keys(jeu.traces).sort().map(k => 't' + k).join('') : '') + (jeu.porteur ? 'k' + jeu.porteur : '') + Object.values(jeu.portes).map(Number).join('') + (jeu.file === undefined ? '' : 'f' + jeu.file + (jeu.photo ? 'x' : ''));
 })(typeof window === 'undefined' ? module.exports : (window.PT = window.PT || {}));

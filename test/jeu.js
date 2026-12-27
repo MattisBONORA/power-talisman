@@ -58,7 +58,7 @@
   }
   /* un bonus s'ouvre quand on arrive à son niveau, et ne sert jamais sur les niveaux d'avant */
   const bonusOuvert = b => { const n = PT.BONUS[b].des - 1, m = n / NIVEAUX | 0; return mondeOuvert(m) && niveauOuvert(m, n % NIVEAUX); }, desBonus = () => Object.keys(PT.BONUS).some(bonusOuvert);
-  const fini = () => PT.gagne(jeu.pos, niv.but) && (!niv.but2 || etape === 1);
+  const fini = () => PT.reussi(niv.plateau, jeu, niv.but) && (!niv.but2 || etape === 1);
 
   /* ---------- règles : le même tableau sert au tutoriel et à la page Règles ---------- */
   const vue = s => `<svg viewBox="-62 -34 124 68" aria-hidden="true">${s}</svg>`, en = (x, s, z = .72) => `<g transform="translate(${x} 0) scale(${z})">${s}</g>`;
@@ -104,6 +104,7 @@
     ['vol', 'Le vol du dragon', 'Une seule fois par niveau, le dragon peut s\'envoler et se poser sur n\'importe quelle case vide, même très loin. Le reste du temps, il glisse comme les autres.', PT.jeton('dragon', -36, 4, 20) + en(40, '<g transform="translate(0 8)">' + PT.puits() + '</g>', .62) + '<path class="tourne vole" d="M-24 -16Q6 -42 34 -16M24 -18L36 -13L38 -25"/>', n => PT.pouvoir(n.plateau, 'dragon')],
     ['traces', 'Les pas du tigre', 'Le tigre ne revient jamais sur ses pas : chaque case qu\'il quitte garde ses griffes, et il ne peut plus y retourner. Les autres jetons, eux, y passent librement. Prévois tout son chemin !', trait('', -44, 44) + en(-44, PT.puits() + PT.griffes, .56) + PT.jeton('tigre', 0, 0, 18) + en(44, PT.puits(), .56) + chevron(23), n => PT.pouvoir(n.plateau, 'tigre')],
     ['passage', 'Le passage', 'Ici, seuls les jetons en couleur comptent : ce sont ceux du modèle. Les pierres grises peuvent finir n\'importe où, pousse-les hors du chemin.', en(-36, PT.puits('tigre') + PT.jeton('tigre'), .62) + [['rat', 6, -14], ['coq', 38, -12], ['chien', 22, 16]].map(([p, x, y]) => `<g transform="translate(${x} ${y})">${PT.caillou(p, 13)}</g>`).join(''), n => !!n.passage],
+    ['photo', 'Photo', 'Les jetons attendent dehors. Touche la file : ils entrent un par un, par la porte. Place-les comme sur le modèle, et la photo est prise. Ensuite, ils ressortent par la même porte, dans le même ordre : le premier entré sort le premier.', '<path class="rail" d="M-60 -17H-26M-60 17H-26"/>' + PT.jeton('lapin', -46, 0, 12) + en(-14, PT.puits(), .5) + '<g class="cliche"><rect x="12" y="-26" width="46" height="46" rx="3"/></g>' + [['coq', 24, -14], ['lapin', 46, -14], ['rat', 24, 8], ['singe', 46, 8]].map(([p, x, y]) => PT.jeton(p, x, y, 9)).join(''), n => !!n.plateau.file],
     ['miroir', 'Le miroir', 'Le modèle est montré dans un miroir : la gauche est à droite. Construis son reflet. Une coche confirme chaque jeton bien placé.', '<path class="glace-miroir" d="M0 -30V30"/>' + PT.jeton('dragon', -46, 0, 13) + PT.jeton('rat', -18, 0, 13) + PT.jeton('rat', 18, 0, 13) + PT.jeton('dragon', 46, 0, 13), n => !!n.miroir],
     ['double', 'Deux modèles', 'Ce niveau a deux modèles à réussir l\'un après l\'autre, sans tout recommencer. Entre les deux, les ponts, les roues de secours et les jetons spéciaux sont remis à neuf.', [-34, 34].map((x, i) => `<g transform="translate(${x} 0)">${PT.jeton(i ? 'coq' : 'singe', 0, -13, 12)}${PT.jeton(i ? 'singe' : 'tigre', -14, 12, 12)}${PT.jeton(i ? 'tigre' : 'coq', 14, 12, 12)}</g>`).join('') + '<path class="tourne" d="M-7 0H6M1 -5L7 0L1 5"/>', n => !!n.but2]
   ];
@@ -316,13 +317,13 @@
   function dessiner() {
     const svg = $('plateau'), portes = aLien(niv, 'portail'), marge = R + (niv.plateau.gardien ? 21 : niv.plateau.plaque ? 20 : portes || niv.plateau.enclos ? 17 : R > 30 ? 10 : 9); trace = niv; taille = [svg.clientWidth, svg.clientHeight]; forme = forme || niv.plateau;
     niv.plateau = taille[0] > 50 && taille[1] > 50 ? PT.ajuster(forme, ...taille, marge) : forme;
-    const pl = niv.plateau, b = PT.boite(pl, marge), ordre = Object.keys(jeu.pos).filter(k => jeu.pos[k]); lieux = PT.lieux(pl, tourne3 || undefined);
+    const pl = niv.plateau, b = PT.boite(pl, marge), ordre = pl.file ? pl.file.concat(Object.values(niv.depart)).map(p => [ou(p) || '+', p]) : Object.keys(jeu.pos).filter(k => jeu.pos[k]).map(k => [k, jeu.pos[k]]); lieux = PT.lieux(pl, tourne3 || undefined); if (pl.file) lieux['+'] = PT.dehors(pl, lieux);      // la case « + » : dehors
     svg.setAttribute('viewBox', b.join(' ')); svg.classList.remove('fini'); svg.classList.toggle('volume', !!pl.volume);
     const { fond, dessus } = PT.dessinerTraits(pl, lieux), place = k => `style="transform:${lieu(k)}"`;
-    svg.innerHTML = PT.rosace(b) + PT.dessinerRoues(pl, lieux) + fond
+    svg.innerHTML = PT.rosace(b) + PT.dessinerRoues(pl, lieux) + fond + (pl.file ? PT.portique(pl, lieux[pl.porte]) : '')
       + Object.keys(pl.ronds).map(k => `<g class="case" data-r="${k}" ${place(k)}>${habit(k)}</g>`).join('')
       + copies()
-      + (PT.pouvoir(pl, 'tigre') ? '<g id="pas"></g>' : '') + '<g id="visee"></g>' + (pl.cordon ? `<g id="cordon">${PT.cordonDe(...pl.cordon.map(p => lieux[ou(p)]))}</g>` : '') + ordre.map((k, i) => { const p = jeu.pos[k]; return `<g class="pion${Object.values(niv.but).some(x => x === p || x === PT.dos(pl, p)) ? '' : ' passant'}" data-p="${p}" tabindex="0" role="button" style="--i:${i};transform:${lieu(k)}"><g class="corps"><circle class="ombre" cx="1" cy="4" r="${R}"/>${pl.faces && pl.faces.includes(p) ? PT.deuxFaces(pl.faces, p === pl.faces[1]) : niv.passage && PT.estAnimal(p) && !Object.values(niv.but).includes(p) ? PT.caillou(p) : PT.jeton(p)}${niv.passage && !PT.estAnimal(p) ? `<circle class="grise" r="${R * .94}"/>` : ''}${PT.compagnon(pl.cordon, p) ? PT.attache : PT.compagnon(pl.jumeaux, p) ? PT.jumeau : ''}${p === 'blanc' ? '<text class="reste" y="9.500"></text>' : ''}${PT.pouvoir(pl, p) ? PT.marque(p) : ''}${PT.clan(pl, p)}${pl.volume ? voile : ''}${p === pl.porteur ? PT.porteCle : pl.posee && PT.estAnimal(p) ? `<g class="a-prendre">${PT.porteCle}</g>` : ''}<circle class="tour" r="${R + 4}"/>${coche}<g class="attendu"></g></g></g>`; }).join('')
+      + (PT.pouvoir(pl, 'tigre') ? '<g id="pas"></g>' : '') + '<g id="visee"></g>' + (pl.cordon ? `<g id="cordon">${PT.cordonDe(...pl.cordon.map(p => lieux[ou(p)]))}</g>` : '') + ordre.map(([k, p], i) => { return `<g class="pion${Object.values(niv.but).some(x => x === p || x === PT.dos(pl, p)) ? '' : ' passant'}" data-p="${p}" tabindex="0" role="button" style="--i:${i};transform:${lieu(k)}"><g class="corps"><circle class="ombre" cx="1" cy="4" r="${R}"/>${pl.faces && pl.faces.includes(p) ? PT.deuxFaces(pl.faces, p === pl.faces[1]) : niv.passage && PT.estAnimal(p) && !Object.values(niv.but).includes(p) ? PT.caillou(p) : PT.jeton(p)}${niv.passage && !PT.estAnimal(p) ? `<circle class="grise" r="${R * .94}"/>` : ''}${PT.compagnon(pl.cordon, p) ? PT.attache : PT.compagnon(pl.jumeaux, p) ? PT.jumeau : ''}${p === 'blanc' ? '<text class="reste" y="9.500"></text>' : ''}${PT.pouvoir(pl, p) ? PT.marque(p) : ''}${PT.clan(pl, p)}${pl.volume ? voile : ''}${p === pl.porteur ? PT.porteCle : pl.posee && PT.estAnimal(p) ? `<g class="a-prendre">${PT.porteCle}</g>` : ''}<circle class="tour" r="${R + 4}"/>${coche}<g class="attendu"></g></g></g>`; }).join('')
       + dessus + (pl.posee ? `<g data-lieu="${pl.posee}" transform="${PT.surCase(lieux, pl.posee)}">${PT.cleTerre}</g>` : '') + (pl.cle && !pl.porteur ? `<g data-lieu="${pl.cle}" transform="${PT.surCase(lieux, pl.cle)}">${PT.insigneDe(pl)}</g>` : '') + '<g id="arrivee"></g>'; svg.classList.toggle('garde', !!pl.gardien);
     for (const g of svg.querySelectorAll('.rouage')) g.querySelector('.dent').style.transform = `rotate(${angles[g.dataset.g] || 0}deg)`;
     miniature(); profondeur();
@@ -333,8 +334,8 @@
     m.setAttribute('viewBox', boite); m.innerHTML = dessin; $('cible').dataset.genre = $('partie').dataset.genre = genre(); comparer();
   }
   /* dans le modèle, ce qui est déjà bien placé s'efface : il ne reste à regarder que ce qui manque */
-  const genre = () => niv.memoire ? '' : niv.miroir ? 'Miroir' : niv.but2 ? `Modèle ${etape + 1} sur 2` : niv.passage ? 'Le passage' : '';      // la petite étiquette posée sur le modèle
-  const comparer = () => { const M = niv.miroir ? montre1() : niv.but; for (const e of $('mini').querySelectorAll('.vu')) { const p = M[e.dataset.m]; e.classList.toggle('ok', niv.but[ou(p)] === p); e.classList.toggle('vise', vise === p); } };
+  const genre = () => niv.memoire ? '' : niv.miroir ? 'Miroir' : niv.but2 ? `Modèle ${etape + 1} sur 2` : niv.passage ? 'Le passage' : jeu.photo ? 'La photo' : '';      // la petite étiquette posée sur le modèle
+  const comparer = () => { const M = niv.miroir ? montre1() : niv.but; for (const e of $('mini').querySelectorAll('.vu')) { const p = M[e.dataset.m]; e.classList.toggle('ok', niv.but[ou(p)] === p && !jeu.photo); e.classList.toggle('vise', vise === p); } };
   /* en 3D : ce qui est loin est plus sombre et passe derrière */
   function profondeur() {
     if (!niv.plateau.volume) return;
@@ -402,7 +403,7 @@
   let vise = null, finVise = 0;
   function viserJeton(p, bref) { if (!etat.trait) p = null; clearTimeout(finVise); vise = p || null; tracer(); if (vise && bref) finVise = setTimeout(viserJeton, 2800); }
   function tracer() {
-    comparer(); const trait = $('visee'), rond = $('arrivee'); if (!trait) return; const de = vise && !secret() && ou(vise), k = de && Object.keys(niv.but).find(x => niv.but[x] === vise); trait.innerHTML = rond.innerHTML = ''; if (!k || k === de) return;
+    comparer(); const trait = $('visee'), rond = $('arrivee'); if (!trait) return; const de = vise && !secret() && !jeu.photo && ou(vise), k = de && Object.keys(niv.but).find(x => niv.but[x] === vise); trait.innerHTML = rond.innerHTML = ''; if (!k || k === de) return;
     const [x1, y1, s1] = lieux[de], [x2, y2, s2] = lieux[k], L = Math.hypot(x2 - x1, y2 - y1), cx = (x1 + x2) / 2 - (y2 - y1) * .14, cy = (y1 + y2) / 2 + (x2 - x1) * .14, bout = (x, y, r) => { const q = r / Math.hypot(cx - x, cy - y); return `${x + (cx - x) * q} ${y + (cy - y) * q}`; };
     if (L > 2.6 * R) trait.innerHTML = ['ombre', 'fil-vise'].map(c => `<path class="${c}" d="M${bout(x1, y1, (R + 4) * s1)}Q${cx} ${cy} ${bout(x2, y2, (R + 11) * s2)}"/>`).join('');
     rond.innerHTML = `<g transform="translate(${x2} ${y2}) scale(${s2})"><circle class="ombre" r="${R + 9}"/><circle class="fil-vise" r="${R + 9}"/></g>`;
@@ -443,11 +444,13 @@
   function rafraichir() {
     const pl = niv.plateau, svg = $('plateau'), utiles = new Set(); let bons = 0;
     for (const e of svg.querySelectorAll('.offert')) offrir(e, false); for (const e of svg.querySelectorAll('.interdit')) e.classList.remove('interdit');
+    if (pl.file) aligner();
     for (const g of svg.querySelectorAll('.pion')) {
+      if (pl.file) { const la = !!ou(g.dataset.p); g.classList.toggle('dehors', !la && g.dataset.p !== partant); if (!la) { g.style.transform = lieu(g.dataset.p === partant ? pl.porte : '+'); g.classList.remove('ok', 'choisi', 'aide', 'tire', 'non'); g.querySelector('.attendu').innerHTML = g.querySelector('.attendu').dataset.attend = ''; continue; } }
       if (!ou(g.dataset.p)) { const f = g.querySelector('.faces'); g.dataset.p = PT.dos(pl, g.dataset.p); f.classList.toggle('dos', g.dataset.p === pl.faces[1]); g.classList.remove('retourne'); g.getBoundingClientRect(); g.classList.add('retourne'); setTimeout(() => g.classList.remove('retourne'), 340); }      // le jeton à deux faces s'est retourné
-      const p = g.dataset.p, k = ou(p), ok = niv.but[k] === p, d = cases(k); bons += ok;
+      const p = g.dataset.p, k = ou(p), ok = niv.but[k] === p && !jeu.photo, d = cases(k); bons += ok;
       d.forEach(x => { if (x.echange) return; utiles.add(x.lien); for (let i = 1; i < x.via.length; i++) utiles.add(pl.liens.find(s => { const l = PT.lireLien(s); return (l.a === x.via[i - 1] && l.b === x.via[i]) || (l.b === x.via[i - 1] && l.a === x.via[i]); })); });
-      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && !ok && !secret() && !(pl.faces && pl.faces.includes(p)) && niv.but[k] || '', b = g.querySelector('.attendu'); if (a) { const [u, v] = coin(k, p); b.setAttribute('transform', `translate(${u * R * .7} ${v * R * .7})`); } if (b.dataset.attend !== a) { b.dataset.attend = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non', 'fache', 'suit');
+      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && !ok && !jeu.photo && !secret() && !(pl.faces && pl.faces.includes(p)) && niv.but[k] || '', b = g.querySelector('.attendu'); if (a) { const [u, v] = coin(k, p); b.setAttribute('transform', `translate(${u * R * .7} ${v * R * .7})`); } if (b.dataset.attend !== a) { b.dataset.attend = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non', 'fache', 'suit');
       g.classList.toggle('use', (p === 'echange' && !jeu.echange) || (p === 'dragon' && !jeu.vol && PT.pouvoir(pl, p)));
       if (p === 'blanc') g.querySelector('.reste').textContent = jeu.blanc;
       g.setAttribute('aria-label', PT.NOMS[p] + (PT.dos(pl, p) !== p ? `, ${PT.NOMS[PT.dos(pl, p)].toLowerCase()} de l'autre côté` : '') + (PT.compagnon(pl.cordon, p) ? `, attaché à ${PT.NOMS[PT.compagnon(pl.cordon, p)].toLowerCase()}` : PT.compagnon(pl.jumeaux, p) ? `, jumeau de ${PT.NOMS[PT.compagnon(pl.jumeaux, p)].toLowerCase()}` : '') + (p === 'blanc' ? `, ${jeu.blanc} déplacements restants` : '') + (ok ? ', bien placé' : '') + (d.length ? ', peut bouger' : ', bloqué'));
@@ -515,6 +518,27 @@
   function remettre(coups) {
     const r = rejouer(coups); jeu = r.j; etat.coups = coups.slice(0, r.n).map(m => [...m]); etat.gagne = false; averti = reste() <= 0; depuis = r.d; if (niv.but2) changerEtape(r.e);
   }
+  /* ---------- Photo : la file au-dessus du plateau. Avant la photo, ceux qui doivent encore entrer ; après, ceux qui doivent encore sortir, dans le même ordre ---------- */
+  let partant = null;                              // celui qui est à la porte et va disparaître
+  const peutEntrer = () => !fini() && cases(niv.plateau.porte).some(d => d.entre);
+  function aligner() {
+    const q = $('quai'), l = niv.plateau.file.slice(jeu.file), noms = l.map(p => PT.NOMS[p].toLowerCase()).join(', '); q.classList.toggle('pret', peutEntrer()); q.classList.remove('aide'); $('plateau').classList.toggle('sortie', jeu.photo);
+    q.innerHTML = `<b>${fini() ? 'Tous dehors' : jeu.photo ? 'Ils sortent' : l.length ? 'Ils entrent' : 'Tous entrés'}</b><span>${l.map(p => `<svg viewBox="-32 -32 64 64" aria-hidden="true">${PT.jeton(p, 0, 0, 31)}${p === 'blanc' ? `<text class="reste" y="10">${jeu.blanc}</text>` : ''}</svg>`).join('')}</span>`;
+    q.setAttribute('aria-label', !l.length ? 'La file est vide' : jeu.photo ? 'Ordre de sortie : ' + noms : 'Faire entrer le suivant. Dans la file : ' + noms);
+  }
+  function entrer() {
+    const pl = niv.plateau, p = jeu.photo ? pl.file[jeu.file] : jeu.pos[pl.porte]; if (fini() || souvenir) return; if (montre()) montrer(false); if (peutEntrer()) return jouer(pl.porte, pl.porte); rafraichir();
+    if (!jeu.photo && jeu.file >= pl.file.length) return dire('Tout le monde est entré : place-les comme sur le modèle.');
+    const g = elPion(p); g.getBoundingClientRect(); g.classList.add('non'); bruit(120, .1, .06); dire(jeu.photo ? `C'est au tour ${duBete(p)} : amène-le à la porte.` : `La porte est prise : déplace d'abord ${leNom(p)}.`);
+  }
+  $('quai').onclick = entrer;
+  /* après un coup : la photo vient-elle d'être prise, quelqu'un vient-il de sortir ? rend ce qu'il faut dire */
+  function defiler(avant) {
+    partant = null; if (!jeu.photo) return ''; const F = niv.plateau.file, prise = !avant.photo, sorti = F.slice(prise ? 0 : avant.file, jeu.file)[0], ici = niv;
+    if (prise) { const e = $('eclair'); e.classList.remove('flash'); e.getBoundingClientRect(); e.classList.add('flash'); bruit(1568, .05, .08); bruit(1047, .07, .08, .09); }
+    if (sorti) { partant = sorti; setTimeout(() => { if (partant !== sorti || ici !== niv) return; partant = null; const g = elPion(sorti); if (!g || ou(sorti)) return; g.classList.add('dehors'); g.style.transform = lieu('+'); bruit(659, .1, .06); bruit(880, .16, .06, .07); }, prise ? 620 : 210); }
+    return fini() ? '' : prise ? `Photo ! Maintenant ils sortent : ${leNom(F[jeu.file])} d'abord.` : sorti ? `Au tour ${duBete(F[jeu.file])}.` : '';
+  }
   /* passe au premier ou au deuxième modèle : le but, ses vues en 3D et la solution connue changent ensemble */
   function changerEtape(e) {
     if (etape === e && niv.pret) return; niv.pret = true; etape = e; const b = e ? niv.but2 : niv.but1; tournes = PT.modelesTournes(niv.plateau, b); route = new Map();
@@ -522,16 +546,16 @@
   }
   function jouer(de, vers) {
     if (fini() || souvenir) return; const etape0 = etape; if (montre()) montrer(false);
-    const p = jeu.pos[de], q = estRoue(de) ? null : jeu.pos[vers], d = cases(de).find(x => x.vers === vers), ouvert = jeu.ouvert, bascule = jeu.bascule, liane = jeu.liane, plaque = niv.plateau.plaque, tenue = () => !!plaque && jeu.pos[plaque] === niv.plateau.poseur, appui = tenue(), fermee = d && jeu.portes[d.lien] === false, sansCle = !!niv.plateau.posee && !jeu.porteur; calcul++;
+    const d = cases(de).find(x => x.vers === vers), p = d && d.entre ? niv.plateau.file[jeu.file] : jeu.pos[de], q = estRoue(de) ? null : jeu.pos[vers], avant = { photo: jeu.photo, file: jeu.file }, ouvert = jeu.ouvert, bascule = jeu.bascule, liane = jeu.liane, plaque = niv.plateau.plaque, tenue = () => !!plaque && jeu.pos[plaque] === niv.plateau.poseur, appui = tenue(), fermee = d && jeu.portes[d.lien] === false, sansCle = !!niv.plateau.posee && !jeu.porteur; calcul++;
     if (!PT.appliquer(niv.plateau, jeu, de, vers)) return rafraichir();
     suite = suite && suite.length && suite[0][0] === de && suite[0][1] === vers ? suite.slice(1) : null;
-    etat.coups.push([de, vers]); etat.parti = true; garder();
+    etat.coups.push([de, vers]); etat.parti = true; garder(); const annonce1 = niv.plateau.file ? defiler(avant) : '';
     if (d.tour) tournerRoue(de); if (d.lien.includes('@')) traverser(p); if (d.saut || d.vol) voler(p); orienter();
     if (niv.but2 && !etape && PT.gagne(jeu.pos, niv.but)) { depuis = etat.coups.length; jeu = PT.debut(suivante(jeu.pos)); suite = null; changerEtape(1); orienter(); }
     rafraichir(); viserJeton(etape === etape0 ? ou(p) ? p : PT.dos(niv.plateau, p) : null, true); if (etape !== etape0) return entracte();
     const r = d.lien in jeu.ponts ? jeu.ponts[d.lien] : null, verrous = aLien(niv, 'verrou');
     if (sansCle && jeu.porteur) { bruit(587, .1, .09); bruit(784, .1, .09, .08); bruit(1047, .22, .09, .16); }
-    dire(sansCle && jeu.porteur ? `${leNom(jeu.porteur, true)} a pris la clé : lui seul peut maintenant ouvrir les portes.` : d.pousse ? `Poussé d'une case : ${PT.NOMS[q].toLowerCase()}.` : q ? `Échange fait avec : ${PT.NOMS[q].toLowerCase()}.` : d.vol ? 'Le dragon a fait son vol. Il glisse maintenant comme les autres.' : liane !== jeu.liane ? 'Les lianes ont changé de côté.' : fermee ? `Clac ! ${leNom(p, true)} a ouvert la porte : elle reste ouverte pour tous.` : tenue() !== appui ? appui ? `${leNom(niv.plateau.poseur, true)} a quitté sa plaque : les grilles se referment.` : `${leNom(niv.plateau.poseur, true)} est sur sa plaque : les grilles sont ouvertes.` : verrous && jeu.ouvert !== ouvert ? niv.plateau.gardien ? jeu.ouvert ? `Clic ! ${leNom(niv.plateau.gardien, true)} tient la clé : les cadenas sont ouverts.` : `Clac ! ${leNom(niv.plateau.gardien, true)} a quitté la clé : les cadenas sont refermés.` : 'Clic ! Les cadenas sont ouverts.' : bascule !== jeu.bascule ? 'Clac ! Toutes les portes ont changé.' : r === 0 ? 'Dernière planche tombée : le pont est coupé.' : r ? `Une planche est tombée : encore ${r} passage${r > 1 ? 's' : ''}.` : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc ne peut plus bouger.' : niv.plateau.rds.includes(de) ? 'Cette RDS est maintenant fermée.' : '');
+    dire(annonce1 ? annonce1 : sansCle && jeu.porteur ? `${leNom(jeu.porteur, true)} a pris la clé : lui seul peut maintenant ouvrir les portes.` : d.pousse ? `Poussé d'une case : ${PT.NOMS[q].toLowerCase()}.` : q ? `Échange fait avec : ${PT.NOMS[q].toLowerCase()}.` : d.vol ? 'Le dragon a fait son vol. Il glisse maintenant comme les autres.' : liane !== jeu.liane ? 'Les lianes ont changé de côté.' : fermee ? `Clac ! ${leNom(p, true)} a ouvert la porte : elle reste ouverte pour tous.` : tenue() !== appui ? appui ? `${leNom(niv.plateau.poseur, true)} a quitté sa plaque : les grilles se referment.` : `${leNom(niv.plateau.poseur, true)} est sur sa plaque : les grilles sont ouvertes.` : verrous && jeu.ouvert !== ouvert ? niv.plateau.gardien ? jeu.ouvert ? `Clic ! ${leNom(niv.plateau.gardien, true)} tient la clé : les cadenas sont ouverts.` : `Clac ! ${leNom(niv.plateau.gardien, true)} a quitté la clé : les cadenas sont refermés.` : 'Clic ! Les cadenas sont ouverts.' : bascule !== jeu.bascule ? 'Clac ! Toutes les portes ont changé.' : r === 0 ? 'Dernière planche tombée : le pont est coupé.' : r ? `Une planche est tombée : encore ${r} passage${r > 1 ? 's' : ''}.` : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc ne peut plus bouger.' : niv.plateau.rds.includes(de) ? 'Cette RDS est maintenant fermée.' : '');
     if (fermee) { bruit(392, .09, .09); bruit(587, .16, .1, .08); } if (tenue() !== appui) { bruit(appui ? 175 : 131, .1, .13); bruit(appui ? 131 : 262, .16, .1, .08); }
     if (niv.plateau.gardien && jeu.ouvert !== ouvert) { bruit(jeu.ouvert ? 392 : 262, .09, .09); bruit(jeu.ouvert ? 587 : 175, .16, .09, .08); }
     if (bascule !== jeu.bascule) { bruit(196, .09, .1); bruit(147, .14, .1, .08); }
@@ -596,7 +620,7 @@
     calcul++; suite = null; tenace = ''; if (etat.mode !== 'test') essai = null;
     niv = obtenir(); if (!niv) { etat.mode = 'saga'; etat.code = null; niv = obtenir(); coups = []; temps = 0; }
     if (niv.solution.length) niv.par = niv.solution.length + (niv.solution2 || []).length;
-    niv = { ...niv, but1: niv.but, pret: false, reflet: niv.miroir ? PT.reflet(niv.plateau) : null }; if (!niv.reflet) niv.miroir = false; etape = depuis = 0; trace = null; forme = null; univers(etat.mode === 'saga' ? etat.sm : null); tourne3 = niv.plateau.volume ? PT.belleVue(niv.plateau) : null; tournes = PT.modelesTournes(niv.plateau, niv.but); angles = {}; route = new Map(); baliser(PT.debut(niv), niv.solution);
+    $('quai').hidden = !niv.plateau.file; partant = null; $('plateau').classList.remove('sortie'); niv = { ...niv, but1: niv.but, pret: false, reflet: niv.miroir ? PT.reflet(niv.plateau) : null }; if (!niv.reflet) niv.miroir = false; etape = depuis = 0; trace = null; forme = null; univers(etat.mode === 'saga' ? etat.sm : null); tourne3 = niv.plateau.volume ? PT.belleVue(niv.plateau) : null; tournes = PT.modelesTournes(niv.plateau, niv.but); angles = {}; route = new Map(); baliser(PT.debut(niv), niv.solution);
     const M = PT.UNIVERS[etat.sm], fin = etat.si === NIVEAUX - 1;
     [$('t1').textContent, $('t2').textContent] = { saga: [`Niveau ${numero(etat.sm, etat.si)}`, fin ? `Le talisman ${duBete(M.animal)}` : etat.sm === GRANDS ? M.titre : `Monde ${etat.sm + 1}, ${M.titre}`], epreuve: [`Épreuve ${etat.sn}`, niv.nom], jour: ['Défi du jour', etat.jour.split('-').reverse().join('/')], code: [niv.nom || 'Niveau reçu', etat.code && etat.code.id.length < 14 ? etat.code.id : 'Code complet'], test: [niv.nom || 'Mon niveau', 'Essai'], versus: ['Versus', duel && duel.titre] }[etat.mode]; if (etat.mode === 'saga' && durete(etat.sm, etat.si)) $('t1').insertAdjacentHTML('beforeend', PT.crane(durete(etat.sm, etat.si)));
     vise = null; poserVue(); remettre(coups); etat.temps = temps; etat.parti = true; $('indice').textContent = duel ? 'Abandonner' : 'Indice'; $('indice').classList.toggle('quitter', !!duel); $('rivaux').hidden = !duel; garder(); aller('partie'); dessiner(); orienter(); rafraichir(); dire(''); if (duel) return; if (!etat.coups.length && etat.mode === 'saga' && !rappel()) dire(`${M.titre}, niveau ${numero(etat.sm, etat.si)}${niv.nom ? ' : ' + niv.nom.toLowerCase() : ''}`, true); tutoriel(); saluer(); retenir();
@@ -645,9 +669,9 @@
     const ici = PT.empreinte(jeu); if (ici === tenace) tenace = '*';       // deuxième appui après « trop loin » : on montre quand même
     let loin = null; if (tenace !== '*' && suite && suite.length > reste()) { loin = suite; suite = null; }
     if (suite && suite.length) {
-      const [a, b] = suite[0], roue = estRoue(a), p = jeu.pos[a], g = roue ? elRoue(a) : elPion(p);
+      const [a, b] = suite[0], roue = estRoue(a), p = jeu.pos[a], entree = !!niv.plateau.file && a === b, g = entree ? $('quai') : roue ? elRoue(a) : elPion(p);
       if (g.classList.contains('aide')) return jouer(a, b);
-      const prix = payer(); rafraichir(); g.classList.add('aide'); viserJeton(); if (roue) return dire(`Tourne cette roue d'un cran. (${prix})`); choisi = a; offrir(cibleDe({ vers: b, echange: !!jeu.pos[b] }), true);
+      const prix = payer(); rafraichir(); g.classList.add('aide'); viserJeton(); if (roue) return dire(`Tourne cette roue d'un cran. (${prix})`); if (entree) return dire(`Fais entrer le suivant. (${prix})`); choisi = a; offrir(cibleDe({ vers: b, echange: !!jeu.pos[b] }), true);
       const D = cases(a).find(x => x.vers === b) || {}; return dire((D.pousse ? 'Pousse ce jeton d\'une case.' : D.vol ? 'Le dragon s\'envole : pose-le sur la case qui clignote.' : D.saut ? 'Le lapin saute jusqu\'à la case qui clignote.' : jeu.pos[b] ? 'Échange ces deux jetons.' : `${PT.NOMS[p]} : va vers la case qui clignote.`) + ` (${prix})`);
     }
     if (chasse && chasse === calcul) return;       // déjà en train de chercher
@@ -684,6 +708,7 @@
     rafraichir(); viserJeton(p, !d.length);
     if (!d.length) {
       g.getBoundingClientRect(); g.classList.add('non'); if (non.length) return interdire(non, true); bruit(120, .1, .06); if (PT.traces(niv.plateau, jeu, k).length) return dire('Le tigre ne revient jamais sur ses pas : fais-lui libérer une autre case.'); { const pl = niv.plateau, s = pl.liens.find(s => { const l = PT.lireLien(s); return (l.verrou || l.grille) && (l.a === k || l.b === k) && !jeu.pos[l.a === k ? l.b : l.a] && !passable(s); }); if (s && !s.includes('#') && pl.posee && !jeu.porteur) return dire('Porte fermée : un animal doit d\'abord prendre la clé.'); if (s && (s.includes('#') || pl.porteur || jeu.porteur)) return dire(s.includes('#') ? `Grille fermée : il faut ${leNom(pl.poseur)} sur sa plaque.` : `Porte fermée : seul ${leNom(pl.porteur || jeu.porteur)} a la clé.`); }
+      if (jeu.photo && k === niv.plateau.porte) return dire(`Pas encore : c'est au tour ${duBete(niv.plateau.file[jeu.file])}.`);
       return dire(p === 'noir' ? niv.plateau.roues ? 'Seule une roue peut emporter le jeton noir.' : aLien(niv, 'rouge') ? 'Le jeton noir ne bouge que sur les traits rouges.' : PT.pouvoir(niv.plateau, 'boeuf') ? 'Seul le bœuf peut pousser le jeton noir.' : 'Le jeton noir ne bouge pas : contourne-le.' : p === 'blanc' && !jeu.blanc ? 'Le jeton blanc a déjà fait tous ses déplacements.' : 'Aucune case libre à côté de ce jeton.');
     }
     choisi = k; g.classList.add('choisi'); accompagner(p, d); d.forEach(v => offrir(cibleDe(v), true)); interdire(non); dire(non.length ? 'Croix rouge : ce serait à côté de son rival.' : d.some(v => v.vol) ? 'Glisse à côté, ou envole-toi vers une case qui clignote.' : d.some(v => v.pousse) ? d.length > 1 ? 'Choisis une case, ou le jeton à pousser.' : 'Touche le jeton à pousser.' : d.some(v => v.echange) ? 'Choisis une case, ou l\'animal avec qui échanger.' : 'Choisis la case où aller.');
@@ -693,7 +718,7 @@
     const pl = niv.plateau, q = PT.compagnon(pl.cordon, p) || PT.compagnon(pl.jumeaux, p); if (!q || !ou(q)) return; elPion(q).classList.add('suit'); if (!pl.jumeaux) return;
     $('visee').innerHTML += d.filter(x => x.duo).map(({ duo }) => { const [a, b, s] = lieux[duo.de], [u, v, z] = lieux[duo.vers], L = Math.hypot(u - a, v - b), i = (u - a) / L, j = (v - b) / L, x = u - i * (R + 6) * z, y = v - j * (R + 6) * z; return `<path class="echo fil" d="M${a + i * (R + 8) * s} ${b + j * (R + 8) * s}L${x} ${y}"/><path class="echo" d="M${x - i * 11 - j * 9} ${y - j * 11 + i * 9}L${x} ${y}L${x - i * 11 + j * 9} ${y - j * 11 - i * 9}"/>`; }).join('');
   }
-  let geste = null, glisse3 = null; const plateau = $('plateau');
+  const g0 = { dataset: {} }; let geste = null, glisse3 = null; const plateau = $('plateau');
   const pointSvg = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(plateau.getScreenCTM().inverse());
   plateau.addEventListener('pointerdown', e => {
     if (e.button || geste || glisse3) return; const g = e.target.closest('.pion'), r = e.target.closest('.case.offert'), vol = niv.plateau.volume;
@@ -701,6 +726,7 @@
     if (r && choisi && !montre()) return jouer(choisi, r.dataset.r);
     if (choisi && !montre() && e.target.closest('.case.interdit')) { const k = e.target.closest('.case').dataset.r; return interdire(refus(choisi).filter(x => x.vers === k), true); }
     if (vol && (!g || montre())) { clearInterval(tour3); plateau.classList.add('pivote'); glisse3 = { id: e.pointerId, x: e.clientX, y: e.clientY, n: 0 }; try { plateau.setPointerCapture(e.pointerId); } catch { } return; }
+    if (!g && niv.plateau.file && !fini() && (e.target.closest('.portique') || (e.target.closest('.case') || g0).dataset.r === niv.plateau.porte)) return entrer();
     if (!g) return;
     const k = ou(g.dataset.p);
     if (!fini()) viserJeton(g.dataset.p, true);
@@ -886,8 +912,8 @@
     /* la saga entièrement refaite : ce qui était fini le reste, avec une étoile de bronze, mais les records ne valaient que pour les anciens niveaux */
     if ((s.refait | 0) < 4) { for (const k in s.records) if (/^s(\d+-|inf-)/.test(k)) { if (k[1] === 'i') delete s.records[k]; else if (Array.isArray(s.records[k])) s.records[k] = [null, null, 1]; } for (const g of [s, s.saga]) if (g && ['saga', 'epreuve'].includes(g.mode)) { g.coups = []; g.temps = 0; g.gagne = false; } for (const g of [s, s.saga]) if (g && g.mode === 'bases') { g.mode = 'saga'; g.coups = []; g.temps = 0; g.gagne = false; } for (const k of ['sb', 'bases', 'aide']) delete s[k]; }
     /* puis une partie des niveaux seulement (PT.REFAITS, une liste par mise à jour à partir de la 6) : la même chose, pour ceux-là et pour l'infini */
-    if ((s.refait | 0) < 7) { const vu = s.refait | 0, liste = PT.REFAITS.filter((_, k) => vu < 6 + k).flat(), neuf = (m, i) => liste.includes(m * NIVEAUX + i); for (const k in s.records) { const x = /^s(\d+)-(\d+)$/.exec(k); if (/^sinf-/.test(k)) delete s.records[k]; else if (x && neuf(x[1] - 1, +x[2]) && Array.isArray(s.records[k])) s.records[k] = [null, null, 1]; } for (const g of [s, s.saga]) if (g && (g.mode === 'epreuve' || g.mode === 'saga' && neuf(g.sm, g.si + 1))) { g.coups = []; g.temps = 0; g.gagne = false; } }
-    if ((s.refait | 0) >= 1) { s.refait = 7; return s; } const change = k => /^(6-\d+|7-9|8-9|10-8|inf-.*\+\d+)$/.test(k); s.refait = 7;
+    if ((s.refait | 0) < 8) { const vu = s.refait | 0, liste = PT.REFAITS.filter((_, k) => vu < 6 + k).flat(), neuf = (m, i) => liste.includes(m * NIVEAUX + i); for (const k in s.records) { const x = /^s(\d+)-(\d+)$/.exec(k); if (/^sinf-/.test(k)) delete s.records[k]; else if (x && neuf(x[1] - 1, +x[2]) && Array.isArray(s.records[k])) s.records[k] = [null, null, 1]; } for (const g of [s, s.saga]) if (g && (g.mode === 'epreuve' || g.mode === 'saga' && neuf(g.sm, g.si + 1))) { g.coups = []; g.temps = 0; g.gagne = false; } }
+    if ((s.refait | 0) >= 1) { s.refait = 8; return s; } const change = k => /^(6-\d+|7-9|8-9|10-8|inf-.*\+\d+)$/.test(k); s.refait = 8;
     for (const k in s.records) if (change(k) && Array.isArray(s.records[k])) s.records[k] = [null, null, s.records[k][2]];
     if ((s.mode === 'modele' && change(`${s.m + 1}-${s.i + 1}`)) || (s.mode === 'infini' && s.monde > 5)) { s.coups = []; s.temps = 0; s.gagne = false; }
     return s;

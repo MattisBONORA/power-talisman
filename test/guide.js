@@ -75,6 +75,12 @@
     bonus: 'Un nouveau bonus ! Le premier est offert : il t\'attend sur la fiche du niveau.',
     defi: 'Le défi du jour est ouvert ! Un niveau par jour, le même pour tout le monde. Il est sur l\'écran d\'accueil.',
     versus: 'Le versus est ouvert ! Joue contre tes amis, ou contre quelqu\'un en ligne. Il est sur l\'écran d\'accueil.',
+    /* quand un niveau du début résiste */
+    secours: {
+      conseils: ['Un conseil : occupe-toi d\'abord des jetons des coins. Ce sont les plus durs à faire bouger ensuite.', 'Un conseil : regarde la case vide, c\'est elle que tu déplaces. Amène-la à côté du jeton que tu veux bouger.', 'Un conseil : un jeton bien placé peut repartir un moment. Il faut souvent reculer pour avancer.'],
+      premier: 'Ce niveau est dur, et c\'est normal de chercher.', monstre: 'Le monstre ne se laisse pas faire : c\'est le niveau le plus dur du monde.', encore: 'Tu ne lâches rien, bravo !',
+      don: n => `Je t'offre ${n} indice${n > 1 ? 's' : ''} : touche Indice, et je te montre le bon coup.`, regle: 'Mes indices ouvrent la suite comme une victoire normale. Pour le cristal, tu reviendras sans moi, quand tout ce monde sera fini.'
+    },
     infini: 'Tu as fini le paradis. Quel exploit ! Le mode infini est ouvert, avec des niveaux sans fin. Il est sur l\'écran d\'accueil.'
   };
 

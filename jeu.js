@@ -4,9 +4,9 @@
   $('symboles').innerHTML = PT.definitions() + PT.definitionsGuide();   // intro.js en a déjà posé une partie pour le dragon
 
   /* mode : 'saga' (monde sm, niveau si), 'epreuve' (l'infini : épreuve sn, monde atteint sw), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne).
-     bonus : combien de chaque bonus le joueur possède ; poses : ceux qu'il a posés sur un niveau, jusqu'à ce qu'il le gagne ; coffre : où en est le prochain. plus : coups ajoutés à cette partie (indices, modèle revu) ; gratuits : indices offerts qui restent.
+     bonus : combien de chaque bonus le joueur possède ; poses : ceux qu'il a posés sur un niveau, jusqu'à ce qu'il le gagne ; coffre : où en est le prochain. plus : coups ajoutés à cette partie (indices, modèle revu) ; gratuits : indices offerts qui restent. peine : essais ratés sur les niveaux du début pas encore gagnés ; mains : indices que Jade a offerts dessus et qui restent.
      Les champs m, i, n, monde et les records 'M-I' sont ceux de la version à dix mondes : on n'y touche pas, elle les retrouve intacts. Les records de la saga s'écrivent 'sM-I'. */
-  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, guide: true, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, bonus: {}, poses: {}, coffre: 0, plus: 0, gratuits: 0, refait: 7 });
+  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, guide: true, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, bonus: {}, poses: {}, coffre: 0, plus: 0, gratuits: 0, peine: {}, mains: {}, refait: 7 });
   let etat = NEUF();
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu', etape = 0, depuis = 0;   // route : position connue -> coups qui mènent au modèle ; etape : 1 quand on en est au deuxième modèle, commencé au coup `depuis`
 
@@ -46,6 +46,16 @@
   /* les bonus posés sur ce niveau, et les coups qui comptent : ceux qu'on a joués, plus les indices et les regards sur un modèle caché, moins les coups offerts */
   const poses = (cle = cleNiveau()) => (etat.poses || {})[cle] || [], offerts = () => poses().includes('coups') ? PT.BONUS_COUPS : 0, compte = () => Math.max(0, etat.coups.length + etat.plus - offerts());
   const illimite = () => LIBRE || createur, possede = b => illimite() ? Infinity : etat.bonus[b] | 0;
+  /* au début du jeu, celui qui bloque n'est pas laissé seul : Jade compte ses essais ratés, donne un conseil au deuxième, puis offre des indices, de plus en plus.
+     Ses indices ne coûtent qu'un coup en tout par partie : ils ouvrent la suite, mais jamais le cristal. */
+  const DEBUTS = 3, aAider = () => !duel && etat.mode === 'saga' && etat.sm < DEBUTS && !rec(etat.sm, etat.si), mains = () => aAider() ? etat.mains[cleNiveau()] | 0 : 0;
+  const rater = (n = 1) => { if (aAider()) { const k = cleNiveau(); etat.peine[k] = Math.min(99, (etat.peine[k] | 0) + n); etat.peine['?'] = 1; } };
+  function secourir() {
+    if (!aAider() || !etat.peine['?']) return; delete etat.peine['?']; const k = cleNiveau(), n = etat.peine[k], M = PT.MOTS.secours, don = n < 3 || mains() ? 0 : n < 6 ? n : Math.min(40, n * 3), l = [];
+    if (n === 2) l.push({ texte: M.conseils[(etat.sm * NIVEAUX + etat.si) % M.conseils.length] });
+    else if (don) { etat.mains[k] = don; l.push({ texte: (n <= 4 ? etat.si === NIVEAUX - 1 ? M.monstre : M.premier : M.encore) + ' ' + M.don(don) }); if (!etat.vus.includes('g:secours')) l.push({ texte: M.regle, cle: 'g:secours' }); }
+    garder(); rafraichir(); if (!l.length) return; if (etat.guide) raconter(l, etat.sm); else if (don) dire(`${don} indices offerts : touche Indice.`);
+  }
   /* un bonus s'ouvre quand on arrive à son niveau, et ne sert jamais sur les niveaux d'avant */
   const bonusOuvert = b => { const n = PT.BONUS[b].des - 1, m = n / NIVEAUX | 0; return mondeOuvert(m) && niveauOuvert(m, n % NIVEAUX); }, desBonus = () => Object.keys(PT.BONUS).some(bonusOuvert);
   const fini = () => PT.gagne(jeu.pos, niv.but) && (!niv.but2 || etape === 1);
@@ -460,7 +470,7 @@
     choisi = null; profondeur();
     tracer(); if (pl.cordon) nouer(650);
     if (duel) arbitre().avance(bons); viser();
-    proposer(0); if (etat.coups.length) passees = []; $('annuler').disabled = !(etat.coups.length || passees.length) || !!(duel && fini()); $('passer').disabled = fini(); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); $('bModele').disabled = fini() && !(TEL && !niv.memoire); $('cible').dataset.genre = $('partie').dataset.genre = genre();
+    proposer(0); if (etat.coups.length) passees = []; $('annuler').disabled = !(etat.coups.length || passees.length) || !!(duel && fini()); $('passer').disabled = fini(); $('refaire').disabled = !!duel && $('annuler').disabled; $('indice').disabled = fini(); { const n = duel || fini() ? 0 : (etat.gratuits | 0) + mains(); if (n) $('indice').dataset.offerts = n; else delete $('indice').dataset.offerts; $('indice').setAttribute('aria-label', n ? `Indice, ${n} offert${n > 1 ? 's' : ''}` : duel ? 'Abandonner' : 'Indice'); } $('bModele').disabled = fini() && !(TEL && !niv.memoire); $('cible').dataset.genre = $('partie').dataset.genre = genre();
   }
   /* combien de coups on peut jouer en gardant une étoile, et ce qu'il en reste ; pas de limite quand on essaie son propre niveau */
   const maxi = () => niv.par && etat.mode !== 'test' ? PT.objectifs(niv.par).max - etat.plus + offerts() : Infinity, reste = () => maxi() - etat.coups.length;
@@ -528,6 +538,7 @@
     if (r !== null) bruit(130, .16, .12); if (d.tour) { bruit(165, .1, .1); bruit(220, .1, .08, .09); } else if (d.vol) [330, 440, 587, 740].forEach((f, i) => bruit(f, .2, .06, i * .06)); else if (d.saut) { bruit(330, .1, .09); bruit(494, .14, .09, .08); } else if (d.pousse) { bruit(110, .2, .14); bruit(196, .12, .08, .1); } else if (liane !== jeu.liane) { bruit(262, .1, .08); bruit(349, .16, .07, .07); } else if (d.via && d.via.length > 1) { bruit(880, .1, .05); bruit(1175, .14, .05, .07); } else if (d.lien.includes('@')) { bruit(440, .12, .07); bruit(880, .2, .07, .1); } else { bruit(niv.but[vers] === jeu.pos[vers] ? 587 : 294, .12, .09); if (niv.plateau.faces && niv.plateau.faces.includes(p)) bruit(740, .09, .05, .1); if (d.duo) bruit(niv.plateau.cordon ? 196 : 370, .12, .06, .07); }
     if (fini()) return gagner();
     if (!duel && reste() <= 0 && !averti) { averti = true; return plein(); }      // prévenu une seule fois, sans être bloqué
+    if (aAider() && reste() < 0 && reste() % PT.objectifs(niv.par).max === 0) { rater(); secourir(); }      // il s'acharne : Jade repasse
     if (!niv.plateau.roues && !Object.keys(jeu.pos).some(k => cases(k).length)) dire('Plus aucun coup possible : annule ou recommence.');
     else if ([20, 10, 5].includes(reste())) dire(`Plus que ${reste()} coups pour garder une étoile.`);
   }
@@ -541,7 +552,7 @@
   /* un jeton qui prend un portail rapetisse d'un côté et ressort de l'autre */
   function traverser(p) { const c = elPion(p); c.classList.remove('passe'); c.getBoundingClientRect(); c.classList.add('passe'); setTimeout(() => c.classList.remove('passe'), 360); }
   function tournerRoue(g) { const e = elRoue(g); angles[g] = (angles[g] || 0) + e.dataset.sens * 360 / e.dataset.n; e.querySelector('.dent').style.transform = `rotate(${angles[g]}deg)`; $('plateau').classList.add('roule'); setTimeout(() => $('plateau').classList.remove('roule'), 420); }
-  function plein() { rafraichir(); dire(''); $('tplein').textContent = 'Plus d\'étoile en jeu'; $('pTexte').textContent = `Tu as dépassé ${PT.paliers(niv.par)[1]} coups, quatre fois le but. Tu peux finir quand même et ouvrir la suite, ou revenir un peu en arrière.`; if (!$('plein').open) $('plein').showModal(); }
+  function plein() { rater(2); rafraichir(); dire(''); $('tplein').textContent = 'Plus d\'étoile en jeu'; $('pTexte').textContent = `Tu as dépassé ${PT.paliers(niv.par)[1]} coups, quatre fois le but. Tu peux finir quand même et ouvrir la suite, ou revenir un peu en arrière.`; if (!$('plein').open) $('plein').showModal(); }
   let feteDe = null;                               // le monde qu'on vient de finir en entier
   let suivantEst = null;                           // où mène le bouton de la fenêtre de victoire
   /* ---------- les bonus gagnés : chaque étoile remplit le coffre, cinq crans donnent un bonus au hasard ---------- */
@@ -556,7 +567,7 @@
     if (duel) { etat.temps = Date.now() - duel.debut; etat.gagne = true; rafraichir(); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13)); return arbitre().fini(etat.temps); }
     const c = compte(), t = secondes(), par = niv.par, saga = etat.mode === 'saga', inf = etat.mode === 'epreuve', jour = etat.mode === 'jour', aide = poses().length > 0, ciel = paradis(), cle = cleNiveau(), avant = cle && etat.records[cle], mieux = (a, b) => a === null || a === undefined ? b : Math.min(a, b), dernier = saga && etat.si === NIVEAUX - 1, nouveau = dernier && !avant, deja = saga && mondeFini(etat.sm), eut = avant ? saga ? etoileDe(etat.sm, etat.si) : inf && avant[0] !== null && par ? PT.etoilePour(avant[0], par) : 1 : 0, m = enjeu(), pile = par && c <= par && !aide;
     if (cle) etat.records[cle] = [mieux(avant && avant[0], aide && par ? Math.max(c, par + 1) : c), mieux(avant && avant[1], t), [1, 1, 3, 7, 15][m] | (avant ? avant[2] : 0)];      // avec un bonus, jamais de cristal : on retient au mieux un coup de plus que le but
-    etat.gagne = true; if (saga && !deja && mondeFini(etat.sm)) feteDe = etat.sm; const gain = saga || inf || (jour && !avant) ? remplir(eut, m, nouveau, jour) : null; if (etat.poses && cle) delete etat.poses[cle];
+    etat.gagne = true; if (saga && !deja && mondeFini(etat.sm)) feteDe = etat.sm; const gain = saga || inf || (jour && !avant) ? remplir(eut, m, nouveau, jour) : null; if (etat.poses && cle) delete etat.poses[cle]; if (cle) { delete etat.peine[cle]; delete etat.mains[cle]; delete etat.peine['?']; }
     garder(); if (jour) PT.defi.reussi(etat.jour, etat.temps, etat.coups.length); $('plateau').classList.add('fini'); [294, 440, 587, 880].forEach((f, i) => bruit(f, .6, .1, i * .13));
     if (essai) essai.reussi(etat.coups.slice());
     const ouvreCiel = saga && !ciel && paradis(), cond = par && conditions(), calcul1 = [etat.coups.length + '\u00a0joués', etat.plus && '+\u00a0' + etat.plus + '\u00a0d\'aide', aide && c < etat.coups.length + etat.plus && '−\u00a0' + (etat.coups.length + etat.plus - c) + '\u00a0offerts'].filter(Boolean);
@@ -627,7 +638,7 @@
   function proposer(n) { recul = n > 1 ? n : 0; $('annuler').textContent = recul ? `Annuler ${recul}` : 'Annuler'; $('annuler').classList.toggle('or', !!recul); $('indice').classList.toggle('or', !recul && !duel); }
   /* L'indice regarde aussi loin que le maximum de coups à partir d'ici, même au-delà de ce qu'il reste : trouvé, trouvé mais trop loin, ou pas trouvé. */
   const INDICE_TEMPS = 10;                         // au défi du jour, qui se classe au temps, un indice coûte aussi dix secondes
-  const payer = () => { etat.parti = true; if (etat.gratuits > 0) { etat.gratuits--; garder(); return etat.gratuits ? `offert, encore ${etat.gratuits}` : 'offert, c\'était le dernier'; } etat.plus += PT.INDICE; if (etat.mode === 'jour') etat.temps += INDICE_TEMPS * 1000; garder(); return `+${PT.INDICE}\u00a0coups${etat.mode === 'jour' ? `, +${INDICE_TEMPS}\u00a0s` : ''}`; };
+  const payer = () => { etat.parti = true; if (etat.gratuits > 0) { etat.gratuits--; garder(); return etat.gratuits ? `offert, encore ${etat.gratuits}` : 'offert, c\'était le dernier'; } if (mains()) { const n = --etat.mains[cleNiveau()]; etat.plus = Math.max(1, etat.plus); garder(); return n ? `offert par Jade, encore ${n}` : 'offert par Jade, c\'était le dernier'; } etat.plus += PT.INDICE; if (etat.mode === 'jour') etat.temps += INDICE_TEMPS * 1000; garder(); return `+${PT.INDICE}\u00a0coups${etat.mode === 'jour' ? `, +${INDICE_TEMPS}\u00a0s` : ''}`; };
   function indice() {
     if (!(suite && suite.length)) suite = route.get(PT.empreinte(jeu)) || null;
     if (souvenir) return; if (montre()) montrer(false);
@@ -741,9 +752,10 @@
 
   /* ---------- boutons ---------- */
   const revenir = c => { calcul++; if (montre()) montrer(false); vise = null; suite = null; tenace = ''; remettre(c); if (!depuis && !c.length && tournes.length > 1) viserBut(tournes[0]); orienter(); plateau.classList.remove('fini'); garder(); rafraichir(); dire(''); };
+  const RATE = 6;                                  // recommencer avant six coups, ce n'est pas un essai raté
   const passer = () => { if (etat.mode !== 'epreuve' || fini()) return; const { sn, sw, coups, temps, plus, gratuits } = etat; Object.assign(etat, { sn: sn + 1, sw: Math.max(5, atteint()) }); charger([], 0, [...passees, { sn, sw, coups, temps, plus, gratuits }]); dire(`Épreuve ${sn} passée. Annuler pour y revenir.`); };
   const depasser = () => { const { coups, temps, plus, gratuits, ...q } = passees.at(-1); Object.assign(etat, q); charger(coups, temps, passees.slice(0, -1), plus, gratuits); };
-  const annuler = () => { if (!etat.coups.length && passees.length) return depasser(); const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!duel) { etat.temps = etat.plus = 0; etat.gratuits = poses().includes('indice') ? PT.BONUS_INDICES : 0; } revenir([]); retenir(); };
+  const annuler = () => { if (!etat.coups.length && passees.length) return depasser(); const n = recul; if (etat.coups.length) revenir(etat.coups.slice(0, -(n || 1))); if (n) dire('D\'ici, c\'est faisable.'); }, refaire = () => { if (!fini() && etat.coups.length >= RATE) rater(); if (!duel) { etat.temps = etat.plus = 0; etat.gratuits = poses().includes('indice') ? PT.BONUS_INDICES : 0; } revenir([]); retenir(); secourir(); };
   const lancer = (mode, plus = {}) => { if (mode !== 'epreuve') etat.sn = prochaine(); Object.assign(etat, { sw: Math.max(5, atteint()) }, plus, { mode }); charger(); };
   /* reprendre la partie laissée en route */
   const reprendre = q => { const { coups, temps, plus, gratuits, ...x } = q; Object.assign(etat, x); charger(coups, temps, [], plus, gratuits); };
@@ -780,7 +792,7 @@
     const f = fiche; if (!f) return; const neufs = f.pris.filter(b => !f.deja.includes(b)); $('fiche').close(); fiche = null;
     if (neufs.length) { if (!illimite()) for (const b of neufs) etat.bonus[b] = Math.max(0, (etat.bonus[b] | 0) - 1); etat.poses[f.cle] = f.pris; }
     etat.vus.push(...reglesDe(f.base).map(r => r[0]).filter(x => !etat.vus.includes(x)));
-    if (f.encours && !neufs.length && !zero) return reprendre(f.encours); lancer(f.mode, f.mode === 'saga' ? { sm: f.sm, si: f.si } : { sn: f.sn, sw: f.sw });
+    if (f.encours && !neufs.length && !zero) return reprendre(f.encours); const abandon = zero && f.encours && f.encours.coups.length >= RATE; lancer(f.mode, f.mode === 'saga' ? { sm: f.sm, si: f.si } : { sn: f.sn, sw: f.sw }); if (abandon) { rater(); secourir(); }
   }
   /* la fiche ne défile jamais : sur un tout petit écran, elle rétrécit */
   function ajusterFiche() { const d = $('fiche'), c = $('hTout'); c.style.zoom = ''; for (let z = 1, k = 0; k < 9 && d.scrollHeight > d.clientHeight + 1; k++) c.style.zoom = z *= .94; }
@@ -806,7 +818,7 @@
   $('suivant').onclick = () => { $('gagne').close(); if (feteDe !== null) return feter(); if (etat.mode === 'epreuve') { aller('accueil', 'menu'); return jouerInfini(); } if (etat.mode === 'jour' && PT.defi.enLigne) { sortir(); return PT.defi.ouvrir(); } if (etat.mode !== 'saga') return sortir(); const { sm, si } = etat, q = suivantEst; if (!q) return sortir();
     const nouveau = !q.cristal && q.sm !== sm, la = q.sm * NIVEAUX + q.si, ici = q.sm === GRANDS && nouveau ? GRANDS * NIVEAUX - 1 : sm * NIVEAUX + si; if (q.cristal && q.sm !== sm) { deplie = q.sm; return aller('accueil', 'niveaux', q.si); }
     deplie = ici / NIVEAUX | 0; aller('accueil', 'niveaux', ici % NIVEAUX); marcher(ici, la, parler); };
-  $('pAnnuler').onclick = () => { $('plein').close(); revenir(etat.coups.slice(0, -10)); }; $('pRefaire').onclick = () => { $('plein').close(); refaire(); }; $('pContinuer').onclick = () => $('plein').close();
+  $('pAnnuler').onclick = () => { $('plein').close(); revenir(etat.coups.slice(0, -10)); secourir(); }; $('pRefaire').onclick = () => { $('plein').close(); refaire(); }; $('pContinuer').onclick = () => { $('plein').close(); secourir(); };
   $('encore').onclick = () => { $('gagne').close(); refaire(); }; $('sortir').onclick = $('gFermer').onclick = () => { $('gagne').close(); if (feteDe !== null) return feter(true); sortir(); };
   /* un monde vient d'être fini en entier : on le dit, et on explique que le cristal est ouvert */
   function feter(sortie) {
@@ -894,7 +906,7 @@
     etat.sm = borne(etat.sm, 0, MONDES - 1); etat.si = borne(etat.si, 0, NIVEAUX - 1); etat.sn = Math.max(1, etat.sn | 0); etat.sw = borne(etat.sw, 5, GRANDS); etat.m = borne(etat.m, 0, ANCIENS - 1); etat.monde = borne(etat.monde, 5, ANCIENS); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.guide = etat.guide !== false; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
     etat.plus = borne(etat.plus, 0, 9999); etat.gratuits = borne(etat.gratuits, 0, PT.BONUS_INDICES); etat.coffre = borne(etat.coffre, 0, CRANS - 1);
-    { const o = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, B = {}, Q = {}; for (const b in PT.BONUS) if (o(etat.bonus)[b] > 0) B[b] = borne(etat.bonus[b], 0, 999); for (const [k, l] of Object.entries(o(etat.poses))) if (Array.isArray(l)) { const v = l.filter(b => PT.BONUS[b]); if (v.length) Q[k] = v; } etat.bonus = B; etat.poses = Q; }
+    { const o = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, B = {}, Q = {}; for (const b in PT.BONUS) if (o(etat.bonus)[b] > 0) B[b] = borne(etat.bonus[b], 0, 999); for (const [k, l] of Object.entries(o(etat.poses))) if (Array.isArray(l)) { const v = l.filter(b => PT.BONUS[b]); if (v.length) Q[k] = v; } etat.bonus = B; etat.poses = Q; for (const c of ['peine', 'mains']) etat[c] = Object.fromEntries(Object.entries(o(etat[c])).filter(([k, v]) => /^s\d+-\d+$/.test(k) && v > 0).map(([k, v]) => [k, borne(v, 0, 99)])); }
     if (!['saga', 'epreuve', 'jour', 'code'].includes(etat.mode) || (etat.mode === 'code' && !etat.code)) { etat.mode = 'saga'; etat.coups = []; etat.temps = 0; etat.gagne = false; }
     for (const k in etat.records) { const r = etat.records[k], bon = x => x === null || (Number.isFinite(x) && x >= 0); if (!Array.isArray(r) || r.length !== 3 || !bon(r[0]) || !bon(r[1]) || !(r[2] >= 1 && r[2] <= 15)) delete etat.records[k]; }
   };

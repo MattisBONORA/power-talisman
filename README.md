@@ -4,6 +4,8 @@ Un casse-tête à glissement : on déplace les jetons le long des traits, de cas
 
 **[▶ Jouer](https://mattisbonora.github.io/power-talisman/)**, sur téléphone, tablette ou ordinateur. Rien à installer.
 
+Deux autres versions sont en ligne : [l'essai en cours](https://mattisbonora.github.io/power-talisman/test/) (branche `test`) et [l'ancienne version à dix mondes](https://mattisbonora.github.io/power-talisman/ancien/) (branche `ancien`). Les trois partagent la même sauvegarde et le même compte.
+
 ## Dans le jeu
 
 - **La saga : 300 niveaux, numérotés de 1 à 300**, en 12 mondes de 25, un par animal. On avance le long d'un cordon, sur une seule grande carte qui défile, un monde après l'autre, séparés par des nuages. Chaque monde a son paysage, ses couleurs et son ambiance musicale. Après le 300, un paradis de 25 niveaux, avec ses propres numéros.

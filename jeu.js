@@ -313,7 +313,12 @@
   const lieu = k => { const [x, y, s] = lieux[k]; return `translate(${x}px,${y}px)` + (s === 1 ? '' : ` scale(${s})`); };
   const voile = '<circle class="voile" r="' + (R + 1) + '"/>';
   const secret = () => niv.memoire || niv.miroir, montre1 = () => { const b = niv.but, m = niv.reflet; return niv.miroir && m ? Object.fromEntries(Object.keys(b).map(k => [m[k], b[k]])) : b; };      // secret : le plateau ne montre pas la solution ; montre1 : le modèle tel qu'on le montre, à l'envers quand il est vu dans un miroir
-  const habit = k => PT.dessinerCase(niv.plateau, k, secret() ? undefined : niv.but[k]) + (niv.plateau.volume ? voile : '') + '<path class="nono" d="M-11 -11L11 11M11 -11L-11 11"/>' + `<circle class="appel" r="${R}"/>`, copies = () => Object.entries(montre1()).map(([k, p]) => `<g class="copie" data-s="${k}" style="transform:${lieu(k)}">${PT.jeton(p)}</g>`).join('');
+  const habit = k => PT.dessinerCase(niv.plateau, k, secret() ? undefined : niv.but[k]) + (niv.plateau.volume ? voile : '') + '<path class="nono" d="M-11 -11L11 11M11 -11L-11 11"/>' + `<circle class="appel" r="${R}"/>`, copies = () => laisse() + Object.entries(montre1()).map(([k, p]) => `<g class="copie" data-s="${k}" style="transform:${lieu(k)}">${PT.jeton(p)}${PT.compagnon(niv.plateau.cordon, p) ? PT.attache : ''}</g>`).join('');
+  /* le cordon du modèle : il relie les deux animaux là où ils doivent finir, d'un bord à l'autre, sans passer sur leurs têtes */
+  const laisse = () => {
+    const M = montre1(), k = (niv.plateau.cordon || []).map(p => Object.keys(M).find(c => M[c] === p)); if (k.length < 2 || !k.every(Boolean)) return '';
+    const [[x, y, s = 1], [u, v, t = 1]] = k.map(c => lieux[c]), L = Math.hypot(u - x, v - y) || 1, i = (u - x) / L, j = (v - y) / L, r = R + 1; return `<g class="laisse">${PT.cordonDe([x + i * r * s, y + j * r * s], [u - i * r * t, v - j * r * t])}</g>`;
+  };
   function dessiner() {
     const svg = $('plateau'), portes = aLien(niv, 'portail'), marge = R + (niv.plateau.gardien ? 21 : niv.plateau.plaque ? 20 : portes || niv.plateau.enclos ? 17 : R > 30 ? 10 : 9); trace = niv; taille = [svg.clientWidth, svg.clientHeight]; forme = forme || niv.plateau;
     niv.plateau = taille[0] > 50 && taille[1] > 50 ? PT.ajuster(forme, ...taille, marge) : forme;
@@ -350,7 +355,7 @@
   /* En 3D, le même arrangement vu d'un autre côté est le même modèle : on suit le côté que le joueur construit. */
   function viserBut(b) {
     if (b === niv.but) return; niv.but = b; if (trace !== niv) return; const svg = $('plateau'); for (const e of svg.querySelectorAll('.case')) e.innerHTML = habit(e.dataset.r);
-    svg.querySelectorAll('.copie').forEach(e => e.remove()); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = copies(); svg.append(...g.children); profondeur(); miniature();
+    svg.querySelectorAll('.copie,.laisse').forEach(e => e.remove()); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = copies(); svg.append(...g.children); profondeur(); miniature();
   }
   function orienter() {
     if (tournes.length < 2) return false; const compte = b => Object.keys(b).filter(k => jeu.pos[k] === b[k]).length, n = Object.keys(niv.but).length, ici = compte(niv.but); let top = niv.but, max = ici;
@@ -360,7 +365,7 @@
   function pivoter(a, b) {
     if (!niv || !niv.plateau.volume) return;
     tourne3 = PT.pivoter(tourne3, a, b); lieux = PT.lieux(niv.plateau, tourne3); const svg = $('plateau');
-    for (const e of svg.querySelectorAll('.case')) e.style.transform = lieu(e.dataset.r); for (const e of svg.querySelectorAll('.copie')) e.style.transform = lieu(e.dataset.s);
+    for (const e of svg.querySelectorAll('.case')) e.style.transform = lieu(e.dataset.r); for (const e of svg.querySelectorAll('.copie')) e.style.transform = lieu(e.dataset.s); for (const e of svg.querySelectorAll('.laisse')) e.outerHTML = laisse();
     for (const e of svg.querySelectorAll('.pion:not(.tire)')) e.style.transform = lieu(ou(e.dataset.p));
     for (const e of svg.querySelectorAll('.lien')) { const x = PT.lireLien(niv.plateau.liens[e.dataset.k]), t = `M${lieux[x.a][0]} ${lieux[x.a][1]}L${lieux[x.b][0]} ${lieux[x.b][1]}`; for (const p of e.children) p.setAttribute('d', t); }
     for (const e of svg.querySelectorAll('[data-pose]')) e.setAttribute('transform', PT.surTrait(lieux, PT.lireLien(niv.plateau.liens[e.dataset.pose]), e.dataset.droit)); for (const e of svg.querySelectorAll('[data-lieu]')) e.setAttribute('transform', PT.surCase(lieux, e.dataset.lieu));

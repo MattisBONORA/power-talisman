@@ -165,7 +165,7 @@
      $('aEffacer').hidden = $('aRetour').hidden = !moi; $('vSurnom').hidden = !!moi; if (moi) $('aMoi').textContent = moi.nom;
     $('aListe').replaceChildren(...tri.map(ligne)); $('aVide').hidden = !!tri.length;
     $('vPresents').replaceChildren(...la.filter(([id]) => !PT.versus.avec(nomDe(id))).map(([id]) => { const b = el('button', '', envoyes.has(id) ? `${nomDe(id)} : invité…` : `Inviter ${nomDe(id)}`); b.type = 'button'; b.disabled = envoyes.has(id); b.onclick = () => { b.disabled = true; inviter(id).finally(peindre); }; return b; }));
-    const s = $('bVersus').querySelector('span'); s.textContent = demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} d'ami` : la.length ? `${la.length} ami${la.length > 1 ? 's' : ''} en ligne` : 'Classé, entre amis'; $('bVersus').classList.toggle('neuf', !!demandes);
+    const s = $('bVersus').querySelector('span'); if (!$('bVersus').disabled) s.textContent = demandes ? `${demandes} demande${demandes > 1 ? 's' : ''} d'ami` : la.length ? `${la.length} ami${la.length > 1 ? 's' : ''} en ligne` : 'Classé, entre amis'; $('bVersus').classList.toggle('neuf', !!demandes);
   }
 
   /* ---------- boutons ---------- */

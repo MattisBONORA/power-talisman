@@ -24,7 +24,7 @@
     const base = () => {
       const [m, i] = f === 'facile' ? [r() * 5 | 0, 0] : f === 'moyen' ? un([[0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [1, 0], [1, 1], [1, 2], [1, 3], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1]]) : [1 + r() * 4 | 0, 3 + r() * 7 | 0], q = PT.niveau(m, i), pl = q.plateau;
       const but = Object.fromEntries(Object.entries(q.but).filter(([, p]) => f !== 'facile' || (p !== 'noir' && p !== 'echange')).map(([k, p]) => [k, autre(p)]));
-      return { nom: '', but, plateau: f === 'facile' ? { ronds: PT.MODELES[m].ronds, liens: PT.MODELES[m].liens.split(' '), rds: [] } : pl };
+      return { nom: '', but, plateau: f !== 'facile' && pl.cle ? { ...pl, cle: undefined, liens: pl.liens.map(s => s.replace('=', '-')) } : f === 'facile' ? { ronds: PT.MODELES[m].ronds, liens: PT.MODELES[m].liens.split(' '), rds: [] } : pl };
     };
     return new Promise((oui, non) => {
       const arret = performance.now() + 3500; let b = base(), n = 0, s = null, q = null, mieux = null;

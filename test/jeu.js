@@ -6,7 +6,7 @@
   /* mode : 'saga' (monde sm, niveau si), 'epreuve' (l'infini : épreuve sn, monde atteint sw), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne).
      bonus : combien de chaque bonus le joueur possède ; poses : ceux qu'il a posés sur un niveau, jusqu'à ce qu'il le gagne ; coffre : où en est le prochain. plus : coups ajoutés à cette partie (indices, modèle revu) ; gratuits : indices offerts qui restent. peine : essais ratés sur les niveaux du début pas encore gagnés ; mains : indices que Jade a offerts dessus et qui restent.
      Les champs m, i, n, monde et les records 'M-I' sont ceux de la version à dix mondes : on n'y touche pas, elle les retrouve intacts. Les records de la saga s'écrivent 'sM-I'. */
-  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, trait: false, guide: true, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, bonus: {}, poses: {}, coffre: 0, plus: 0, gratuits: 0, peine: {}, mains: {}, refait: 7 });
+  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, cases: null, trait: false, guide: true, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, bonus: {}, poses: {}, coffre: 0, plus: 0, gratuits: 0, peine: {}, mains: {}, refait: 7 });
   let etat = NEUF();
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu', etape = 0, depuis = 0;   // route : position connue -> coups qui mènent au modèle ; etape : 1 quand on en est au deuxième modèle, commencé au coup `depuis`
 
@@ -70,7 +70,7 @@
   const SERRURE = '<g class="serrure" transform="translate(-19 0)"><circle r="10"/><use href="#i-cadenas" x="-7.500" y="-8" width="15" height="15"/></g>';
   const REGLES = [
     ['deplacer', 'Déplacer', 'Touche un jeton relié à une case vide, ou tire-le du doigt. Il suit le trait jusqu\'à la case.', trait() + en(34, PT.puits()) + PT.jeton('dragon', -34, 0, 22), () => true],
-    ['modele', 'Le modèle', 'Tu gagnes quand chaque jeton est à sa place du modèle. La couleur autour d\'une case dit qui y va, et une coche confirme.', en(-30, PT.puits('serpent'), .78) + en(30, PT.puits('serpent') + PT.jeton('serpent') + coche.replace('"coche"', '""'), .78), () => true],
+    ['modele', 'Le modèle', 'Tu gagnes quand chaque jeton est à sa place du modèle. La couleur autour d\'une case et le petit symbole dans son coin disent qui y va. Une coche confirme.', en(-30, PT.puits('serpent'), .78) + en(30, PT.puits('serpent') + PT.jeton('serpent') + PT.voulu('serpent', true), .78), () => true],
     ['matieres', 'Les quatre étoiles', 'Seuls les coups comptent, jamais le temps. Le but est le plus petit nombre de coups possible. Bronze : 4 fois le but au plus. Argent : 2,5 fois. Or : 1,5 fois. Cristal : le but, pile, quand tout le monde est fini.', [[-27, -14], [27, -14], [-27, 18], [27, 18]].map(([x, y], i) => PT.etoile(x, y, 16, i + 1)).join(''), () => true],
     ['blanc', 'Le jeton blanc', `${PT.REGLES.blanc} déplacements maximum par niveau : le chiffre indique ce qu'il lui reste. Garde-les pour quand il le faut.`, trait() + en(34, PT.puits()) + PT.jeton('blanc', -34, 0, 22) + `<text class="reste" x="-34" y="8" style="font-size:22px">${PT.REGLES.blanc}</text>`, n => Object.values(n.but).includes('blanc')],
     ['pont2', 'Le pont fragile', `Il a ${PT.REGLES.pont} planches. Chaque jeton qui passe en fait tomber une. Sans planche, le pont est coupé. Le jeton noir n'y a pas droit.`, `<g transform="translate(0 -17) scale(.78)">${planches(3)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g><g transform="translate(0 17) scale(.78)">${planches(1)}${en(-52, PT.puits(), .5)}${en(52, PT.puits(), .5)}</g>`, n => aLien(n, 'pont')],
@@ -313,7 +313,12 @@
   const lieu = k => { const [x, y, s] = lieux[k]; return `translate(${x}px,${y}px)` + (s === 1 ? '' : ` scale(${s})`); };
   const voile = '<circle class="voile" r="' + (R + 1) + '"/>';
   const secret = () => niv.memoire || niv.miroir, montre1 = () => { const b = niv.but, m = niv.reflet; return niv.miroir && m ? Object.fromEntries(Object.keys(b).map(k => [m[k], b[k]])) : b; };      // secret : le plateau ne montre pas la solution ; montre1 : le modèle tel qu'on le montre, à l'envers quand il est vu dans un miroir
-  const habit = k => PT.dessinerCase(niv.plateau, k, secret() ? undefined : niv.but[k]) + (niv.plateau.volume ? voile : '') + '<path class="nono" d="M-11 -11L11 11M11 -11L-11 11"/>' + `<circle class="appel" r="${R}"/>`, copies = () => Object.entries(montre1()).map(([k, p]) => `<g class="copie" data-s="${k}" style="transform:${lieu(k)}">${PT.jeton(p)}</g>`).join('');
+  const habit = k => PT.dessinerCase(niv.plateau, k, secret() ? undefined : niv.but[k]) + (niv.plateau.volume ? voile : '') + '<path class="nono" d="M-11 -11L11 11M11 -11L-11 11"/>' + `<circle class="appel" r="${R}"/>`, copies = () => laisse() + Object.entries(montre1()).map(([k, p]) => `<g class="copie" data-s="${k}" style="transform:${lieu(k)}">${PT.jeton(p)}${PT.compagnon(niv.plateau.cordon, p) ? PT.attache : ''}</g>`).join('');
+  /* le cordon du modèle : il relie les deux animaux là où ils doivent finir, d'un bord à l'autre, sans passer sur leurs têtes */
+  const laisse = () => {
+    const M = montre1(), k = (niv.plateau.cordon || []).map(p => Object.keys(M).find(c => M[c] === p)); if (k.length < 2 || !k.every(Boolean)) return '';
+    const [[x, y, s = 1], [u, v, t = 1]] = k.map(c => lieux[c]), L = Math.hypot(u - x, v - y) || 1, i = (u - x) / L, j = (v - y) / L, r = R + 1; return `<g class="laisse">${PT.cordonDe([x + i * r * s, y + j * r * s], [u - i * r * t, v - j * r * t])}</g>`;
+  };
   function dessiner() {
     const svg = $('plateau'), portes = aLien(niv, 'portail'), marge = R + (niv.plateau.gardien ? 21 : niv.plateau.plaque ? 20 : portes || niv.plateau.enclos ? 17 : R > 30 ? 10 : 9); trace = niv; taille = [svg.clientWidth, svg.clientHeight]; forme = forme || niv.plateau;
     niv.plateau = taille[0] > 50 && taille[1] > 50 ? PT.ajuster(forme, ...taille, marge) : forme;
@@ -350,7 +355,7 @@
   /* En 3D, le même arrangement vu d'un autre côté est le même modèle : on suit le côté que le joueur construit. */
   function viserBut(b) {
     if (b === niv.but) return; niv.but = b; if (trace !== niv) return; const svg = $('plateau'); for (const e of svg.querySelectorAll('.case')) e.innerHTML = habit(e.dataset.r);
-    svg.querySelectorAll('.copie').forEach(e => e.remove()); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = copies(); svg.append(...g.children); profondeur(); miniature();
+    svg.querySelectorAll('.copie,.laisse').forEach(e => e.remove()); const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = copies(); svg.append(...g.children); profondeur(); miniature();
   }
   function orienter() {
     if (tournes.length < 2) return false; const compte = b => Object.keys(b).filter(k => jeu.pos[k] === b[k]).length, n = Object.keys(niv.but).length, ici = compte(niv.but); let top = niv.but, max = ici;
@@ -360,7 +365,7 @@
   function pivoter(a, b) {
     if (!niv || !niv.plateau.volume) return;
     tourne3 = PT.pivoter(tourne3, a, b); lieux = PT.lieux(niv.plateau, tourne3); const svg = $('plateau');
-    for (const e of svg.querySelectorAll('.case')) e.style.transform = lieu(e.dataset.r); for (const e of svg.querySelectorAll('.copie')) e.style.transform = lieu(e.dataset.s);
+    for (const e of svg.querySelectorAll('.case')) e.style.transform = lieu(e.dataset.r); for (const e of svg.querySelectorAll('.copie')) e.style.transform = lieu(e.dataset.s); for (const e of svg.querySelectorAll('.laisse')) e.outerHTML = laisse();
     for (const e of svg.querySelectorAll('.pion:not(.tire)')) e.style.transform = lieu(ou(e.dataset.p));
     for (const e of svg.querySelectorAll('.lien')) { const x = PT.lireLien(niv.plateau.liens[e.dataset.k]), t = `M${lieux[x.a][0]} ${lieux[x.a][1]}L${lieux[x.b][0]} ${lieux[x.b][1]}`; for (const p of e.children) p.setAttribute('d', t); }
     for (const e of svg.querySelectorAll('[data-pose]')) e.setAttribute('transform', PT.surTrait(lieux, PT.lireLien(niv.plateau.liens[e.dataset.pose]), e.dataset.droit)); for (const e of svg.querySelectorAll('[data-lieu]')) e.setAttribute('transform', PT.surCase(lieux, e.dataset.lieu));
@@ -391,7 +396,8 @@
   document.documentElement.classList.toggle('tel', TEL);
   /* tablette : le modèle est à droite, en grand. Un écran tactile, ou un écran debout. L'ordinateur ne change pas. */
   const poserTablette = () => document.documentElement.classList.toggle('tab', !TEL && (matchMedia('(pointer:coarse)').matches || innerHeight > innerWidth && innerWidth >= 600)); poserTablette(); addEventListener('resize', poserTablette);
-  const symboles = () => etat.symboles ?? TEL;     // les petits symboles en bas à droite des jetons mal placés : au départ, seulement sur téléphone
+  const neuves = () => etat.cases !== false;      // l'essai des nouvelles cases, réglable
+  const symboles = () => neuves() || (etat.symboles ?? TEL);     // les petits symboles en bas à droite des jetons mal placés : au départ, seulement sur téléphone
   const vueDe = () => etat.vue || (PT.TEL ? 'plein' : 'modele');
   function poserVue() {
     const d = document.documentElement.dataset, cache = TEL && !!(niv && niv.memoire), range = TEL && vueDe() === 'plein'; d.vue = cache || (vueDe() === 'plein' && !(range && volet)) ? 'plein' : 'modele'; d.volet = !cache && range && volet ? 'oui' : 'non';
@@ -437,7 +443,7 @@
   const passable = s => s in jeu.portes ? jeu.portes[s] : s.includes('#') ? jeu.pos[niv.plateau.plaque] === niv.plateau.poseur : jeu.ouvert;
   /* le petit symbole « attendu » se met dans le coin où il ne cache ni un trait spécial, ni une autre marque */
   function coin(k, p) {
-    const pl = niv.plateau, pris = [[1, -1, PT.clan(pl, p) || (pl.liens.some(s => s.includes('@') && Object.values(PT.lireLien(s)).includes(k)))], [-1, 1, PT.pouvoir(pl, p) || (pl.faces && pl.faces.includes(p))], [-1, -1, p === pl.porteur || (p && p === jeu.porteur) || k === pl.posee || PT.compagnon(pl.jumeaux, p) || (pl.leviers || []).includes(k) || (pl.cle === k && !pl.porteur)]].filter(c => c[2]), [x, y] = lieux[k];
+    const pl = niv.plateau, pris = [[1, -1, PT.clan(pl, p) || (pl.liens.some(s => s.includes('@') && Object.values(PT.lireLien(s)).includes(k)))], [-1, 1, PT.pouvoir(pl, p) || (pl.faces && pl.faces.includes(p))], [-1, -1, (p && (p === pl.porteur || p === jeu.porteur)) || k === pl.posee || PT.compagnon(pl.jumeaux, p) || (pl.leviers || []).includes(k) || (pl.cle === k && !pl.porteur)]].filter(c => c[2]), [x, y] = lieux[k];
     const gene = pl.volume ? [] : pl.liens.map(PT.lireLien).filter(l => !l.simple && !l.portail && (l.a === k || l.b === k)).map(l => { const [u, v] = lieux[l.a === k ? l.b : l.a], d = Math.hypot(u - x, v - y) || 1; return [(u - x) / d, (v - y) / d, l.sens]; });
     const C = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [a, b, (pris.some(c => c[0] === a && c[1] === b) ? 2 : 0) + Math.max(0, ...gene.map(g => (g[0] * a + g[1] * b) / Math.SQRT2 > .8 ? 1 : g[2] && (g[0] * a + g[1] * b) / Math.SQRT2 > .45 ? .5 : 0))]); return C.reduce((m, c) => c[2] < m[2] ? c : m);
   }
@@ -450,7 +456,7 @@
       if (!ou(g.dataset.p)) { const f = g.querySelector('.faces'); g.dataset.p = PT.dos(pl, g.dataset.p); f.classList.toggle('dos', g.dataset.p === pl.faces[1]); g.classList.remove('retourne'); g.getBoundingClientRect(); g.classList.add('retourne'); setTimeout(() => g.classList.remove('retourne'), 340); }      // le jeton à deux faces s'est retourné
       const p = g.dataset.p, k = ou(p), ok = niv.but[k] === p && !jeu.photo, d = cases(k); bons += ok;
       d.forEach(x => { if (x.echange) return; utiles.add(x.lien); for (let i = 1; i < x.via.length; i++) utiles.add(pl.liens.find(s => { const l = PT.lireLien(s); return (l.a === x.via[i - 1] && l.b === x.via[i]) || (l.b === x.via[i - 1] && l.a === x.via[i]); })); });
-      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && !ok && !jeu.photo && !secret() && !(pl.faces && pl.faces.includes(p)) && niv.but[k] || '', b = g.querySelector('.attendu'); if (a) { const [u, v] = coin(k, p); b.setAttribute('transform', `translate(${u * R * .7} ${v * R * .7})`); } if (b.dataset.attend !== a) { b.dataset.attend = a; b.innerHTML = a && `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`; } } g.classList.remove('choisi', 'aide', 'tire', 'non', 'fache', 'suit');
+      g.style.transform = lieu(k); g.classList.toggle('ok', ok); { const a = symboles() && (neuves() || !ok) && !jeu.photo && !secret() && !(pl.faces && pl.faces.includes(p)) && niv.but[k] || '', b = g.querySelector('.attendu'); if (a) { const [u, v] = coin(k, p); b.setAttribute('transform', `translate(${u * R * .7} ${v * R * .7})`); } const c = a && (neuves() ? 'n' : '') + a + (ok ? '+' : ''); if (b.dataset.attend !== c) { b.dataset.attend = c; b.innerHTML = a && (neuves() ? PT.sigle(a, ok) : `<circle r="${R * .54}"/>${PT.jeton(a, 0, 0, R * .47)}`); } g.classList.toggle('sigle', !!a && neuves()); } g.classList.remove('choisi', 'aide', 'tire', 'non', 'fache', 'suit');
       g.classList.toggle('use', (p === 'echange' && !jeu.echange) || (p === 'dragon' && !jeu.vol && PT.pouvoir(pl, p)));
       if (p === 'blanc') g.querySelector('.reste').textContent = jeu.blanc;
       g.setAttribute('aria-label', PT.NOMS[p] + (PT.dos(pl, p) !== p ? `, ${PT.NOMS[PT.dos(pl, p)].toLowerCase()} de l'autre côté` : '') + (PT.compagnon(pl.cordon, p) ? `, attaché à ${PT.NOMS[PT.compagnon(pl.cordon, p)].toLowerCase()}` : PT.compagnon(pl.jumeaux, p) ? `, jumeau de ${PT.NOMS[PT.compagnon(pl.jumeaux, p)].toLowerCase()}` : '') + (p === 'blanc' ? `, ${jeu.blanc} déplacements restants` : '') + (ok ? ', bien placé' : '') + (d.length ? ', peut bouger' : ', bloqué'));
@@ -467,7 +473,7 @@
     for (const e of svg.querySelectorAll('.huis')) e.classList.toggle('ouvert', passable(pl.liens[e.dataset.h])); if (pl.plaque) elCase(pl.plaque).classList.toggle('pressee', jeu.pos[pl.plaque] === pl.poseur);
     for (const e of svg.querySelectorAll('.serrure')) e.classList.toggle('ouvert', jeu.ouvert); { const c = svg.querySelector('.garde-cle'); if (c) c.classList.toggle('tenue', jeu.ouvert); }
     if (pl.posee) { const t = svg.querySelector('.cle-terre'); t.classList.toggle('prise', !!jeu.porteur); t.classList.toggle('dessous', !!jeu.pos[pl.posee]); for (const e of svg.querySelectorAll('.pion')) e.classList.toggle('tient', e.dataset.p === jeu.porteur); }
-    for (const e of svg.querySelectorAll('.voulu')) e.parentNode.classList.toggle('occupe', !!jeu.pos[e.closest('.case').dataset.r]);
+    for (const e of svg.querySelectorAll('.case .voulu')) { const k = e.closest('.case').dataset.r, [u, v] = coin(k); e.parentNode.classList.toggle('occupe', !!jeu.pos[k]); if (neuves()) e.setAttribute('transform', `translate(${u * R * .7} ${v * R * .7})`); }
     for (const k of pl.rds) elCase(k).classList.toggle('ferme', !!jeu.ferme[k]);
     { const t = $('pas'), q = t && Object.keys(jeu.traces); if (t && t.dataset.t !== q.join()) { const avant = (t.dataset.t || '').split(','); t.dataset.t = q.join(); t.innerHTML = q.map(k => `<g class="trace${avant.includes(k) ? '' : ' neuve'}" data-lieu="${k}" transform="${PT.surCase(lieux, k)}">${PT.griffes}</g>`).join(''); } }
     choisi = null; profondeur();
@@ -861,8 +867,8 @@
   $('regles').addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); feuilleterRegles(d); } });
   { let x = null, y = 0; const R = $('regles'); R.addEventListener('touchstart', e => { x = e.touches[0].clientX; y = e.touches[0].clientY; }, { passive: true }); R.addEventListener('touchend', e => { if (x === null) return; const dx = e.changedTouches[0].clientX - x, dy = e.changedTouches[0].clientY - y; x = null; if (Math.abs(dx) > 45 && Math.abs(dx) > 1.5 * Math.abs(dy)) feuilleterRegles(dx < 0 ? 1 : -1); }); }
   addEventListener('resize', () => { if ($('regles').open) { feuille = 0; relier(); } });
-  const majOptions = () => { poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oSymboles').setAttribute('aria-checked', symboles()); $('oTrait').setAttribute('aria-checked', etat.trait); $('oJade').setAttribute('aria-checked', etat.guide); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
-  $('oSymboles').onclick = () => { etat.symboles = !symboles(); majOptions(); garder(); if (ecran === 'partie') rafraichir(); };
+  const majOptions = () => { PT.NEUVES = neuves(); poserVue(); for (const b of $('affichage').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.vue === vueDe()); $('oSymboles').setAttribute('aria-checked', neuves()); $('oTrait').setAttribute('aria-checked', etat.trait); $('oJade').setAttribute('aria-checked', etat.guide); $('oMusique').setAttribute('aria-checked', etat.musique); $('oSon').setAttribute('aria-checked', etat.son); };
+  $('oSymboles').onclick = () => { etat.cases = !neuves(); majOptions(); garder(); if (ecran === 'partie') { dessiner(); rafraichir(); } };
   $('oTrait').onclick = () => { etat.trait = !etat.trait; majOptions(); garder(); if (ecran === 'partie') viserJeton(); };
   $('oJade').onclick = () => { etat.guide = !etat.guide; majOptions(); garder(); signaler(); };
   $('oMusique').onclick = () => { etat.musique = !etat.musique; PT.musique(etat.musique); majOptions(); garder(); };
@@ -896,7 +902,7 @@
     get garde() { return aGarder(); },
     /* le compte connecté est celui d'un créateur (compte.js) : on redessine l'accueil si ça change */
     ouvrir: oui => { if (oui === createur) return; createur = oui; if (ecran === 'accueil') aller('accueil'); },
-    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, trait: etat.trait, guide: etat.guide, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
+    adopter: s => { const la = duel && part(); etat = { ...NEUF(), son: etat.son, musique: etat.musique, vue: etat.vue, symboles: etat.symboles, cases: etat.cases, trait: etat.trait, guide: etat.guide, pseudo: etat.pseudo }; adopter(s); if (la) { solo = part(); Object.assign(etat, la); } garder(); if (ecran === 'accueil') aller('accueil'); },
     /* ce que le versus utilise : jouer un niveau contre la montre, revenir à l'accueil, rappeler les règles spéciales */
     versus: (q, titre, passe = 0) => { if (!solo) solo = part(); duel = { niv: q, titre, debut: Date.now() - passe }; etat.mode = 'versus'; charger(); },
     finVersus: () => { if (solo) Object.assign(etat, solo); duel = solo = null; niv = null; aller('accueil', 'menu'); },
@@ -929,7 +935,7 @@
       etat = { ...etat, ...PT.actualiser(s), v: 3 }; { const g = etat.saga; delete etat.saga; if (g && ['saga', 'epreuve'].includes(g.mode)) for (const k of EN_COURS) etat[k] = g[k]; }
     }
     const borne = (v, a, b) => Math.min(b, Math.max(a, v | 0));
-    etat.sm = borne(etat.sm, 0, MONDES - 1); etat.si = borne(etat.si, 0, NIVEAUX - 1); etat.sn = Math.max(1, etat.sn | 0); etat.sw = borne(etat.sw, 5, GRANDS); etat.m = borne(etat.m, 0, ANCIENS - 1); etat.monde = borne(etat.monde, 5, ANCIENS); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; etat.trait = etat.trait === true; etat.guide = etat.guide !== false; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
+    etat.sm = borne(etat.sm, 0, MONDES - 1); etat.si = borne(etat.si, 0, NIVEAUX - 1); etat.sn = Math.max(1, etat.sn | 0); etat.sw = borne(etat.sw, 5, GRANDS); etat.m = borne(etat.m, 0, ANCIENS - 1); etat.monde = borne(etat.monde, 5, ANCIENS); etat.pseudo = String(etat.pseudo || ''); { const d = etat.defi; if (!d || typeof d.jour !== 'string' || !(d.temps > 0) || !(d.coups > 0)) etat.defi = null; } if (!['plein', 'modele'].includes(etat.vue)) etat.vue = null; if (typeof etat.symboles !== 'boolean') etat.symboles = null; if (typeof etat.cases !== 'boolean') etat.cases = null; etat.trait = etat.trait === true; etat.guide = etat.guide !== false; etat.i = borne(etat.i, 0, 9); etat.n = Math.max(1, etat.n | 0); etat.temps = Math.max(0, +etat.temps || 0);
     for (const k of ['vus', 'coups', 'miens']) if (!Array.isArray(etat[k])) etat[k] = [];
     etat.plus = borne(etat.plus, 0, 9999); etat.gratuits = borne(etat.gratuits, 0, PT.BONUS_INDICES); etat.coffre = borne(etat.coffre, 0, CRANS - 1);
     { const o = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, B = {}, Q = {}; for (const b in PT.BONUS) if (o(etat.bonus)[b] > 0) B[b] = borne(etat.bonus[b], 0, 999); for (const [k, l] of Object.entries(o(etat.poses))) if (Array.isArray(l)) { const v = l.filter(b => PT.BONUS[b]); if (v.length) Q[k] = v; } etat.bonus = B; etat.poses = Q; for (const c of ['peine', 'mains']) etat[c] = Object.fromEntries(Object.entries(o(etat[c])).filter(([k, v]) => /^s\d+-\d+$/.test(k) && v > 0).map(([k, v]) => [k, borne(v, 0, 99)])); }

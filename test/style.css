@@ -142,7 +142,7 @@ dd{font-size:28px;font-variant-numeric:lining-nums tabular-nums;white-space:nowr
 #coups.presque{color:#ff9d7a}#maxi{font-size:.52em;color:var(--brume)}
 #commandes{grid-area:commandes;display:grid;grid-template-columns:1fr 1fr 1.32fr;gap:8px}
 /* le modèle posé sur le plateau, un peu transparent */
-.copie{opacity:0;pointer-events:none;transition:opacity .22s}.montre .copie{opacity:.86}.montre .pion{opacity:0;pointer-events:none}.montre .case .fantome{opacity:0}.montre .case,.montre .lien,.montre>g>.rouage{opacity:.72}.retiens.montre .copie{opacity:1}
+.copie{opacity:0;pointer-events:none;transition:opacity .22s}.laisse{opacity:0;pointer-events:none;transition:opacity .22s}.montre .laisse,.montre .copie{opacity:.86}.montre #cordon{opacity:0}.retiens.montre .laisse{opacity:1}.montre .pion{opacity:0;pointer-events:none}.montre .case .fantome{opacity:0}.montre .case,.montre .lien,.montre>g>.rouage{opacity:.72}.retiens.montre .copie{opacity:1}
 #bModele[aria-pressed=true]{background:var(--dore);color:var(--encre);border-color:#fbeab8}html[data-vue=modele][data-volet=non] #bModele{display:none}#cible.actif{border-color:var(--or2);box-shadow:0 0 0 2px var(--or2)}
 #mini text{font:700 19px Mulish,sans-serif;fill:var(--ivoire)}.oeil{fill:none;stroke:var(--or2);stroke-width:5;stroke-linecap:round}dialog li .oeil{stroke-width:3.500}
 /* le compte à rebours pour retenir le modèle, à la place des boutons */
@@ -568,3 +568,7 @@ body:has(#partie:not([hidden])) #decor::after{background:var(--nuit);opacity:.6}
 .tel #quai:not([hidden]){min-height:52px;gap:10px;padding:1px 6px}.tel #quai b{font-size:17px;max-width:74px}.tel #quai span{gap:2px}.tel #quai svg{width:34px;height:34px}.tel #quai svg:first-child{width:48px;height:48px}
 @media(max-height:520px) and (orientation:landscape){#quai:not([hidden]){min-height:40px}#quai b,.tel #quai b{font-size:16px;max-width:none}#quai svg,.tel #quai svg{width:28px;height:28px}#quai svg:first-child,.tel #quai svg:first-child{width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){#quai.pret svg:first-child,#eclair.flash{animation:none}}
+
+/* l'essai des nouvelles cases : le contour et le petit symbole, que la case soit vide ou pas */
+.attendu .fond{fill:#04191a;stroke:none}.attendu .liston{fill:none;stroke-width:3.500}.attendu .voile-bon{fill:#04191a;opacity:.62;stroke:none}.attendu .bon{fill:none;stroke:#ffe9a6;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.attendu .ombre-bon{stroke:#04191a;stroke-width:8}
+#plateau:not(.fini) .pion.sigle .coche{display:none}.sortie .voulu{display:none}

@@ -142,7 +142,7 @@ dd{font-size:28px;font-variant-numeric:lining-nums tabular-nums;white-space:nowr
 #coups.presque{color:#ff9d7a}#maxi{font-size:.52em;color:var(--brume)}
 #commandes{grid-area:commandes;display:grid;grid-template-columns:1fr 1fr 1.32fr;gap:8px}
 /* le modèle posé sur le plateau, un peu transparent */
-.copie{opacity:0;pointer-events:none;transition:opacity .22s}.montre .copie{opacity:.86}.montre .pion{opacity:0;pointer-events:none}.montre .case .fantome{opacity:0}.montre .case,.montre .lien,.montre>g>.rouage{opacity:.72}.retiens.montre .copie{opacity:1}
+.copie{opacity:0;pointer-events:none;transition:opacity .22s}.laisse{opacity:0;pointer-events:none;transition:opacity .22s}.montre .laisse,.montre .copie{opacity:.86}.montre #cordon{opacity:0}.retiens.montre .laisse{opacity:1}.montre .pion{opacity:0;pointer-events:none}.montre .case .fantome{opacity:0}.montre .case,.montre .lien,.montre>g>.rouage{opacity:.72}.retiens.montre .copie{opacity:1}
 #bModele[aria-pressed=true]{background:var(--dore);color:var(--encre);border-color:#fbeab8}html[data-vue=modele][data-volet=non] #bModele{display:none}#cible.actif{border-color:var(--or2);box-shadow:0 0 0 2px var(--or2)}
 #mini text{font:700 19px Mulish,sans-serif;fill:var(--ivoire)}.oeil{fill:none;stroke:var(--or2);stroke-width:5;stroke-linecap:round}dialog li .oeil{stroke-width:3.500}
 /* le compte à rebours pour retenir le modèle, à la place des boutons */

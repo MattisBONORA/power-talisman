@@ -33,10 +33,10 @@
     return `${peau}${nez}<g class="j-bouche">${bouche}</g><g class="j-parle">${parle}</g>${sourcils}<g class="j-ouvert">${ouvert}</g><g class="j-clos">${clos}</g>`;
   })();
   const cou = plein('M-10 -14V8C-10.500 17 -18 22.500 -31 26.500L0 76L31 26.500C18 22.500 10.500 17 10 8V-14Z', 'url(#j-cou)') + plein('M-10 -11C-5 5 5 5 10 -11V4C6 14 -6 14 -10 4Z', '#96523a', 'opacity=".3"') + M(trait('M-22 29.500C-15 28.800 -8 30.500 -3.500 34.500', '#b97c5c', .9, .55));
-  const medaille = (animal, y, r) => `<circle cy="${y}" r="${r + 3.2}" fill="url(#j-or)" stroke="#5f3f13" stroke-width=".7"/>${Array.from({ length: 12 }, (_, i) => perle((r + 1.700) * Math.sin(i * Math.PI / 6), y - (r + 1.700) * Math.cos(i * Math.PI / 6), 1)).join('')}${animal ? PT.jeton(animal, 0, y, r) : `<circle cy="${y}" r="${r}" fill="url(#j-jade)"/>`}`;
+  const medaille = (y, r) => `<circle cy="${y}" r="${r + 3.2}" fill="url(#j-or)" stroke="#5f3f13" stroke-width=".7"/>${Array.from({ length: 12 }, (_, i) => perle((r + 1.700) * Math.sin(i * Math.PI / 6), y - (r + 1.700) * Math.cos(i * Math.PI / 6), 1)).join('')}${PT.jeton('dragon', 0, y, r)}`;
 
-  /* ---------- le buste, de face : (0, 0) est sous le menton. Le médaillon qu'elle porte est l'animal du monde où l'on est ; seul : la tête, pour les petits portraits ronds ---------- */
-  PT.portrait = (animal, seul) => {
+  /* ---------- le buste, de face : (0, 0) est sous le menton. Elle porte le médaillon du dragon, l'emblème du jeu ; seul : la tête, pour les petits portraits ronds ---------- */
+  PT.portrait = seul => {
     /* la coiffure : les cheveux derrière, deux hautes boucles, la raie, deux longues mèches */
     const arriere = plein('M0 -94C-33 -96 -46 -72 -44 -46C-43 -24 -49 -8 -52 10C-55 30 -60 46 -56 66C-43 60 -31 50 -26 32H26C31 50 43 60 56 66C60 46 55 30 52 10C49 -8 43 -24 44 -46C46 -72 33 -96 0 -94Z', 'url(#j-poil2)', `${OR} stroke-width=".9"`) + M(fil('M-44 -14C-45 4 -50 20 -51 36C-51 46 -52 52 -52 59M-39 -6C-39 12 -43 26 -44 40', .6, .4));
     const boucles = M(`<path fill-rule="evenodd" d="M-3 -95C-14 -101 -35 -112 -37.500 -129C-39 -143 -25 -149 -15 -141C-5 -133 -1 -116 -1.500 -95ZM-7.500 -104C-8 -117 -11 -129 -18 -134.500C-24 -139 -31 -136 -30.500 -128C-29.500 -117 -17 -109 -7.500 -104Z" fill="url(#j-poil)" ${OR} stroke-width=".9"/>` + trait('M-35 -131C-34.500 -142 -24 -145 -16.500 -138.500', '#9fc3cb', 1.700, .4) + fil('M-5.500 -99C-17 -105 -33 -115 -34.300 -130C-34.500 -140 -25 -144 -17 -138C-8.500 -131 -4.500 -116 -4.500 -101', .6, .5));
@@ -60,7 +60,7 @@
     const manteau = M(plein('M-30 25.500C-47 30 -68 37 -78 56C-87 76 -93 102 -95 126H-42C-44 92 -48 62 -55 39C-48 34 -39 30 -30 25.500Z', 'url(#j-rouge)', `${OR} stroke-width="1.100"`) + fil('M-50 36C-44 62 -39 94 -37 126', 2.600) + fil('M-56 42C-50 66 -46 96 -44.500 126', .7, .7));
     const lobe = 'M-31 26C-45 27 -60 32 -70 42C-79 52 -74 65 -62 65C-60 76 -46 80 -39 71C-32 76 -22 72 -21 62L-12 52Z';
     const col = M(plein(lobe, 'url(#j-rouge)', `${OR} stroke-width="1.500"`) + plein('M-31 30C-44 31 -57 35.500 -65.500 44C-72 52 -68 60.500 -58.500 60C-57 71 -46 74 -40.500 65C-33 70 -25.500 67 -25 58.500L-16.500 50Z', 'url(#j-robe)', `${OR} stroke-width=".7"`) + `<g transform="translate(-55 48) scale(.6)">${fil('M-9 7A5.500 5.500 0 0 1 -8 -4A8 8 0 0 1 7 -6A6 6 0 0 1 10 6M-4 5A4 4 0 1 1 1 1.500M-14 11H13', 1.500, .9)}</g>` + [[-73.5, 53], [-69, 61.5], [-60.5, 69], [-54, 74.2], [-46, 75], [-38.5, 73.5], [-30.5, 73.3], [-23.5, 69.5]].map(([x, y]) => perle(x, y, 1.500)).join(''));
-    const bijou = fil('M-29 27C-24 46 -13 58 0 64C13 58 24 46 29 27', 2.600) + M(rang([-25.5, 34], [-20, 49], [-12, 57], [-4, 61.5], 6, 2)) + medaille(animal, 83, 15.5);
+    const bijou = fil('M-29 27C-24 46 -13 58 0 64C13 58 24 46 29 27', 2.600) + M(rang([-25.5, 34], [-20, 49], [-12, 57], [-4, 61.5], 6, 2)) + medaille(83, 15.5);
     return `<g class="j-vent">${ruban}</g>${derriere}${robe}${manteau}${col}${bijou}${devant}${tete}`;
   };
 })(window.PT = window.PT || {});

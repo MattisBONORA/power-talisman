@@ -69,11 +69,11 @@
   /* un « ? » ou un « ! » ne passe jamais seul à la ligne */
   PT.typo = t => t.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
   PT.guide = {
-    dire(l, animal, puis) {
-      if (!l.length) return puis && puis(); pages = l; ou = 0; suite = puis || null; const S = $('jBuste'); if (S.dataset.a !== animal) { S.dataset.a = animal; S.innerHTML = PT.portrait(animal); }
+    dire(l, puis) {
+      if (!l.length) return puis && puis(); pages = l; ou = 0; suite = puis || null; const S = $('jBuste'); if (!S.firstChild) S.innerHTML = PT.portrait();
       if (!$('jade').open) $('jade').showModal(); montrer(); $('jSuite').focus({ preventScroll: true });
     },
-    medaillon: () => `<svg viewBox="-57.5 -111.5 115 115" aria-hidden="true">${PT.portrait('', true)}</svg>`,
+    medaillon: () => `<svg viewBox="-57.5 -111.5 115 115" aria-hidden="true">${PT.portrait(true)}</svg>`,
     brancher() {
       $('jade').addEventListener('click', e => { if (!e.target.closest('.croix')) avancer(); });
       $('jade').addEventListener('close', () => { clearInterval(bouche); const s = suite; suite = null; if (s) s(); });

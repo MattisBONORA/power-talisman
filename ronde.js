@@ -100,7 +100,7 @@
     allumer(); const dons = J().gemmes(cadeau(i)); J().garder(); dernier = dons.length ? `<b>Coffre plein ! Tu gagnes : ${PT.BONUS[dons[0][0]].nom}.</b>` : `<b>${cadeau(i) > 1 ? 'Deux gemmes' : 'Une gemme'} de plus dans ton coffre.</b>`;
     dessiner(i); majBouton(); if (E().son) PT.fanfare(dons.length ? 3 : 1); $('rPrendre').focus();
   }
-  const conter = (i, conte) => { const a = ORDRE[i]; J().raconter(conte ? COURSE[i].map(texte => ({ texte })) : [{ texte: `${le(a).replace('le', 'Le')} dit toujours : « ${CONSEILS[i]} »` }], a); };
+  const conter = (i, conte) => { const a = ORDRE[i]; J().raconter(conte ? COURSE[i].map(texte => ({ texte })) : [{ texte: `${le(a).replace('le', 'Le')} dit toujours : « ${CONSEILS[i]} »` }]); };
 
   /* ---------- choisir un bonus parmi trois : toujours les mêmes trois pour un même coffre ---------- */
   function choisir(titre, mot, graine, laque, puis) {
@@ -116,7 +116,7 @@
   function toucherMalle(m, redessiner) {
     const M = PT.UNIVERS[m], qui = m === PT.GRANDS ? 'de la chimère' : du(M.animal), n = dores(m);
     if (!prise(m) && pleine(m) && J().desBonus()) return choisir(`Le coffre ${qui}`, 'Dix étoiles d\'or ! Choisis ton bonus.', 9000 + m, EMAUX[m], d => { E().coffres[m] = 1; J().garder(); redessiner(); });
-    J().raconter([{ texte: prise(m) ? 'Tu as déjà ouvert ce coffre. Chaque monde a le sien !' : pleine(m) ? `Dix étoiles d'or, bravo ! Ce coffre s'ouvrira au niveau ${premierBonus()}, avec ton premier bonus.` : `Gagne ${OR} étoiles d'or dans ce monde, et ce coffre s'ouvre. Dedans, tu choisis le bonus que tu veux.`, liste: [{ dessin: dessinMalle(EMAUX[m] || M.laque.slice(1), undefined, prise(m) && 'vide'), titre: `Le coffre ${qui}`, dit: `${Math.min(OR, n)} étoile${n > 1 ? 's' : ''} d'or sur ${OR}` }] }], M.animal);
+    J().raconter([{ texte: prise(m) ? 'Tu as déjà ouvert ce coffre. Chaque monde a le sien !' : pleine(m) ? `Dix étoiles d'or, bravo ! Ce coffre s'ouvrira au niveau ${premierBonus()}, avec ton premier bonus.` : `Gagne ${OR} étoiles d'or dans ce monde, et ce coffre s'ouvre. Dedans, tu choisis le bonus que tu veux.`, liste: [{ dessin: dessinMalle(EMAUX[m] || M.laque.slice(1), undefined, prise(m) && 'vide'), titre: `Le coffre ${qui}`, dit: `${Math.min(OR, n)} étoile${n > 1 ? 's' : ''} d'or sur ${OR}` }] }]);
   }
 
   /* ---------- le bouton du menu ---------- */

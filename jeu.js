@@ -54,7 +54,7 @@
     if (!aAider() || !etat.peine['?']) return; delete etat.peine['?']; const k = cleNiveau(), n = etat.peine[k], M = PT.MOTS.secours, don = n < 3 || mains() ? 0 : n < 6 ? n : Math.min(40, n * 3), l = [];
     if (n === 2) l.push({ texte: M.conseils[(etat.sm * NIVEAUX + etat.si) % M.conseils.length] });
     else if (don) { etat.mains[k] = don; l.push({ texte: (n <= 4 ? etat.si === NIVEAUX - 1 ? M.monstre : M.premier : M.encore) + ' ' + M.don(don) }); if (!etat.vus.includes('g:secours')) l.push({ texte: M.regle, cle: 'g:secours' }); }
-    garder(); rafraichir(); if (!l.length) return; if (etat.guide) raconter(l, etat.sm); else if (don) dire(`${don} indices offerts : touche Indice.`);
+    garder(); rafraichir(); if (!l.length) return; if (etat.guide) raconter(l); else if (don) dire(`${don} indices offerts : touche Indice.`);
   }
   /* un bonus s'ouvre quand on arrive à son niveau, et ne sert jamais sur les niveaux d'avant */
   const bonusOuvert = b => { const n = PT.BONUS[b].des - 1, m = n / NIVEAUX | 0; return mondeOuvert(m) && niveauOuvert(m, n % NIVEAUX); }, desBonus = () => Object.keys(PT.BONUS).some(bonusOuvert);
@@ -275,13 +275,13 @@
     else if (durete(m, i) && !n) dire('g:crane', M.crane, { dessin: PT.crane(1), titre: 'Niveau difficile', dit: 'Niveau ' + numero(m, i) });
     return l;
   }
-  function raconter(l, m, puis) { if (!l.length) return puis && puis(); const neufs = l.map(p => p.cle).filter(c => c && !etat.vus.includes(c)); if (neufs.length) { etat.vus.push(...neufs); garder(); } signaler(); bruit(494, .25, .06); bruit(740, .35, .05, .1); PT.guide.dire(l, PT.UNIVERS[m].animal, puis); }
+  function raconter(l, puis) { if (!l.length) return puis && puis(); const neufs = l.map(p => p.cle).filter(c => c && !etat.vus.includes(c)); if (neufs.length) { etat.vus.push(...neufs); garder(); } signaler(); bruit(494, .25, .06); bruit(740, .35, .05, .1); PT.guide.dire(l, puis); }
   /* la première rencontre : à quelqu'un qui a déjà bien avancé, elle ne raconte pas tout ce qui est passé */
   function aDire() {
     const g = ouSuisJe(); if (etat.vus.includes('g:bonjour')) return nouvelles(g).slice(0, 4); const vieux = Object.keys(etat.records).length > 0, mots = PT.MOTS[vieux ? 'retrouve' : 'bonjour'].map((texte, i) => ({ texte, cle: i ? '' : 'g:bonjour' })); if (!vieux) return mots;
     const passe = [...seuils().filter(x => x.g < g).map(x => x.cle), ...RANGS.slice(1, GRANDS + 1).filter(m => m * NIVEAUX < g).map(m => 'm:' + m)].filter(c => !etat.vus.includes(c)); mots[0].passe = passe; return [...mots, ...nouvelles(g).filter(p => !passe.includes(p.cle)).slice(0, 2)];
   }
-  const parler = () => { if (!etat.guide || ecran !== 'accueil' || page !== 'niveaux' || document.querySelector('dialog[open]') || Math.min(GRANDS, ouSuisJe() / NIVEAUX | 0) !== deplie) return; const l = aDire(); if (l[0] && l[0].passe) etat.vus.push(...l[0].passe); raconter(l, deplie); };
+  const parler = () => { if (!etat.guide || ecran !== 'accueil' || page !== 'niveaux' || document.querySelector('dialog[open]') || Math.min(GRANDS, ouSuisJe() / NIVEAUX | 0) !== deplie) return; const l = aDire(); if (l[0] && l[0].passe) etat.vus.push(...l[0].passe); raconter(l); };
   let veille = 0;
   /* une pastille sur son portrait : elle a quelque chose à dire, et les conseils automatiques sont coupés */
   const signaler = () => { const neuf = !etat.guide && aDire().length > 0; document.querySelectorAll('[data-jade]').forEach(b => b.classList.toggle('neuf', neuf)); };
@@ -291,7 +291,7 @@
   function bavarder() {
     let k = 0; while (k < GRANDS * NIVEAUX && rec(k / NIVEAUX | 0, k % NIVEAUX)) k++; const la = Math.max(k - (k === GRANDS * NIVEAUX && !paradis() ? 1 : 0), ouSuisJe()), J = jalons(), dit = x => ({ dessin: x.dessin, titre: x.titre, dit: x.genre + (x.g < GRANDS * NIVEAUX ? `, niveau ${x.g + 1}` : '') }), reste = J.filter(x => x.g > la), acquis = J.filter(x => x.g <= la).reverse(), l = aDire(); if (l[0] && l[0].passe) etat.vus.push(...l[0].passe);
     const loin = reste.length ? reste[0].g - la : 0; if (reste.length) l.push({ texte: reste[0].g === GRANDS * NIVEAUX ? `Il ne reste que le paradis. Il s'ouvre quand les douze mondes sont tout en cristal : tu as ${tousCristaux()} étoile${tousCristaux() > 1 ? 's' : ''} sur ${GRANDS * NIVEAUX}.` : reste[0].g > GRANDS * NIVEAUX ? 'Finis le paradis, et il ne restera plus rien à ouvrir.' : `${loin === 1 ? 'La prochaine surprise est au niveau suivant.' : `Prochaine surprise dans ${loin} niveaux.`} Voici ce que tu vas débloquer.`, liste: reste.slice(0, 4).map(dit) }); else l.push({ texte: 'Tu as tout débloqué. Il n\'y a plus de secret pour toi !' });
-    if (acquis.length) l.push({ texte: `Et voici ce que tu as débloqué ${acquis.length > 4 ? 'en dernier' : 'jusqu\'ici'}.`, liste: acquis.slice(0, 4).map(dit) }); raconter(l, Math.min(GRANDS, la / NIVEAUX | 0));
+    if (acquis.length) l.push({ texte: `Et voici ce que tu as débloqué ${acquis.length > 4 ? 'en dernier' : 'jusqu\'ici'}.`, liste: acquis.slice(0, 4).map(dit) }); raconter(l);
   }
 
   let vignettes = null;
@@ -868,7 +868,7 @@
   $('hObjets').onclick = e => { const b = e.target.closest('[data-objet]'); if (!b) return; const i = +b.dataset.objet; i < 0 ? regles(reglesDe(fiche.base), 'Les règles d\'ici', 'Compris') : regles([fiche.objets[i]], fiche.objets[i][1], 'Compris'); };
   $('hListe').onclick = e => { const b = e.target.closest('[data-bonus]'); if (!b) return; const x = b.dataset.bonus, f = fiche; if (f.deja.includes(x)) return; f.pris = f.pris.includes(x) ? f.pris.filter(y => y !== x) : [...f.pris, x]; f.dit = f.pris.includes(x) ? PT.BONUS[x].dit + (f.encours ? ' Le niveau repart de zéro.' : '') : ''; bruit(f.pris.includes(x) ? 587 : 294, .12, .08); choisirBonus(); $('hListe').querySelector(`[data-bonus="${x}"]`).focus(); };
   $('hJouer').onclick = () => jouerFiche(); $('hZero').onclick = () => jouerFiche(true);
-  const jouerSaga = (m, i) => { const l = etat.guide && etat.vus.includes('g:bonjour') && !rec(m, i) ? nouvelles(m * NIVEAUX + i, true) : []; raconter(l, m, () => ouvrirFiche('saga', { sm: m, si: i })); }, jouerInfini = () => { const q = reprise(), sn = prochaine(), w = Math.max(5, atteint()); ouvrirFiche('epreuve', { sn, sw: q.mode === 'epreuve' && q.coups.length ? q.sw : w }); };
+  const jouerSaga = (m, i) => { const l = etat.guide && etat.vus.includes('g:bonjour') && !rec(m, i) ? nouvelles(m * NIVEAUX + i, true) : []; raconter(l, () => ouvrirFiche('saga', { sm: m, si: i })); }, jouerInfini = () => { const q = reprise(), sn = prochaine(), w = Math.max(5, atteint()); ouvrirFiche('epreuve', { sn, sw: q.mode === 'epreuve' && q.coups.length ? q.sw : w }); };
 
   const arbitre = () => PT.classe.actif() ? PT.classe : PT.versus;      // qui suit le duel : une partie entre amis, ou un match classé
   const sortir = () => { if (duel) return arbitre().abandonner(); if (etat.mode === 'test') { aller('atelier'); PT.atelier.revenir(); } else { deplie = etat.sm; aller('accueil', etat.mode === 'saga' ? 'niveaux' : 'menu'); } };
@@ -946,7 +946,7 @@
     /* ce qu'un signalement raconte : le niveau en cours (ou celui laissé en route), les coups joués */
     partie: () => { const la = ecran === 'partie' && niv, T = { saga: () => `Niveau ${numero(etat.sm, etat.si)}${etat.sm === GRANDS ? ' du paradis' : ''}`, epreuve: () => `Épreuve ${etat.sn} (force ${etat.sw})`, jour: () => `Défi du ${etat.jour.split('-').reverse().join('/')}`, code: () => `Niveau reçu ${etat.code ? etat.code.id : ''}`, test: () => 'Essai d\'atelier', versus: () => 'Versus' }; return { enCours: !!la, ou: la && T[etat.mode] ? T[etat.mode]() : ecran === 'atelier' ? 'Atelier' : '', coups: la ? `${etat.coups.length} joués, ${etat.plus} d'aide, but ${niv.par || '?'}, étape ${etape + 1}${fini() ? ', fini' : ''}` : '', joues: la ? etat.coups.map(c => c.join('>')).join(' ') : '', bonus: la ? poses().join(', ') : '' }; },
     /* ce que la ronde des jours utilise */
-    numeroJour, libre, ouSuisJe, mondeOuvert, defiOuvert, infiniOuvert, desBonus, bonusOuvert, donner, gemmes, dores: m => RANGS.filter(i => etoileDe(m, i) >= 3).length, raconter: (l, animal) => { bruit(494, .25, .06); bruit(740, .35, .05, .1); PT.guide.dire(l, animal); },
+    numeroJour, libre, ouSuisJe, mondeOuvert, defiOuvert, infiniOuvert, desBonus, bonusOuvert, donner, gemmes, dores: m => RANGS.filter(i => etoileDe(m, i) >= 3).length, raconter: l => { bruit(494, .25, .06); bruit(740, .35, .05, .1); PT.guide.dire(l); },
     durOuvert: () => PT.UNIVERS.some((_, m) => mondeOuvert(m) && RANGS.some(i => durete(m, i) && niveauOuvert(m, i))), aAmeliorer: () => PT.UNIVERS.reduce((s, _, m) => s + RANGS.filter(i => rec(m, i) && etoileDe(m, i) < (mondeFini(m) ? 4 : 3)).length, 0),
     rappels: q => REGLES.slice(3).filter(r => r[4](q)).map(r => `<li>${vue(r[3])}<div><h3>${r[1]}</h3>${r[2].split(/(?<=[.]) /).slice(...(r[0] === 'echange' ? [1] : [0, 1])).join(' ').replace('En plus, une', 'Une')}</div></li>`).join(''), bruit, dire,
     tester: (q, solution, reussi) => { essai = { niv: q, solution, reussi }; etat.mode = 'test'; charger(); },

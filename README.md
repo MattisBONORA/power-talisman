@@ -8,7 +8,7 @@ Deux autres versions sont en ligne : [l'essai en cours](https://mattisbonora.git
 
 ## Dans le jeu
 
-- **La saga : 300 niveaux, numérotés de 1 à 300**, en 12 mondes de 25, un par animal. On avance le long d'un cordon, sur une seule grande carte qui défile, un monde après l'autre, séparés par des nuages. Chaque monde a son paysage, ses couleurs et son ambiance musicale. Après le 300, un paradis de 25 niveaux, avec ses propres numéros.
+- **La saga : 300 niveaux, numérotés de 1 à 300**, en 12 mondes de 25, un par animal. On avance le long d'un cordon, sur une seule grande carte qui défile, un monde après l'autre, séparés par des nuages. Chaque monde a son grand paysage dessiné, clair et d'une seule couleur, avec ses monuments et ce qui y bouge (feuilles, lanternes, oiseaux, neige), et son propre morceau de musique. Après le 300, un paradis de 25 niveaux, avec ses propres numéros.
 
   | Monde | Univers | Niveaux | Ce qu'on y découvre |
   | --- | --- | --- | --- |
@@ -38,6 +38,10 @@ Deux autres versions sont en ligne : [l'essai en cours](https://mattisbonora.git
 - **On apprend en jouant** : les premières règles sont dans les niveaux 1 à 5.
 - **Les étoiles se gagnent aux coups.** Le but est le plus petit nombre de coups connu : bronze jusqu'à 4 fois le but, argent 2,5 fois, or 1,5 fois. Au-delà de 4 fois, le niveau est fini, mais sans étoile. Le cristal, c'est le but exactement, sans bonus ; il s'ouvre quand tous les niveaux du monde sont finis. Le temps est affiché, il ne compte pas.
 - **Des bonus à gagner en jouant**, mais pas dès le début. Ils s'ouvrent un par un, chacun à son niveau : cinq coups offerts (30), trois indices offerts (45), roue de secours (60, très rare), bonne mémoire (67), pont solide (73), ailes du dragon (97), passe-partout (112). Le premier de chaque sorte est offert. Ensuite, les étoiles remplissent un coffre, qui donne un bonus tous les cinq crans. Un bonus ne sert pas sur les niveaux d'avant son ouverture. On les pose depuis la fiche. Il n'y a rien à acheter.
+- **La ronde des douze** : chaque jour, à partir du niveau 6, un nouvel animal rejoint la ronde. Il apporte un cadeau (une gemme pour le coffre, deux les 4e et 8e jours, un bonus au choix le 12e), et Jade raconte un morceau de la légende : la course des douze animaux. Rater un jour ne fait rien perdre. Une fois la ronde finie, elle recommence, et chaque animal donne un conseil.
+- **Trois quêtes par jour** : finir des niveaux sans aide, gagner de l'or, améliorer une ancienne étoile, tourner des roues… Une facile, une moyenne, une plus dure, tirées selon ce que le joueur a déjà ouvert. Chacune donne une gemme. Leur avancée s'affiche à la fin de chaque niveau.
+- **Le coffre de chaque monde** : il est posé au bord du chemin, et il s'ouvre avec dix étoiles d'or dans ce monde. On choisit un bonus parmi trois.
+- **Un jeton à sa place se voit et s'entend** : un rond d'or s'ouvre autour de lui, et la note monte à chaque jeton bien placé. À la victoire, des feuilles d'or tombent devant le plateau. Rien de cela ne bouge si l'appareil demande moins d'animations.
 - **Mémoire** : au plus une fois par monde. Revoir le modèle ajoute 5 coups.
 - **Un indice** ajoute 2 coups.
 - **Des suites** : certains niveaux reprennent le schéma du niveau d'avant, un peu changé. Ce qui marchait la première fois ne marche plus.
@@ -70,7 +74,9 @@ Deux autres versions sont en ligne : [l'essai en cours](https://mattisbonora.git
 - **Un maximum de coups conseillé** : 4 fois le but. Le jeu prévient quand on l'atteint, et on peut continuer quand même.
 - **Indices** à tout moment. Le jeu cherche aussi loin que le maximum du niveau à partir de la position, puis répond : trouvé, trouvé mais trop loin, ou pas trouvé. S'il vaut mieux revenir en arrière, il dit de combien de coups et le bouton Annuler le fait d'un appui.
 - **Deux joueurs sur le même ordinateur** : ajoute `?joueur=2` à l'adresse (ou touche le lien dans la fenêtre du compte). Cet onglet a sa propre sauvegarde et son propre compte Google.
-- Reprise de la partie en cours, records de coups et de temps, musique douce.
+- **Quatorze morceaux de musique**, un pour l'accueil et un par monde, composés pour le jeu et joués en direct par l'appareil (koto, harpe, flûte, marimba, célesta, tambours…) : aucun fichier à charger. Pendant une partie, la musique laisse de la place. Les petits sons du jeu sont accordés sur le morceau qui joue.
+- **Signaler**, dans les options : un petit mot, et le jeu joint ce qui aide à comprendre (le niveau, les coups joués, l'appareil). Jamais de nom ni d'adresse. Sans connexion, le message attend et part plus tard.
+- Reprise de la partie en cours, records de coups et de temps.
 
 Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes et tous les modes sont ouverts, sans rien changer à la sauvegarde.
 
@@ -97,14 +103,17 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | `bonus.js` | les bonus : ce qu'ils changent, où ils se posent, lequel on gagne |
 | `guide.js` | Jade : son portrait, ses textes et sa bulle |
 | `decors.js` | les treize univers : décor, couleurs, nouveautés, ambiance |
-| `carte.js` | la grande carte : cordon, paysages, nuages, selon la taille de l'écran |
+| `carte.js` | la grande carte : cordon, étapes, nuages, selon la taille de l'écran |
+| `pays.js` | les paysages des treize mondes : terrains, monuments, objets et ce qui bouge |
+| `ronde.js` | la ronde des douze, les quêtes du jour et les coffres des mondes |
+| `signaler.js` | le bouton Signaler ; `outils/signaler.gs` est le petit script qui transforme les messages en mails |
 | `niveaux.js`, `mondes.js` | les niveaux classiques : défi du jour, versus et classé |
 | `formes.js` | les formes géométriques et les codes de niveau |
 | `dessins.js`, `plateau.js` | les jetons et le plateau |
 | `intro.js` | le chargement animé avec le dragon |
 | `jeu.js` | l'accueil, la carte, la partie, le chrono, le tutoriel et la sauvegarde |
 | `atelier.js` | la création de niveaux et les codes |
-| `son.js` | les bruitages et la musique |
+| `son.js` | les instruments, les quatorze morceaux et les bruitages |
 | `compte.js` | la connexion Google et la sauvegarde en ligne |
 | `amis.js` | le nom de joueur, la liste d'amis, qui est en ligne et les invitations |
 | `bilans.js` | les statistiques contre chaque joueur et le classement du défi du jour |
@@ -121,6 +130,16 @@ Le compte Google, les amis, le versus, le classé et le classement du jour utili
 Pour ta propre copie du jeu, crée ton projet avec ces mêmes services, ajoute l'adresse du jeu aux domaines autorisés et remplace `CONFIG` dans `compte.js`. Avec `CONFIG` à `null`, le jeu marche sans compte, ni versus, ni classement.
 
 Il n'y a pas de serveur qui arbitre : ce sont les règles de la base qui vérifient qu'un elo ne bouge qu'à la fin d'un vrai match, du nombre de points exact, et qu'un temps du jour est plausible. Cela arrête la triche simple, pas quelqu'un de très déterminé.
+
+## Recevoir les signalements par mail
+
+Le bouton Signaler n'envoie rien tant qu'une adresse n'est pas réglée : les messages restent sur l'appareil. Pour les recevoir par mail :
+
+1. Sur [script.google.com](https://script.google.com/), crée un projet et colle le contenu de `outils/signaler.gs`.
+2. Déployer, Nouveau déploiement, Application Web. « Exécuter en tant que : Moi », « Qui a accès : Tout le monde ». Accepte l'autorisation d'envoyer des mails en ton nom.
+3. Copie l'adresse obtenue dans `ENVOI`, en haut de `signaler.js`.
+
+Les mails arrivent sur le compte qui a créé le script : son adresse n'est écrite nulle part dans le jeu. Au plus 60 par jour ; au-delà, les messages attendent le lendemain.
 
 ## Bon à savoir
 

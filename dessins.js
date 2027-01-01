@@ -46,6 +46,7 @@
     if (nom === 'chimere') { const c = corne('M-10 -26C-12 -42 -24 -52 -37 -46C-46 -41 -45 -31 -38 -30'); return c + `<g transform="scale(-1 1)">${c}</g>` + FACE[nom].map(([t, p]) => poly(t, p) + poly(t ? Math.max(1, t - 1) : 0, reflet(p))).join('') + '<path d="M0 -27L-6 -18L0 -8Z" fill="#e9fbff"/><path d="M0 -27L6 -18L0 -8Z" fill="#7cc4ec"/>'; }
     return cornes + FACE[nom].map(([t, p]) => poly(t, p) + poly(t ? Math.max(1, t - 1) : 0, reflet(p))).join('');
   }
+  PT.relief = facettes;                                // l'animal seul, en facettes d'or : les monuments de la carte
   /* un animal gravé au fond d'une case, tout d'une couleur : celui à qui la case est réservée */
   const teinte = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   PT.gravure = (nom, c = '#4db8ff') => { const tons = [teinte('#04191a', c, .12), teinte('#04191a', c, .34), teinte('#04191a', c, .52), teinte('#04191a', c, .74), c, teinte(c, '#ffffff', .5)]; return `<g class="gravure" transform="scale(.7)">${facettes(nom).replace(/#[0-9a-f]{6}/g, h => METAL.includes(h) ? tons[METAL.indexOf(h)] : h)}</g>`; };

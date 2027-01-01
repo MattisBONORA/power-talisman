@@ -76,6 +76,8 @@
     bonus: 'Un nouveau bonus ! Le premier est offert : il t\'attend sur la fiche du niveau.',
     defi: 'Le défi du jour est ouvert ! Un niveau par jour, le même pour tout le monde. Il est sur l\'écran d\'accueil.',
     versus: 'Le versus est ouvert ! Joue contre tes amis, ou contre quelqu\'un en ligne. Il est sur l\'écran d\'accueil.',
+    ronde: 'Chaque jour, un nouvel animal rejoint la ronde. Il t\'apporte un cadeau, et je te raconte son histoire. Il y a aussi trois petites quêtes ! C\'est sur l\'écran d\'accueil, en bas à droite.',
+    malle: 'Tu vois ce coffre, à l\'entrée du monde ? Il s\'ouvre avec dix étoiles d\'or. Dedans, tu choisis le bonus que tu veux.',
     /* quand un niveau du début résiste */
     secours: {
       conseils: ['Un conseil : occupe-toi d\'abord des jetons des coins. Ce sont les plus durs à faire bouger ensuite.', 'Un conseil : regarde la case vide, c\'est elle que tu déplaces. Amène-la à côté du jeton que tu veux bouger.', 'Un conseil : un jeton bien placé peut repartir un moment. Il faut souvent reculer pour avancer.'],
@@ -89,7 +91,7 @@
   const $ = id => document.getElementById(id), calme = matchMedia('(prefers-reduced-motion:reduce)');
   let pages = [], ou = 0, suite = null, depuis = 0, bouche = 0;
   function montrer() {
-    const p = pages[ou], b = $('jBulle'); depuis = performance.now(); $('jTexte').textContent = p.texte; $('jListe').hidden = !(p.liste || []).length; $('jListe').dataset.n = (p.liste || []).length;
+    const p = pages[ou], b = $('jBulle'); depuis = performance.now(); $('jTexte').textContent = PT.typo(p.texte); $('jListe').hidden = !(p.liste || []).length; $('jListe').dataset.n = (p.liste || []).length;
     $('jListe').innerHTML = (p.liste || []).map(x => `<li>${x.dessin}<span><b>${x.titre}</b>${x.dit}</span></li>`).join('');
     $('jPoints').innerHTML = pages.length > 1 ? pages.map((_, i) => `<i class="${i === ou ? 'ici' : ''}"></i>`).join('') : ''; $('jSuite').textContent = ou < pages.length - 1 ? 'Suite' : 'D\'accord';
     b.style.zoom = ''; const place = innerHeight - (getComputedStyle($('jade')).flexDirection === 'row' ? 42 : 150); for (let z = 1, k = 0; k < 9 && b.getBoundingClientRect().height > place; k++) b.style.zoom = z *= .94;      // jamais de défilement, et on voit toujours son visage
@@ -98,6 +100,8 @@
     let n = Math.min(22, 4 + p.texte.length / 7 | 0); bouche = setInterval(() => { $('jBuste').classList.toggle('parle', n % 2 === 0 && n > 0); if (--n < 0) clearInterval(bouche); }, 115);
   }
   const avancer = () => { if (performance.now() - depuis < 180) return; if (ou < pages.length - 1) { ou++; PT.jeu.bruit(587, .12, .05); return montrer(); } $('jade').close(); };
+  /* un « ? » ou un « ! » ne passe jamais seul à la ligne */
+  PT.typo = t => t.replace(/ (?=[?!:;»])/g, '\u00a0').replace(/« /g, '«\u00a0');
   PT.guide = {
     dire(l, animal, puis) {
       if (!l.length) return puis && puis(); pages = l; ou = 0; suite = puis || null; const S = $('jBuste'); if (S.dataset.a !== animal) { S.dataset.a = animal; S.innerHTML = PT.portrait(animal); }

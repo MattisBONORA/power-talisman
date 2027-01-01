@@ -41,7 +41,7 @@
     /* la route d'un monde, avec le passage de la porte qui vient du monde d'avant ; `i` : jusqu'à quelle étape */
     const route = (w, i = NB - 1) => { const m = mondes[w], debut = w ? passage(w) : []; return i < 0 ? [] : debut.concat(m.points.slice(0, m.rangs[i] + 1)); };
     /* la place du coffre : à côté de la première étape, du côté où la route ne passe pas */
-    for (const m of mondes) { const P = route(m.w), y0 = m.y1; let n = -9e9; for (const c of [-1, 1]) for (let a = 1.5; a < 3.2; a += .1) for (let b = -1.1; b <= .36; b += .1) { const x = cx + c * a * pion, y = y0 + b * pion; if (abs(x - cx) > l / 2 - pion * .8) continue; let d = 9e9; for (const p of P) d = min(d, hypot(p[0] - x, p[1] - y)); const v = min(d, pion * 1.45) * 3 - hypot(x - cx, y - y0); if (v > n) { n = v; m.malle = [x, y]; } } }
+    const loin = pion * 1.45; for (const m of mondes) { const y0 = m.y1, P = route(m.w).filter(p => abs(p[1] - y0) < pion * 2.6); let n = -9e9; for (const c of [-1, 1]) for (let a = 1.5; a < 3.2; a += .1) for (let b = -1.1; b <= .36; b += .1) { const x = cx + c * a * pion, y = y0 + b * pion; if (abs(x - cx) > l / 2 - pion * .8) continue; let d = loin * loin; for (const p of P) { const u = p[0] - x, v = p[1] - y, q = u * u + v * v; if (q < d) d = q; } const v = Math.sqrt(d) * 3 - hypot(x - cx, y - y0); if (v > n) { n = v; m.malle = [x, y]; } } }
     return { l, h: total, pion, cx, large, porte, mondes, au, entre, route, passage };
   };
   const chemin = P => P.length ? 'M' + P.filter((_, i) => i < 30 || i % 3 === 0 || i === P.length - 1).map(q => f(q[0]) + ' ' + f(q[1])).join('L') : '';

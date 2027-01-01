@@ -101,11 +101,13 @@ Quand on lance le jeu sur son propre ordinateur (`localhost`), tous les mondes e
 | `moteur.js` | les règles, le solveur et le mélange |
 | `saga.js` | les 325 niveaux de la saga, leur but, leur difficulté, et la réserve de l'infini |
 | `bonus.js` | les bonus : ce qu'ils changent, où ils se posent, lequel on gagne |
-| `guide.js` | Jade : son portrait, ses textes et sa bulle |
+| `jade.js` | le portrait de Jade |
+| `guide.js` | Jade : ses textes et sa bulle |
 | `decors.js` | les treize univers : décor, couleurs, nouveautés, ambiance |
 | `carte.js` | la grande carte : cordon, étapes, nuages, selon la taille de l'écran |
 | `pays.js` | les paysages des treize mondes : terrains, monuments, objets et ce qui bouge |
 | `ronde.js` | la ronde des douze, les quêtes du jour et les coffres des mondes |
+| `manege.js` | les jetons de l'accueil qui glissent et mènent aux mondes |
 | `signaler.js` | le bouton Signaler ; `outils/signaler.gs` est le petit script qui transforme les messages en mails |
 | `niveaux.js`, `mondes.js` | les niveaux classiques : défi du jour, versus et classé |
 | `formes.js` | les formes géométriques et les codes de niveau |

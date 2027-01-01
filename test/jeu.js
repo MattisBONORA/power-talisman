@@ -311,7 +311,7 @@
     $('lesMondes').innerHTML = PT.UNIVERS.map((M, m) => { const o = mondeOuvert(m), n = faits(m), t = !!rec(m, NIVEAUX - 1), c = cristaux(m), med = medailleDe(m); return `<button data-monde="${m}" class="${m === GRANDS ? 'treize ' : ''}${o ? '' : 'ferme'}${q.mode === 'saga' && q.sm === m ? ' ici' : ''}" aria-label="Monde ${m + 1}, ${M.titre} : ${M.dit}. ${o ? `${n} niveaux sur ${NIVEAUX}${t ? ', talisman gagné' : ''}${med ? `, monde ${deNom(med).replace(/^de |^d'/, 'en ')}, ${c} étoiles de cristal` : ''}` : 'Verrouillé'}">${vignettes[m]}<span class="rang">${m + 1}</span>${medaille(M.animal, t ? 'gagne' : 'terne')}<b>${M.titre}</b><small>${!o ? m === GRANDS ? `${PT.astre(4)}${tousCristaux()} sur ${GRANDS * NIVEAUX}` : cadenas : n < NIVEAUX ? `${n} sur ${NIVEAUX}` : `${PT.astre(4)}${c} sur ${NIVEAUX}`}</small>${med ? `<i class="med">${PT.astre(med)}</i>` : ''}</button>`; }).join('');
   }
   /* les jetons de l'accueil : ils glissent, et chacun mène à son monde */
-  const manege = PT.manege($('embleme'), { ouvert: m => mondeOuvert(m), cadenas: () => cadenas, bruit, aller: m => feuilleter(m), appris: oui => { if (oui && !etat.tourne) { etat.tourne = true; garder(); } return etat.tourne; } });
+  const manege = PT.manege($('embleme'), { ouvert: m => mondeOuvert(m), bruit, aller: m => feuilleter(m), appris: oui => { if (oui && !etat.tourne) { etat.tourne = true; garder(); } return etat.tourne; } });
 
   function aller(e, p, ici) {
     if (e === 'accueil') page = p || (ecran === 'accueil' ? page : 'menu'); oublier();

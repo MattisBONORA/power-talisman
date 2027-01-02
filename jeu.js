@@ -6,7 +6,7 @@
   /* mode : 'saga' (monde sm, niveau si), 'epreuve' (l'infini : épreuve sn, monde atteint sw), 'jour', 'code' (code reçu), 'test' (niveau de l'atelier), 'versus' (duel en ligne).
      bonus : combien de chaque bonus le joueur possède ; poses : ceux qu'il a posés sur un niveau, jusqu'à ce qu'il le gagne ; coffre : où en est le prochain. plus : coups ajoutés à cette partie (indices, modèle revu) ; gratuits : indices offerts qui restent. peine : essais ratés sur les niveaux du début pas encore gagnés ; mains : indices que Jade a offerts dessus et qui restent.
      Les champs m, i, n, monde et les records 'M-I' sont ceux de la version à dix mondes : on n'y touche pas, elle les retrouve intacts. Les records de la saga s'écrivent 'sM-I'. */
-  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, cases: null, trait: false, guide: true, tourne: false, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, bonus: {}, poses: {}, coffre: 0, plus: 0, gratuits: 0, peine: {}, mains: {}, ronde: { n: 0, jour: '' }, quetes: { jour: '', l: [] }, coffres: {}, defait: false, refait: 7 });
+  const NEUF = () => ({ v: 3, mode: 'saga', sm: 0, si: 0, sn: 1, sw: 5, m: 0, i: 0, n: 1, temps: 0, parti: false, aide: false, son: true, musique: true, records: {}, vus: [], coups: [], code: null, jour: '', miens: [], brouillon: null, tout: false, vue: null, symboles: null, cases: null, trait: false, guide: true, tourne: false, monde: 5, pseudo: '', defi: null, compte: null, quand: 0, bonus: {}, poses: {}, coffre: 0, plus: 0, gratuits: 0, peine: {}, mains: {}, ronde: { n: 0, jour: '' }, quetes: { jour: '', l: [] }, coffres: {}, defait: false, refait: 8 });
   let etat = NEUF();
   let niv, jeu, choisi, suite = null, calcul = 0, route = new Map(), ecran = '', deplie = 0, essai = null, seche = '', chasse = 0, recul = 0, tenace = '', forme = null, taille = [0, 0], duel = null, solo = null, page = 'menu', etape = 0, depuis = 0;   // route : position connue -> coups qui mènent au modèle ; etape : 1 quand on en est au deuxième modèle, commencé au coup `depuis`
 
@@ -412,7 +412,7 @@
   document.documentElement.classList.toggle('tel', TEL);
   /* tablette : le modèle est à droite, en grand. Un écran tactile, ou un écran debout. L'ordinateur ne change pas. */
   const poserTablette = () => document.documentElement.classList.toggle('tab', !TEL && (matchMedia('(pointer:coarse)').matches || innerHeight > innerWidth && innerWidth >= 600)); poserTablette(); addEventListener('resize', poserTablette);
-  const neuves = () => etat.cases !== false;      // l'essai des nouvelles cases, réglable
+  const neuves = () => etat.cases !== false;      // chaque case montre, en petit, le jeton qu'elle attend, même vide ; réglable dans les options
   const symboles = () => neuves() || (etat.symboles ?? TEL);     // les petits symboles en bas à droite des jetons mal placés : au départ, seulement sur téléphone
   const vueDe = () => etat.vue || (PT.TEL ? 'plein' : 'modele');
   function poserVue() {

@@ -266,6 +266,7 @@
     if (!seul) {
       if (infiniOuvert() && rec(GRANDS, NIVEAUX - 1)) dire('g:infini', M.infini, { ...seuils().find(x => x.cle === 'g:infini') });
       if (m) dire('m:' + m, M.mondes[m], ...(m === GRANDS ? [] : Object.entries(U1.neuf).map(([k, o]) => ({ ...apercu(o), dit: 'Niveau ' + numero(m, k - 1) }))));
+      if (m === GRANDS && etat.ronde.n >= 12) dire('g:ombre', M.ombre, { dessin: medaille('chimere'), titre: 'La chimère', dit: 'La quatrième ombre' });
       for (const x of seuils()) if (x.cle !== 'g:infini' && g >= x.g && x.ouvert()) dire(x.cle, x.texte, x);
     }
     if (m === 0 && i === 19) dire('g:formes', M.formes, { dessin: vue(FORMES), titre: 'D\'autres formes', dit: 'Niveaux 20 à 24' });

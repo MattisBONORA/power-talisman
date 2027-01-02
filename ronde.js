@@ -1,4 +1,4 @@
-/* Power Talisman — ce qui change chaque jour : la ronde des douze animaux et son histoire, les trois quêtes du jour ; et le coffre à étoiles d'or de chaque monde.
+/* Power Talisman — ce qui change chaque jour : la ronde des douze animaux et son enquête, les trois quêtes du jour ; et le coffre à étoiles d'or de chaque monde.
    Dans la sauvegarde : ronde { n : animaux déjà allumés, jour : le dernier jour où on est passé }, quetes { jour, l : [nom, fait, but, détail] }, coffres { monde : 1 }. Rater un jour ne fait rien perdre. */
 (function (PT) {
   const $ = id => document.getElementById(id), J = () => PT.jeu, E = () => PT.jeu.etat, f1 = v => Math.round(v * 10) / 10;
@@ -8,20 +8,39 @@
   const cadeau = i => i === 11 ? 0 : i % 4 === 3 ? 2 : 1;      // combien de gemmes ce jour-là ; le douzième jour, un bonus au choix
   const le = a => 'le ' + PT.NOMS[a].toLowerCase(), du = a => 'du ' + PT.NOMS[a].toLowerCase();
 
-  /* ---------- la légende : un épisode par jour au premier tour, puis les conseils des douze ---------- */
+  /* ---------- au premier tour, une enquête : un épisode par jour, puis les conseils des douze. Qui a volé un talisman, la nuit de la grande course ?
+     La solution, pour ne rien casser en changeant une phrase : le voleur, c'est Jade, changée en dragon. Chaque témoin (jours 1, 2, 3, 7) n'a vu qu'un morceau de ce dragon ; au jour 1 elle dit qu'elle dormait, son seul mensonge ;
+     au jour 5 le dragon refuse son talisman, car il en a déjà un : elle le porte au cou depuis le début (jade.js). La quatrième ombre (jour 8) et le radeau (jour 9), c'est la chimère : elle se dévoile au paradis (MOTS.ombre). ---------- */
   const COURSE = [
-    ['Il y a très longtemps, mon père, l\'Empereur de Jade, a lancé une grande course. Les douze premiers animaux à passer le fleuve recevraient chacun un talisman.', 'Le rat était le plus petit, et il nageait très mal. Mais il était malin. Il s\'est levé avant tout le monde, et il a cherché un ami solide.'],
-    ['Le bœuf était fort, mais il voyait mal la nuit. « Porte-moi, et je te guide », lui a dit le rat. Et il s\'est assis entre ses cornes.', 'Le bœuf a traversé le fleuve sans faiblir. Juste devant la porte, le rat a sauté par terre. Premier ! Le bœuf, deuxième, a bien ri.'],
-    ['Le tigre était sûr de gagner. Il a sauté là où le courant est le plus fort, et le fleuve l\'a emporté loin, très loin.', 'Il a nagé toute la nuit. Il est arrivé troisième, trempé et furieux. Depuis ce jour, il ne revient jamais sur ses pas.'],
-    ['Le lapin ne sait pas nager. Alors il a sauté, de pierre en pierre, au-dessus de l\'eau.', 'Au milieu du fleuve, plus de pierres ! Il s\'est accroché à un tronc. Un vent étrange l\'a poussé jusqu\'au bord. Quatrième, sans savoir qui remercier.'],
-    ['Le dragon vole : tout le monde l\'attendait en premier. Il n\'est arrivé que cinquième. « Que s\'est-il passé ? » a demandé mon père.', '« Un village avait soif, j\'ai fait tomber la pluie. Et un lapin était bloqué sur un tronc. J\'ai soufflé un peu. »'],
-    ['On entendait galoper le cheval. Personne n\'avait vu le serpent, enroulé autour de sa patte.', 'Juste avant la porte, le serpent s\'est laissé glisser. Le cheval a fait un bond en arrière. Et le serpent est passé devant lui, sans se presser.'],
-    ['Septième, le cheval était vexé. « J\'ai couru plus vite que tous les autres ! » Et c\'était vrai.', 'Alors mon père lui a donné la steppe, pour courir sans jamais en voir le bout. C\'est là qu\'il fait tourner ses grandes roues.'],
-    ['Le mouton, le singe et le coq sont arrivés au fleuve en même temps. Aucun des trois ne pouvait passer seul.', 'Le mouton a calmé tout le monde. « Ensemble, on passera. » Il a ramassé des planches, et il a commencé un radeau.'],
-    ['Le singe a grimpé aux arbres pour couper des lianes. Il a noué les planches si fort que le radeau tient encore.', 'Tout était prêt. Mais le brouillard tombait, et le fleuve est plein de rochers. Il leur fallait un guide.'],
-    ['Le coq s\'est posé à l\'avant du radeau. À chaque rocher, il chantait, et les autres tournaient.', 'Arrivés au bord, aucun ne voulait passer devant. Le mouton est entré huitième, le singe neuvième, et le coq dixième, tout fier.'],
-    ['Le chien nage mieux que personne. Il aurait pu gagner ! Mais l\'eau était si bonne qu\'il a joué toute la journée.', 'Onzième seulement. Il a eu un peu honte, et il a promis de ne plus jamais se laisser distraire. Depuis, c\'est lui qui garde les portes.'],
-    ['La nuit tombait, et il restait un seul talisman. Le cochon s\'était arrêté pour manger. Puis pour dormir. Puis pour manger.', 'Il est arrivé au dernier moment, tout content. Les douze étaient réunis. Enfin… on raconte qu\'une treizième bête les regardait, au-dessus des nuages.']
+    ['Une nuit, il y a très longtemps, mon père, l\'Empereur de Jade, a lancé une grande course. Un talisman pour chacun des douze premiers animaux à passer le fleuve.',
+      'Mais juste avant le départ, pendant que je dormais, quelqu\'un en a volé un ! Il n\'en restait que onze, pour douze animaux. Mon père a fait garder toutes les portes : on pouvait entrer, mais plus sortir.',
+      'Le rat est arrivé premier, les pattes toutes sèches. Bizarre, quand on vient de passer un fleuve ! « Ce n\'est pas moi ! J\'ai vu le voleur dans le noir. Il avait des cornes. »'],
+    ['Des cornes ? Juste à ce moment, le bœuf est entré. « Moi, un voleur ? J\'ai marché des heures avec le rat sur la tête ! Il a sauté devant la porte, pour passer premier. »',
+      'Voilà pourquoi le rat avait les pattes sèches. Quel tricheur ! Puis le bœuf s\'est souvenu : « Une bête nous a doublés, dans le noir. Je n\'ai vu que ses pattes. Des pattes de tigre. »'],
+    ['Le tigre est entré, trempé et furieux. « Voleur, moi ? Le courant m\'emportait, j\'allais me noyer ! Quelqu\'un m\'a attrapé par le cou, et m\'a posé sur la rive. »',
+      'Un voleur qui s\'arrête pour sauver un tigre ? De plus en plus bizarre. « Je n\'ai vu que ses yeux. Deux grands yeux ronds, comme ceux d\'un lapin. »'],
+    ['Un lapin, soulever un tigre ? Toute la salle a éclaté de rire. Sauf mon père. « Lapin, tu ne sais pas nager. Alors, comment as-tu passé le fleuve ? »',
+      'Le lapin a baissé les oreilles. « J\'étais coincé sur un tronc, au milieu de l\'eau. Et puis un grand souffle m\'a poussé jusqu\'au bord. Il venait du ciel. »'],
+    ['Du ciel ? À ce moment-là, un dragon s\'est posé devant la porte. Cinquième. Personne ne le connaissait, et il était magnifique. « Le souffle, c\'était moi. Ce lapin avait besoin d\'aide. »',
+      'Un héros ! Mon père lui a tendu un talisman. Et là, surprise : le dragon a refusé. « Gardez-le pour le dernier. » Puis il est allé s\'asseoir tout au fond, dans l\'ombre.'],
+    ['On entendait galoper le cheval. La porte s\'est ouverte… et c\'est le serpent qui est entré ! Il avait fait toute la course caché, enroulé autour d\'une patte du cheval.',
+      '« Quand on est bien caché, on voit tout », a-t-il dit. « Je sais qui est le voleur. Il est dans cette salle. » Plus personne n\'osait bouger. Et le serpent n\'a rien voulu dire de plus.'],
+    ['Le cheval était vexé. « Je suis le plus rapide, et je finis septième ! Ce serpent m\'a fait si peur que j\'ai bondi en arrière, juste devant la porte. »',
+      '« Et ce n\'est pas tout. Cette nuit, une bête m\'a dépassé. Moi ! Elle avait une crinière, comme la mienne. Mais par terre, elle n\'a pas laissé une seule trace. »'],
+    ['Le mouton, le singe et le coq sont arrivés ensemble, sur un radeau. Le singe se vantait, le coq se recoiffait. Le mouton, lui, tremblait.',
+      '« Nous étions trois sur ce radeau », a-t-il dit tout bas. « Mais dans l\'eau, sous la lune, j\'ai compté quatre ombres. »'],
+    ['« Ce radeau, c\'est moi qui l\'ai construit ! » répétait le singe. Mon père lui a tendu une corde. « Très bien. Alors, refais-moi un de ces nœuds. »',
+      'Il a essayé dix fois. Impossible ! Le singe a fini par dire la vérité : le radeau les attendait au bord de l\'eau, déjà prêt. Mais alors, qui l\'avait construit ?'],
+    ['Le coq s\'est perché à la fenêtre, et il a chanté. Enfin le matin ! Il faisait clair, et mon père a compté les animaux : le rat, le bœuf, le tigre, le lapin…',
+      'Et au fond de la salle, une place vide. Le dragon avait disparu ! Pourtant, les portes étaient toujours gardées. Personne n\'était sorti du palais.'],
+    ['Le chien n\'est arrivé qu\'au matin : il avait joué dans l\'eau toute la nuit. Mais il a le meilleur nez du monde. Mon père lui a fait sentir la place vide du dragon.',
+      'Le chien a suivi l\'odeur. Il a traversé la salle, monté l\'escalier, poussé la porte de ma chambre… Et il s\'est assis devant moi.'],
+    ['Tout le monde me regardait. C\'est là que le cochon est arrivé ! Dernier, la bouche pleine, tout content. Mon père a ouvert le coffre… Il restait un talisman, juste pour lui.',
+      'Onze talismans, douze animaux, et il n\'en manquait pas ? Alors mon père a compris. Le dragon avait refusé le sien. Pourquoi ? Parce qu\'il en avait déjà un !',
+      'Des cornes, des pattes de tigre, des yeux de lapin, une crinière, et pas une trace par terre : tout ça, c\'est un dragon ! Et le talisman volé, tu le vois depuis le premier jour. Regarde à mon cou.',
+      'Eh oui. Le voleur, c\'était moi. Et le dragon aussi ! Je n\'avais pas le droit de courir, alors j\'ai pris un talisman, et il m\'a changée en dragon. Je t\'ai menti une seule fois : cette nuit-là, je ne dormais pas.',
+      'Mon père m\'a regardée longtemps. Puis il a éclaté de rire. « Cinquième ? Mais tu voles ! » Pour me punir, il m\'a nommée gardienne des talismans. Depuis, je veille sur eux.',
+      'Mais il reste un mystère. La quatrième ombre, sous le radeau : à cette heure-là, j\'étais déjà au palais. Alors, qui était-ce ? La réponse se cache au-dessus des nuages…']
   ];
   const CONSEILS = ['Commence par le jeton le plus coincé. Le reste suivra.', 'Inutile de pousser plus fort. Regarde plutôt quelle case il faut vider.', 'Avant d\'avancer, vérifie que tu sauras continuer.', 'Deux cases vides côte à côte, c\'est un trésor. Garde-les ensemble.', 'Garde ton plus beau pouvoir pour la fin.', 'Pars du modèle, et remonte. Quel a été le dernier coup ?', 'Fais tourner tout un cercle de jetons, plutôt qu\'un seul.', 'Un jeton bien placé a le droit de repartir. Il reviendra.', 'Si tu tournes en rond, recommence. Le deuxième départ est souvent le bon.', 'Range d\'abord les coins. Après, on y retourne difficilement.', 'Laisse toujours une sortie ouverte.', 'Tu bloques ? Va manger quelque chose. La solution arrive souvent après.'];
 
@@ -84,7 +103,7 @@
     const R = E().ronde, n = R.n, prete = aPrendre(), ici = prete ? n % 12 : (n + 11) % 12, a = ORDRE[ici], c = cadeau(ici), suite = ORDRE[(ici + 1) % 12], conte = n <= 12 && !(prete && n === 12);
     $('rRond').innerHTML = roue(neuf);
     $('rJour').textContent = `Jour ${ici + 1} sur 12 : ${le(a)}`;
-    $('rDit').innerHTML = PT.typo(prete ? c ? `Une ${c > 1 ? 'double ' : ''}gemme pour ton coffre${conte ? ', et la suite de l\'histoire' : ''}.` : 'La ronde est complète : choisis ton bonus !' : (dernier || '') + `<span>Demain : ${le(suite)}. Si tu rates un jour, tu ne perds rien.</span>`);
+    $('rDit').innerHTML = PT.typo(prete ? c ? `Une ${c > 1 ? 'double ' : ''}gemme pour ton coffre${conte ? n ? ', et la suite de l\'enquête' : ', et le début d\'une enquête' : ''}.` : `La ronde est complète : choisis ton bonus${conte ? ', et découvre enfin le voleur' : ''} !` : (dernier || '') + `<span>Demain : ${le(suite)}. Si tu rates un jour, tu ne perds rien.</span>`);
     $('rPrendre').textContent = prete ? c ? 'Prendre le cadeau' : 'Choisir mon bonus' : conte ? `L'histoire ${du(a)}` : `Le conseil ${du(a)}`; 
     const l = duJour(), finies = l.filter(q => q[1] >= q[2]).length;
     $('rTitre').textContent = finies === 3 ? 'Les quêtes du jour sont finies !' : 'Les quêtes du jour';
@@ -100,7 +119,7 @@
     allumer(); const dons = J().gemmes(cadeau(i)); J().garder(); dernier = dons.length ? `<b>Coffre plein ! Tu gagnes : ${PT.BONUS[dons[0][0]].nom}.</b>` : `<b>${cadeau(i) > 1 ? 'Deux gemmes' : 'Une gemme'} de plus dans ton coffre.</b>`;
     dessiner(i); majBouton(); if (E().son) PT.fanfare(dons.length ? 3 : 1); $('rPrendre').focus();
   }
-  const conter = (i, conte) => { const a = ORDRE[i]; J().raconter(conte ? COURSE[i].map(texte => ({ texte })) : [{ texte: `${le(a).replace('le', 'Le')} dit toujours : « ${CONSEILS[i]} »` }]); };
+  const conter = (i, conte) => { const a = ORDRE[i]; J().raconter(conte ? COURSE[i].map(texte => ({ texte, brille: /à mon cou/.test(texte) })) : [{ texte: `${le(a).replace('le', 'Le')} dit toujours : « ${CONSEILS[i]} »` }]); };
 
   /* ---------- choisir un bonus parmi trois : toujours les mêmes trois pour un même coffre ---------- */
   function choisir(titre, mot, graine, laque, puis) {

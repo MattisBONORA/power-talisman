@@ -42,7 +42,8 @@
     bonus: 'Un nouveau bonus ! Le premier est offert : il t\'attend sur la fiche du niveau.',
     defi: 'Le défi du jour est ouvert ! Un niveau par jour, le même pour tout le monde. Il est sur l\'écran d\'accueil.',
     versus: 'Le versus est ouvert ! Joue contre tes amis, ou contre quelqu\'un en ligne. Il est sur l\'écran d\'accueil.',
-    ronde: 'Chaque jour, un nouvel animal rejoint la ronde. Il t\'apporte un cadeau, et je te raconte son histoire. Il y a aussi trois petites quêtes ! C\'est sur l\'écran d\'accueil, en bas à droite.',
+    ronde: 'Chaque jour, un animal rejoint la ronde. Il t\'apporte un cadeau, et je te raconte la suite d\'une enquête : qui a volé un talisman ? Il y a aussi trois petites quêtes ! C\'est sur l\'écran d\'accueil, en bas à droite.',
+    ombre: 'La quatrième ombre, sous le radeau, c\'était elle ! La chimère a aidé les derniers à passer le fleuve. Personne ne lui a jamais dit merci.',
     malle: 'Tu vois ce coffre, à l\'entrée du monde ? Il s\'ouvre avec dix étoiles d\'or. Dedans, tu choisis le bonus que tu veux.',
     /* quand un niveau du début résiste */
     secours: {
@@ -53,11 +54,11 @@
     infini: 'Tu as fini le paradis. Quel exploit ! Le mode infini est ouvert, avec des niveaux sans fin. Il est sur l\'écran d\'accueil.'
   };
 
-  /* ---------- sa bulle : dire(pages, puis). Une page : { texte, liste: [{ dessin, titre, dit }] }. On touche n'importe où pour la suite, la croix passe tout. ---------- */
+  /* ---------- sa bulle : dire(pages, puis). Une page : { texte, liste: [{ dessin, titre, dit }], brille : son médaillon s'illumine }. On touche n'importe où pour la suite, la croix passe tout. ---------- */
   const $ = id => document.getElementById(id), calme = matchMedia('(prefers-reduced-motion:reduce)');
   let pages = [], ou = 0, suite = null, depuis = 0, bouche = 0;
   function montrer() {
-    const p = pages[ou], b = $('jBulle'); depuis = performance.now(); $('jTexte').textContent = PT.typo(p.texte); $('jListe').hidden = !(p.liste || []).length; $('jListe').dataset.n = (p.liste || []).length;
+    const p = pages[ou], b = $('jBulle'); depuis = performance.now(); $('jBuste').classList.toggle('brille', !!p.brille); $('jTexte').textContent = PT.typo(p.texte); $('jListe').hidden = !(p.liste || []).length; $('jListe').dataset.n = (p.liste || []).length;
     $('jListe').innerHTML = (p.liste || []).map(x => `<li>${x.dessin}<span><b>${x.titre}</b>${x.dit}</span></li>`).join('');
     $('jPoints').innerHTML = pages.length > 1 ? pages.map((_, i) => `<i class="${i === ou ? 'ici' : ''}"></i>`).join('') : ''; $('jSuite').textContent = ou < pages.length - 1 ? 'Suite' : 'D\'accord';
     b.style.zoom = ''; const place = innerHeight - (getComputedStyle($('jade')).flexDirection === 'row' ? 42 : 150); for (let z = 1, k = 0; k < 9 && b.getBoundingClientRect().height > place; k++) b.style.zoom = z *= .94; b.style.setProperty('--z', b.style.zoom || 1);      // jamais de défilement, et on voit toujours son visage

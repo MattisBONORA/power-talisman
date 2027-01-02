@@ -141,8 +141,14 @@
 
   /* enclos : une barrière aux couleurs de l'animal qui a le droit d'entrer */
   PT.barriere = p => { const c = PT.PIERRES[p], r = R + 8, n = 14; return `<g class="enclos" style="--c:${c[0]}"><circle class="lisse" r="${r}"/>${[...Array(n)].map((_, i) => `<path d="M-2.600 ${-r + 4}V${-r - 2.5}L0 ${-r - 5.5}L2.600 ${-r - 2.5}V${-r + 4}Z" transform="rotate(${f1((i + .5) * 360 / n)})"/>`).join('')}</g>`; };
+  /* le petit jeton attendu, dans le coin d'une case : le même partout, que la case soit vide ou occupée. bon : celui qui est là est le bon, une coche le barre.
+     PT.NEUVES : chaque case montre, en petit, le jeton qu'elle attend (réglable). Sans cela, une case vide montre l'animal en grand, en transparence. */
+  PT.NEUVES = true;
+  const teinte = but => PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1], VU = 'M-9 1L-2.600 8L10 -7.600';
+  PT.sigle = (but, bon) => `<circle class="fond" r="${f1(R * .57)}"/><circle class="liston" r="${f1(R * .54)}" style="stroke:${teinte(but)}"/>${PT.jeton(but, 0, 0, R * .47)}` + (bon ? `<circle class="voile-bon" r="${f1(R * .47)}"/><path class="bon ombre-bon" d="${VU}"/><path class="bon" d="${VU}"/>` : '');
+  PT.voulu = (but, bon) => `<g class="attendu voulu" transform="translate(${f1(R * .7)} ${f1(R * .7)})">${PT.sigle(but, bon)}</g>`;
   /* une case réservée : son animal est gravé au fond, on le voit quand la case est vide. Le jeton attendu à la fin, si c'en est un autre, reste en petit dans le coin. */
-  const reservee = (p, but, c) => `<circle class="puits" r="${R + 2}"/>${PT.gravure(p, c)}` + (but ? `<circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="fil" r="${R + 2.200}"/>`) + (but && but !== p ? `<g class="attendu voulu" transform="translate(${f1(R * .7)} ${f1(R * .7)})"><circle r="${f1(R * .54)}"/>${PT.jeton(but, 0, 0, R * .47)}</g>` : '');
+  const reservee = (p, but, c) => `<circle class="puits" r="${R + 2}"/>${PT.gravure(p, c)}` + (but ? `<circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="fil" r="${R + 2.200}"/>`) + (but && PT.NEUVES ? PT.voulu(but) : but && but !== p ? `<g class="attendu voulu" transform="translate(${f1(R * .7)} ${f1(R * .7)})"><circle r="${f1(R * .54)}"/>${PT.jeton(but, 0, 0, R * .47)}</g>` : '');
   /* la marque des animaux qui ont un pouvoir, en bas à gauche du jeton */
   const MARQUES = { lapin: 'M-6.500 4.500Q0 -10 6 2.500M6.800 -3L6.300 3.200L.6 1.500', boeuf: 'M-7 0H3M-.5 -4L3.500 0L-.5 4M7 -6V6', dragon: 'M-7.500 3.500Q-5 -6.500 7.500 -6Q4 -3 5 -1Q1 -1.500 .5 1.500Q-3 .5 -7.500 3.500Z', tigre: 'M-4.500 -5.500Q-6 1 -2.500 5.500M0 -6.500Q-1.500 .5 1.500 6.500M4.500 -6Q3.500 0 5.500 5' };
   /* les pas du tigre : trois griffures au fond de la case, et un anneau en pointillés qui se voit même sous un autre jeton */
@@ -177,7 +183,7 @@
   /* les jumeaux : le même anneau blanc et deux flèches parallèles */
   PT.jumeau = `<g class="jumeau"><circle class="anneau" r="${R + 1}"/><circle class="lisere" r="${R + 5}"/><g transform="translate(${f1(-R * .76)} ${f1(-R * .76)})"><circle class="pastille" r="12"/><path d="M-6 -3.500H4M1 -6.500L4.500 -3.500L1 -.5M-6 4H4M1 1L4.500 4L1 7"/></g></g>`;
   PT.signeClan = i => `<g class="clan" style="--c:${CLANS[i][0]}"><circle class="anneau" r="${R + .8}"/><g transform="translate(${f1(R * .74)} ${f1(-R * .74)})"><circle class="pastille" r="11"/><path d="${CLANS[i][1]}"/></g></g>`;
-  PT.puits = but => but ? `<circle class="puits" r="${R + 2}"/><g class="fantome">${PT.jeton(but, 0, 0, R - 2)}</g><circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}` : `<circle class="puits" r="${R + 2}"/><circle class="fil" r="${R + 2.200}"/>`;
+  PT.puits = but => but ? `<circle class="puits" r="${R + 2}"/>${PT.NEUVES ? '' : `<g class="fantome">${PT.jeton(but, 0, 0, R - 2)}</g>`}<circle class="email" r="${R + 4.700}" stroke="${PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1]}"/>${emaux(R)}${PT.NEUVES ? PT.voulu(but) : ''}` : `<circle class="puits" r="${R + 2}"/><circle class="fil" r="${R + 2.200}"/>`;
   const FLOCON = `<g class="givre"><path d="M-${R - 9} -3L-4 -${R - 10}M-${R - 7} 6L4 -${R - 7}M${R - 9} 5L6 ${R - 10}M${R - 6} -5L-5 ${R - 6}"/></g>`;
   PT.gele = but => PT.puits(but).replace('class="puits"', 'class="puits gel"').replace(/(<circle class="puits gel"[^>]*>)/, '$1' + FLOCON);
   PT.dessinerCase = (pl, k, but) => pl.enclos && pl.enclos[k] ? PT.barriere(pl.enclos[k]) + reservee(pl.enclos[k], but, PT.PIERRES[pl.enclos[k]][0]) : k === pl.plaque ? PT.dalle + reservee(pl.poseur, but) : pl.gardien && k === pl.cle && !pl.porteur ? reservee(pl.gardien, but, '#e2bd72') : k === pl.monstre ? PT.gouffre : pl.rds.includes(k) ? PT.roue : pl.glace && pl.glace.includes(k) ? PT.gele(but) : PT.puits(but);

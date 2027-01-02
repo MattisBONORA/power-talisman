@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Power Talisman est un casse-tête à glissement. On déplace des talismans dorés le long des traits, de case vide en case vide, pour retrouver la disposition du modèle. Douze mondes de vingt-cinq niveaux se suivent sur une grande carte, un par animal, du grenier du rat au palais du dragon, puis un treizième monde caché, le paradis de la chimère, pour qui a tout en cristal : rivaux à séparer, porteur de clé, portails, rouages, jumeaux, plateaux en 3D, glace. Il y a aussi un mode infini aux formes géométriques. On trouve également un défi du jour et un atelier pour créer ses niveaux et les partager avec un code. Chaque niveau donne une étoile de bronze, d'argent, d'or ou de cristal selon le nombre de coups, et des bonus à utiliser sur les niveaux difficiles. Un mode versus oppose des amis à la vitesse. Plateau en laque sombre à filets d'or, musique douce. Proche du taquin, jouable au doigt, à la souris ou au clavier.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=ce4924c">
+<link rel="stylesheet" href="style.css?v=dedbfe3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="symboles"></defs></svg>
@@ -71,7 +71,7 @@
 
 <dialog id="paliers" aria-labelledby="tpa"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tpa">Les étoiles du niveau</h2><ul id="lPaliers"></ul><p class="petit">Au-delà, le niveau est fini mais sans étoile. Le temps est là pour information.</p></dialog>
 
-<dialog id="options" aria-labelledby="to"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="to">Options</h2><fieldset id="affichage"><legend>Pendant la partie</legend><button type="button" data-vue="plein"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="2" width="56" height="40" rx="5"/><path d="M30 10L17 33H43Z"/><circle cx="30" cy="10" r="5"/><circle cx="17" cy="33" r="5"/><circle cx="43" cy="33" r="5"/></svg><b>Plateau plein écran</b><span>Un bouton montre le modèle</span></button><button type="button" data-vue="modele"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="2" width="56" height="40" rx="5"/><path d="M22 2V42M12 9L7 17H17Z"/><circle cx="12" cy="9" r="2.500"/><circle cx="7" cy="17" r="2.500"/><circle cx="17" cy="17" r="2.500"/><path d="M40 13L31 31H49Z"/><circle cx="40" cy="13" r="4"/><circle cx="31" cy="31" r="4"/><circle cx="49" cy="31" r="4"/></svg><b>Modèle toujours visible</b><span>En grand, à côté du plateau</span></button></fieldset><button class="reglage" id="oSymboles" role="switch"><span>Nouvelles cases (essai)<small>Chaque case montre, en petit, le jeton qu'elle attend, même vide</small></span><i></i></button><button class="reglage" id="oTrait" role="switch"><span>Montrer le chemin<small>Quand tu touches un jeton, un trait va jusqu'à sa place</small></span><i></i></button><button class="reglage" id="oJade" role="switch"><span>Les conseils de Jade<small>Elle annonce chaque nouveauté</small></span><i></i></button><button class="reglage" id="oMusique" role="switch"><span>Musique</span><i></i></button><button class="reglage" id="oSon" role="switch"><span>Bruitages</span><i></i></button><div class="paire"><button id="oRegles">Voir les règles</button><button id="oSignaler">Signaler</button></div></dialog>
+<dialog id="options" aria-labelledby="to"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="to">Options</h2><fieldset id="affichage"><legend>Pendant la partie</legend><button type="button" data-vue="plein"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="2" width="56" height="40" rx="5"/><path d="M30 10L17 33H43Z"/><circle cx="30" cy="10" r="5"/><circle cx="17" cy="33" r="5"/><circle cx="43" cy="33" r="5"/></svg><b>Plateau plein écran</b><span>Un bouton montre le modèle</span></button><button type="button" data-vue="modele"><svg viewBox="0 0 60 44" aria-hidden="true"><rect x="2" y="2" width="56" height="40" rx="5"/><path d="M22 2V42M12 9L7 17H17Z"/><circle cx="12" cy="9" r="2.500"/><circle cx="7" cy="17" r="2.500"/><circle cx="17" cy="17" r="2.500"/><path d="M40 13L31 31H49Z"/><circle cx="40" cy="13" r="4"/><circle cx="31" cy="31" r="4"/><circle cx="49" cy="31" r="4"/></svg><b>Modèle toujours visible</b><span>En grand, à côté du plateau</span></button></fieldset><button class="reglage" id="oSymboles" role="switch"><span>Symboles du modèle<small>Chaque case montre, en petit, le jeton qu'elle attend, même vide</small></span><i></i></button><button class="reglage" id="oTrait" role="switch"><span>Montrer le chemin<small>Quand tu touches un jeton, un trait va jusqu'à sa place</small></span><i></i></button><button class="reglage" id="oJade" role="switch"><span>Les conseils de Jade<small>Elle annonce chaque nouveauté</small></span><i></i></button><button class="reglage" id="oMusique" role="switch"><span>Musique</span><i></i></button><button class="reglage" id="oSon" role="switch"><span>Bruitages</span><i></i></button><div class="paire"><button id="oRegles">Voir les règles</button><button id="oSignaler">Signaler</button></div></dialog>
 <dialog id="avis" aria-labelledby="qTitre"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="qTitre">Signaler</h2><div id="qTypes" role="group" aria-label="De quoi s'agit-il ?"></div><form id="fAvis"><textarea id="qTexte" rows="5" maxlength="800" aria-label="Ton message" autocomplete="off"></textarea><p id="qJoint"></p><button class="or" id="qEnvoi">Envoyer</button></form><p id="qEtat" role="status"></p></dialog>
 
 <dialog id="plein" aria-labelledby="tplein"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tplein">Maximum atteint</h2><p id="pTexte"></p><button class="or" id="pContinuer" autofocus>Continuer quand même</button><button id="pAnnuler">Annuler 10 coups</button><button class="lien-seul" id="pRefaire">Recommencer</button></dialog>
@@ -95,30 +95,30 @@
 
 <dialog id="publie" aria-labelledby="tp"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tp">Niveau publié</h2><div id="pCourt"><p>Donne ce code à tes amis :</p><output id="pCode"></output><button class="or" id="pCopier">Copier le code</button></div><div id="pLong"><p id="pNote"></p><textarea id="pComplet" readonly rows="4" aria-label="Code complet"></textarea><button id="pCopier2">Copier le code complet</button></div></dialog>
 
-<script src="dessins.js?v=ce4924c"></script>
-<script src="intro.js?v=ce4924c"></script>
-<script src="moteur.js?v=ce4924c"></script>
-<script src="formes.js?v=ce4924c"></script>
-<script src="niveaux.js?v=ce4924c"></script>
-<script src="mondes.js?v=ce4924c"></script>
-<script src="plateau.js?v=ce4924c"></script>
-<script src="decors.js?v=ce4924c"></script>
-<script src="carte.js?v=ce4924c"></script>
-<script src="pays.js?v=ce4924c"></script>
-<script src="saga.js?v=ce4924c"></script>
-<script src="bonus.js?v=ce4924c"></script>
-<script src="son.js?v=ce4924c"></script>
-<script src="jade.js?v=ce4924c"></script>
-<script src="guide.js?v=ce4924c"></script>
-<script src="ronde.js?v=ce4924c"></script>
-<script src="manege.js?v=ce4924c"></script>
-<script src="jeu.js?v=ce4924c"></script>
-<script src="signaler.js?v=ce4924c"></script>
-<script src="atelier.js?v=ce4924c"></script>
-<script src="compte.js?v=ce4924c"></script>
-<script src="bilans.js?v=ce4924c"></script>
-<script src="amis.js?v=ce4924c"></script>
-<script src="classe.js?v=ce4924c"></script>
-<script src="versus.js?v=ce4924c"></script>
+<script src="dessins.js?v=dedbfe3"></script>
+<script src="intro.js?v=dedbfe3"></script>
+<script src="moteur.js?v=dedbfe3"></script>
+<script src="formes.js?v=dedbfe3"></script>
+<script src="niveaux.js?v=dedbfe3"></script>
+<script src="mondes.js?v=dedbfe3"></script>
+<script src="plateau.js?v=dedbfe3"></script>
+<script src="decors.js?v=dedbfe3"></script>
+<script src="carte.js?v=dedbfe3"></script>
+<script src="pays.js?v=dedbfe3"></script>
+<script src="saga.js?v=dedbfe3"></script>
+<script src="bonus.js?v=dedbfe3"></script>
+<script src="son.js?v=dedbfe3"></script>
+<script src="jade.js?v=dedbfe3"></script>
+<script src="guide.js?v=dedbfe3"></script>
+<script src="ronde.js?v=dedbfe3"></script>
+<script src="manege.js?v=dedbfe3"></script>
+<script src="jeu.js?v=dedbfe3"></script>
+<script src="signaler.js?v=dedbfe3"></script>
+<script src="atelier.js?v=dedbfe3"></script>
+<script src="compte.js?v=dedbfe3"></script>
+<script src="bilans.js?v=dedbfe3"></script>
+<script src="amis.js?v=dedbfe3"></script>
+<script src="classe.js?v=dedbfe3"></script>
+<script src="versus.js?v=dedbfe3"></script>
 </body>
 </html>

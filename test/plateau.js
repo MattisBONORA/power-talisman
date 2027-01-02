@@ -142,7 +142,7 @@
   /* enclos : une barrière aux couleurs de l'animal qui a le droit d'entrer */
   PT.barriere = p => { const c = PT.PIERRES[p], r = R + 8, n = 14; return `<g class="enclos" style="--c:${c[0]}"><circle class="lisse" r="${r}"/>${[...Array(n)].map((_, i) => `<path d="M-2.600 ${-r + 4}V${-r - 2.5}L0 ${-r - 5.5}L2.600 ${-r - 2.5}V${-r + 4}Z" transform="rotate(${f1((i + .5) * 360 / n)})"/>`).join('')}</g>`; };
   /* le petit jeton attendu, dans le coin d'une case : le même partout, que la case soit vide ou occupée. bon : celui qui est là est le bon, une coche le barre.
-     PT.NEUVES : l'essai des nouvelles cases. Sans lui, une case vide montre l'animal en grand, en transparence. */
+     PT.NEUVES : chaque case montre, en petit, le jeton qu'elle attend (réglable). Sans cela, une case vide montre l'animal en grand, en transparence. */
   PT.NEUVES = true;
   const teinte = but => PT.PIERRES[but][but === 'blanc' ? 0 : but === 'noir' ? 2 : 1], VU = 'M-9 1L-2.600 8L10 -7.600';
   PT.sigle = (but, bon) => `<circle class="fond" r="${f1(R * .57)}"/><circle class="liston" r="${f1(R * .54)}" style="stroke:${teinte(but)}"/>${PT.jeton(but, 0, 0, R * .47)}` + (bon ? `<circle class="voile-bon" r="${f1(R * .47)}"/><path class="bon ombre-bon" d="${VU}"/><path class="bon" d="${VU}"/>` : '');

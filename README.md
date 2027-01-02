@@ -135,13 +135,13 @@ Il n'y a pas de serveur qui arbitre : ce sont les règles de la base qui vérifi
 
 ## Recevoir les signalements par mail
 
-Le bouton Signaler n'envoie rien tant qu'une adresse n'est pas réglée : les messages restent sur l'appareil. Pour les recevoir par mail :
+Le bouton Signaler envoie les messages à un petit script Google, qui en fait des mails. Pour ta propre copie du jeu, installe le tien (avec `ENVOI` vide, rien ne part et les messages restent sur l'appareil) :
 
 1. Sur [script.google.com](https://script.google.com/), crée un projet et colle le contenu de `outils/signaler.gs`.
 2. Déployer, Nouveau déploiement, Application Web. « Exécuter en tant que : Moi », « Qui a accès : Tout le monde ». Accepte l'autorisation d'envoyer des mails en ton nom.
 3. Copie l'adresse obtenue dans `ENVOI`, en haut de `signaler.js`.
 
-Les mails arrivent sur le compte qui a créé le script : son adresse n'est écrite nulle part dans le jeu. Au plus 60 par jour ; au-delà, les messages attendent le lendemain.
+Les mails arrivent sur le compte qui a créé le script : son adresse n'est écrite nulle part dans le jeu. Au plus 30 par jour ; au-delà, les messages attendent le lendemain. Pour tout couper : script.google.com, ouvrir le projet, Déployer, Gérer les déploiements, Archiver.
 
 ## Bon à savoir
 

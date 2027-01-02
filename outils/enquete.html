@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Power Talisman · essayer la fin de l'enquête</title>
+</head>
+<body>
+<script>
+/* Pour essayer la fin de l'enquête sans attendre douze jours : ouvrir cette page. Elle prépare une partie à part (le joueur 4, au niveau 113, onze indices trouvés), puis ouvre le jeu dessus.
+   La vraie partie n'est ni lue ni changée. À chaque ouverture, l'essai repart du même point. */
+const records = {}; for (let n = 0; n < 112; n++) records['s' + ((n / 25 | 0) + 1) + '-' + (n % 25 + 1)] = [null, null, 1];
+localStorage.setItem('power-talisman-4', JSON.stringify({ v: 3, refait: 8, records, mode: 'saga', sm: 4, si: 12, ronde: { n: 11, jour: '' } }));
+location.replace('../?joueur=4');
+</script>
+</body>
+</html>

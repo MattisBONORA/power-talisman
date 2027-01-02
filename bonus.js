@@ -38,6 +38,7 @@
       va: n => !n.plateau.file && jetons(n).includes('dragon') && !PT.pouvoir(n.plateau, 'dragon') && !['cordon', 'jumeaux', 'faces'].some(k => (n.plateau[k] || []).includes('dragon')) && n.plateau.porteur !== 'dragon', pose: n => { const pl = copie(n.plateau); pl.pouvoirs = [...(pl.pouvoirs || []), 'dragon']; return { ...n, plateau: refaire(pl) }; } }
   };
   PT.BONUS_COUPS = COUPS; PT.BONUS_INDICES = INDICES;
+  PT.premierBonus = () => Object.keys(PT.BONUS).reduce((a, b) => PT.BONUS[b].des < PT.BONUS[a].des ? b : a);      // le premier à s'ouvrir : avant lui, un bonus gagné attend dans la réserve
   PT.bonusUtiles = niv => Object.keys(PT.BONUS).filter(b => PT.BONUS[b].va(niv));
   PT.poserBonus = (niv, l) => l.reduce((n, b) => PT.BONUS[b] && PT.BONUS[b].pose && PT.BONUS[b].va(n) ? PT.BONUS[b].pose(n) : n, niv);
   /* un bonus au hasard, parmi ceux qui sont déjà débloqués : les plus forts sont les plus rares */

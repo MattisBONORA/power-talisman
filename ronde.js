@@ -1,28 +1,14 @@
-/* Power Talisman — ce qui change chaque jour : la ronde des douze animaux et son histoire, les trois quêtes du jour ; et le coffre à étoiles d'or de chaque monde.
-   Dans la sauvegarde : ronde { n : animaux déjà allumés, jour : le dernier jour où on est passé }, quetes { jour, l : [nom, fait, but, détail] }, coffres { monde : 1 }. Rater un jour ne fait rien perdre. */
+/* Power Talisman — ce qui change chaque jour : la ronde des douze animaux, les trois quêtes du jour ; et le coffre à étoiles d'or de chaque monde. L'enquête que racontent les douze animaux est dans enquete.js.
+   Dans la sauvegarde : ronde { n : animaux déjà allumés, jour : le dernier jour où on est passé, faux : les erreurs de l'enquête }, quetes { jour, l : [nom, fait, but, détail] }, coffres { monde : 1 }. Rater un jour ne fait rien perdre. */
 (function (PT) {
   const $ = id => document.getElementById(id), J = () => PT.jeu, E = () => PT.jeu.etat, f1 = v => Math.round(v * 10) / 10;
-  const premierBonus = () => Math.min(...Object.values(PT.BONUS).map(b => b.des));
+  const premierBonus = () => PT.BONUS[PT.premierBonus()].des, reserve = () => J().desBonus() ? '' : ` Tu pourras t'en servir à partir du niveau ${premierBonus()}.`;
   const DES = 5, OR = 10;                           // la ronde s'ouvre après cinq niveaux ; un coffre de monde demande dix étoiles d'or
-  const ORDRE = ['rat', 'boeuf', 'tigre', 'lapin', 'dragon', 'serpent', 'cheval', 'mouton', 'singe', 'coq', 'chien', 'cochon'];      // l'ordre d'arrivée, dans la légende
+  const ORDRE = PT.enquete.ORDRE;
   const cadeau = i => i === 11 ? 0 : i % 4 === 3 ? 2 : 1;      // combien de gemmes ce jour-là ; le douzième jour, un bonus au choix
   const le = a => 'le ' + PT.NOMS[a].toLowerCase(), du = a => 'du ' + PT.NOMS[a].toLowerCase();
 
-  /* ---------- la légende : un épisode par jour au premier tour, puis les conseils des douze ---------- */
-  const COURSE = [
-    ['Il y a très longtemps, mon père, l\'Empereur de Jade, a lancé une grande course. Les douze premiers animaux à passer le fleuve recevraient chacun un talisman.', 'Le rat était le plus petit, et il nageait très mal. Mais il était malin. Il s\'est levé avant tout le monde, et il a cherché un ami solide.'],
-    ['Le bœuf était fort, mais il voyait mal la nuit. « Porte-moi, et je te guide », lui a dit le rat. Et il s\'est assis entre ses cornes.', 'Le bœuf a traversé le fleuve sans faiblir. Juste devant la porte, le rat a sauté par terre. Premier ! Le bœuf, deuxième, a bien ri.'],
-    ['Le tigre était sûr de gagner. Il a sauté là où le courant est le plus fort, et le fleuve l\'a emporté loin, très loin.', 'Il a nagé toute la nuit. Il est arrivé troisième, trempé et furieux. Depuis ce jour, il ne revient jamais sur ses pas.'],
-    ['Le lapin ne sait pas nager. Alors il a sauté, de pierre en pierre, au-dessus de l\'eau.', 'Au milieu du fleuve, plus de pierres ! Il s\'est accroché à un tronc. Un vent étrange l\'a poussé jusqu\'au bord. Quatrième, sans savoir qui remercier.'],
-    ['Le dragon vole : tout le monde l\'attendait en premier. Il n\'est arrivé que cinquième. « Que s\'est-il passé ? » a demandé mon père.', '« Un village avait soif, j\'ai fait tomber la pluie. Et un lapin était bloqué sur un tronc. J\'ai soufflé un peu. »'],
-    ['On entendait galoper le cheval. Personne n\'avait vu le serpent, enroulé autour de sa patte.', 'Juste avant la porte, le serpent s\'est laissé glisser. Le cheval a fait un bond en arrière. Et le serpent est passé devant lui, sans se presser.'],
-    ['Septième, le cheval était vexé. « J\'ai couru plus vite que tous les autres ! » Et c\'était vrai.', 'Alors mon père lui a donné la steppe, pour courir sans jamais en voir le bout. C\'est là qu\'il fait tourner ses grandes roues.'],
-    ['Le mouton, le singe et le coq sont arrivés au fleuve en même temps. Aucun des trois ne pouvait passer seul.', 'Le mouton a calmé tout le monde. « Ensemble, on passera. » Il a ramassé des planches, et il a commencé un radeau.'],
-    ['Le singe a grimpé aux arbres pour couper des lianes. Il a noué les planches si fort que le radeau tient encore.', 'Tout était prêt. Mais le brouillard tombait, et le fleuve est plein de rochers. Il leur fallait un guide.'],
-    ['Le coq s\'est posé à l\'avant du radeau. À chaque rocher, il chantait, et les autres tournaient.', 'Arrivés au bord, aucun ne voulait passer devant. Le mouton est entré huitième, le singe neuvième, et le coq dixième, tout fier.'],
-    ['Le chien nage mieux que personne. Il aurait pu gagner ! Mais l\'eau était si bonne qu\'il a joué toute la journée.', 'Onzième seulement. Il a eu un peu honte, et il a promis de ne plus jamais se laisser distraire. Depuis, c\'est lui qui garde les portes.'],
-    ['La nuit tombait, et il restait un seul talisman. Le cochon s\'était arrêté pour manger. Puis pour dormir. Puis pour manger.', 'Il est arrivé au dernier moment, tout content. Les douze étaient réunis. Enfin… on raconte qu\'une treizième bête les regardait, au-dessus des nuages.']
-  ];
+  /* ---------- au premier tour, chaque animal donne un indice pour l'enquête (enquete.js) ; ensuite, un conseil ---------- */
   const CONSEILS = ['Commence par le jeton le plus coincé. Le reste suivra.', 'Inutile de pousser plus fort. Regarde plutôt quelle case il faut vider.', 'Avant d\'avancer, vérifie que tu sauras continuer.', 'Deux cases vides côte à côte, c\'est un trésor. Garde-les ensemble.', 'Garde ton plus beau pouvoir pour la fin.', 'Pars du modèle, et remonte. Quel a été le dernier coup ?', 'Fais tourner tout un cercle de jetons, plutôt qu\'un seul.', 'Un jeton bien placé a le droit de repartir. Il reviendra.', 'Si tu tournes en rond, recommence. Le deuxième départ est souvent le bon.', 'Range d\'abord les coins. Après, on y retourne difficilement.', 'Laisse toujours une sortie ouverte.', 'Tu bloques ? Va manger quelque chose. La solution arrive souvent après.'];
 
   /* ---------- les dessins : un coffre de laque cerclé d'or, et ses cinq gemmes ---------- */
@@ -81,11 +67,12 @@
   const ouverte = () => J().libre() || J().ouSuisJe() >= DES, aPrendre = () => ouverte() && E().ronde.jour !== J().jour();
   let dernier = null;                              // ce qu'on vient de gagner, affiché sous la ronde
   function dessiner(neuf = -1) {
-    const R = E().ronde, n = R.n, prete = aPrendre(), ici = prete ? n % 12 : (n + 11) % 12, a = ORDRE[ici], c = cadeau(ici), suite = ORDRE[(ici + 1) % 12], conte = n <= 12 && !(prete && n === 12);
+    const R = E().ronde, n = R.n, prete = aPrendre(), ici = prete ? n % 12 : (n + 11) % 12, a = ORDRE[ici], c = cadeau(ici), suite = ORDRE[(ici + 1) % 12], conte = n <= 12 && !(prete && n === 12), attend = PT.enquete.attend();
     $('rRond').innerHTML = roue(neuf);
     $('rJour').textContent = `Jour ${ici + 1} sur 12 : ${le(a)}`;
-    $('rDit').innerHTML = PT.typo(prete ? c ? `Une ${c > 1 ? 'double ' : ''}gemme pour ton coffre${conte ? ', et la suite de l\'histoire' : ''}.` : 'La ronde est complète : choisis ton bonus !' : (dernier || '') + `<span>Demain : ${le(suite)}. Si tu rates un jour, tu ne perds rien.</span>`);
-    $('rPrendre').textContent = prete ? c ? 'Prendre le cadeau' : 'Choisir mon bonus' : conte ? `L'histoire ${du(a)}` : `Le conseil ${du(a)}`; 
+    $('rDit').innerHTML = PT.typo(prete ? c ? `Une ${c > 1 ? 'double ' : ''}gemme pour ton coffre${conte ? n ? ', et un nouvel indice' : ', et le début d\'une enquête' : ''}.` : `La ronde est complète : choisis ton bonus${conte ? ', puis trouve le voleur' : ''} !` : (dernier || '') + `<span>Demain : ${le(suite)}. Si tu rates un jour, tu ne perds rien.</span>`);
+    $('rPrendre').textContent = PT.typo(prete ? c ? 'Prendre le cadeau' : 'Choisir mon bonus' : attend ? 'Qui est le voleur ?' : conte ? `L'indice ${du(a)}` : `Le conseil ${du(a)}`);
+    $('rCarnet').hidden = !n || (attend && !prete); $('rCarnet').textContent = PT.typo(attend ? 'Le voleur ?' : 'Carnet'); $('rCarnet').classList.toggle('or', attend);
     const l = duJour(), finies = l.filter(q => q[1] >= q[2]).length;
     $('rTitre').textContent = finies === 3 ? 'Les quêtes du jour sont finies !' : 'Les quêtes du jour';
     $('rQuetes').innerHTML = l.map(q => { const f = q[1] >= q[2]; return `<li class="${f ? 'fini' : ''}">${dessin(q)}<div><b>${texte(q)}</b>${q[2] > 1 ? `<span class="barre" style="--p:${Math.round(Math.min(1, q[1] / q[2]) * 100)}%"></span>` : ''}</div><small>${f ? '<svg class="ok" viewBox="0 0 24 24" aria-label="Finie"><path d="M5 12.500L10 17.500L19 7"/></svg>' : q[2] > 1 ? `${q[1]} sur ${q[2]}` : `<svg class="gem" viewBox="-8 -9 16 18" aria-label="Une gemme">${gemme(0, 0, 1, true)}</svg>`}</small></li>`; }).join('');
@@ -94,18 +81,18 @@
   }
   function ouvrir() { dernier = null; $('ronde').showModal(); dessiner(); }
   function prendre() {
-    const R = E().ronde, i = R.n % 12; if (!aPrendre()) return conter((R.n + 11) % 12, R.n <= 12);
+    const R = E().ronde, i = R.n % 12; if (!aPrendre()) return PT.enquete.attend() ? PT.enquete.demander() : conter((R.n + 11) % 12, R.n <= 12);
     const allumer = () => { R.n++; R.jour = J().jour(); };
     if (!cadeau(i)) return choisir('La ronde est complète !', 'Les douze animaux sont réunis. Choisis ton bonus.', 7000 + R.n, MALLE[1], d => { allumer(); dernier = `<b>${d}</b>`; J().garder(); dessiner(i); majBouton(); });
     allumer(); const dons = J().gemmes(cadeau(i)); J().garder(); dernier = dons.length ? `<b>Coffre plein ! Tu gagnes : ${PT.BONUS[dons[0][0]].nom}.</b>` : `<b>${cadeau(i) > 1 ? 'Deux gemmes' : 'Une gemme'} de plus dans ton coffre.</b>`;
     dessiner(i); majBouton(); if (E().son) PT.fanfare(dons.length ? 3 : 1); $('rPrendre').focus();
   }
-  const conter = (i, conte) => { const a = ORDRE[i]; J().raconter(conte ? COURSE[i].map(texte => ({ texte })) : [{ texte: `${le(a).replace('le', 'Le')} dit toujours : « ${CONSEILS[i]} »` }]); };
+  const conter = (i, conte) => conte ? PT.enquete.conter(i) : J().raconter([{ texte: `${le(ORDRE[i]).replace('le', 'Le')} dit toujours : « ${CONSEILS[i]} »` }]);
 
-  /* ---------- choisir un bonus parmi trois : toujours les mêmes trois pour un même coffre ---------- */
+  /* ---------- choisir un bonus parmi trois : toujours les mêmes trois pour un même coffre. Si aucun n'est encore ouvert, c'est le premier de tous, en réserve. ---------- */
   function choisir(titre, mot, graine, laque, puis) {
-    const r = PT.hasard(graine), l = []; for (let k = 0; k < 40 && l.length < 3; k++) { const b = PT.tirerBonus(J().bonusOuvert, r); if (b && !l.includes(b)) l.push(b); } if (!l.length) return;
-    const n = l.length < 2 ? 2 : 1, D = $('choix'); $('xMalle').innerHTML = PT.malle(...laque, undefined, true); $('xTitre').textContent = titre; $('xDit').textContent = PT.typo(l.length > 1 ? mot : mot.replace(/Choisis.*$/, 'Il est à toi.'));
+    const r = PT.hasard(graine), l = []; for (let k = 0; k < 40 && l.length < 3; k++) { const b = PT.tirerBonus(J().bonusOuvert, r); if (b && !l.includes(b)) l.push(b); } if (!l.length) l.push(PT.premierBonus());
+    const n = l.length < 2 ? 2 : 1, D = $('choix'); $('xMalle').innerHTML = PT.malle(...laque, undefined, true); $('xTitre').textContent = titre; $('xDit').textContent = PT.typo(l.length > 1 ? mot : mot.replace(/Choisis.*$/, 'Ton bonus est prêt.') + reserve()); $('xMerci').hidden = true;
     $('xListe').innerHTML = l.map(b => `<li><button type="button" data-prend="${b}">${PT.BONUS[b].dessin}<span><b>${PT.BONUS[b].nom}${n > 1 ? ` ×${n}` : ''}</b>${PT.BONUS[b].dit}</span></button></li>`).join('');
     D.onclick = e => { const b = e.target.closest('[data-prend]'); if (!b) return; const x = b.dataset.prend; D.onclick = null; J().donner(x, n); b.classList.add('pris'); $('xListe').classList.add('choisi'); $('xDit').textContent = PT.typo('C\'est à toi !'); if (E().son) PT.fanfare(3, true); puis(`Tu gagnes : ${PT.BONUS[x].nom}${n > 1 ? ` ×${n}` : ''}.`); setTimeout(() => { if (b.isConnected) D.close(); }, 1300); }; $('xListe').classList.remove('choisi'); D.showModal();
   }
@@ -121,8 +108,8 @@
 
   /* ---------- le bouton du menu ---------- */
   function majBouton() { const b = $('bRonde'); b.hidden = !ouverte(); if (b.hidden) return; const n = E().ronde.n, p = aPrendre(); b.innerHTML = petiteRonde(p ? n % 12 : n ? (n - 1) % 12 + 1 : 0); b.classList.toggle('neuf', p); b.setAttribute('aria-label', p ? 'Aujourd\'hui : un cadeau t\'attend' : 'Aujourd\'hui : la ronde et les quêtes'); }
-  PT.ronde = { DES, ouverte, aPrendre, ouvrir, noter, malleCarte, toucherMalle, majBouton, connait: k => k in QUETES, dessin: () => petiteRonde(5).replace('<svg ', '<svg class="bonus plein" '), dessinMalle: () => dessinMalle(MALLE[0]).replace('malle-d', 'bonus plein') };
-  $('bRonde').onclick = ouvrir; $('rPrendre').onclick = prendre;
+  PT.ronde = { DES, ouverte, aPrendre, ouvrir, noter, reserve, malleCarte, toucherMalle, majBouton, connait: k => k in QUETES, dessin: () => petiteRonde(5).replace('<svg ', '<svg class="bonus plein" '), dessinMalle: () => dessinMalle(MALLE[0]).replace('malle-d', 'bonus plein') };
+  $('bRonde').onclick = ouvrir; $('rPrendre').onclick = prendre; $('rCarnet').onclick = () => PT.enquete.ouvrir(); $('carnet').addEventListener('close', () => { if ($('ronde').open) dessiner(); });
   const jeton = e => { const g = e.target.closest('[data-jour]'); if (!g) return; const i = +g.dataset.jour, n = E().ronde.n; if (g.classList.contains('ici')) return prendre(); if (g.classList.contains('oui')) conter(i, n <= 12 && !(n === 12 && aPrendre())); };
   $('rRond').addEventListener('click', jeton); $('rRond').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jeton(e); } });
 })(window.PT = window.PT || {});

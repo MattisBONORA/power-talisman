@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Power Talisman est un casse-tête à glissement. On déplace des talismans dorés le long des traits, de case vide en case vide, pour retrouver la disposition du modèle. Douze mondes de vingt-cinq niveaux se suivent sur une grande carte, un par animal, du grenier du rat au palais du dragon, puis un treizième monde caché, le paradis de la chimère, pour qui a tout en cristal : rivaux à séparer, porteur de clé, portails, rouages, jumeaux, plateaux en 3D, glace. Il y a aussi un mode infini aux formes géométriques. On trouve également un défi du jour et un atelier pour créer ses niveaux et les partager avec un code. Chaque niveau donne une étoile de bronze, d'argent, d'or ou de cristal selon le nombre de coups, et des bonus à utiliser sur les niveaux difficiles. Un mode versus oppose des amis à la vitesse. Plateau en laque sombre à filets d'or, musique douce. Proche du taquin, jouable au doigt, à la souris ou au clavier.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@500;700&display=swap">
-<link rel="stylesheet" href="style.css?v=dedbfe3">
+<link rel="stylesheet" href="style.css?v=728d6d2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="symboles"></defs></svg>
@@ -65,8 +65,9 @@
 <dialog id="gagne" aria-labelledby="tg"><button class="croix" type="button" id="gFermer" aria-label="Retour au menu" title="Retour au menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tg">Modèle retrouvé</h2><div id="trio"></div><ul id="mesures"></ul><p id="bilan"></p><p id="cadeau" hidden></p><ul id="avance" aria-label="Quêtes du jour" hidden></ul><div id="gain" hidden></div><button class="or" id="suivant" autofocus>Niveau suivant</button><div class="deux"><button class="lien-seul" id="encore">Rejouer</button><button class="lien-seul" id="sortir">Retour au menu</button></div></dialog>
 
 <dialog id="fete" aria-labelledby="fTitre"><button class="croix" type="button" id="fFermer" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="fBete"></div><h2 id="fTitre"></h2><p id="fTexte"></p><p class="crist"><b>Le cristal est ouvert</b><span id="fCristal"></span></p><button class="or" id="fAller" autofocus></button><button class="lien-seul" id="fChasse">Chercher les étoiles de cristal</button></dialog>
-<dialog id="ronde" aria-labelledby="rNom"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="rNom">Aujourd'hui</h2><div id="rTout"><section><svg id="rRond" viewBox="-170 -170 340 340" role="group" aria-label="La ronde des douze animaux"></svg><h3 id="rJour"></h3><p id="rDit" role="status"></p><button class="or" id="rPrendre" type="button" autofocus></button></section><section><h3 id="rTitre"></h3><ul id="rQuetes"></ul><p id="rPied"></p></section></div></dialog>
-<dialog id="choix" aria-labelledby="xTitre"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><svg id="xMalle" viewBox="-44 -57 88 82" aria-hidden="true"></svg><h2 id="xTitre"></h2><p id="xDit"></p><ul id="xListe"></ul></dialog>
+<dialog id="ronde" aria-labelledby="rNom"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="rNom">Aujourd'hui</h2><div id="rTout"><section><svg id="rRond" viewBox="-170 -170 340 340" role="group" aria-label="La ronde des douze animaux"></svg><h3 id="rJour"></h3><p id="rDit" role="status"></p><div id="rBoutons"><button class="or" id="rPrendre" type="button" autofocus></button><button id="rCarnet" type="button" hidden></button></div></section><section><h3 id="rTitre"></h3><ul id="rQuetes"></ul><p id="rPied"></p></section></div></dialog>
+<dialog id="carnet" aria-labelledby="eTitre"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="eTitre"></h2><p id="eDit"></p><ol id="eListe"></ol><form id="fVoleur" hidden><div class="cote"><input id="eNom" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Son nom" aria-labelledby="eTitre"><button class="or">J'accuse !</button></div></form><button class="or" id="eFin" type="button" hidden>Réécouter la fin</button></dialog>
+<dialog id="choix" aria-labelledby="xTitre"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><svg id="xMalle" viewBox="-44 -57 88 82" aria-hidden="true"></svg><h2 id="xTitre"></h2><p id="xDit"></p><ul id="xListe"></ul><button class="or" id="xMerci" type="button" data-ferme autofocus hidden>Merci, Jade !</button></dialog>
 <dialog id="jade" aria-labelledby="jNom" aria-describedby="jTexte"><svg id="jBuste" viewBox="-100 -150 200 262" aria-hidden="true"></svg><div id="jBulle"><button class="croix" type="button" data-ferme aria-label="Passer" title="Passer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="jNom">Jade</h2><p id="jTexte" aria-live="polite"></p><ul id="jListe" hidden></ul><div id="jPied"><span id="jPoints" aria-hidden="true"></span><button class="or" id="jSuite" type="button" autofocus>Suite</button></div></div></dialog>
 
 <dialog id="paliers" aria-labelledby="tpa"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tpa">Les étoiles du niveau</h2><ul id="lPaliers"></ul><p class="petit">Au-delà, le niveau est fini mais sans étoile. Le temps est là pour information.</p></dialog>
@@ -95,30 +96,31 @@
 
 <dialog id="publie" aria-labelledby="tp"><button class="croix" type="button" data-ferme aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="tp">Niveau publié</h2><div id="pCourt"><p>Donne ce code à tes amis :</p><output id="pCode"></output><button class="or" id="pCopier">Copier le code</button></div><div id="pLong"><p id="pNote"></p><textarea id="pComplet" readonly rows="4" aria-label="Code complet"></textarea><button id="pCopier2">Copier le code complet</button></div></dialog>
 
-<script src="dessins.js?v=dedbfe3"></script>
-<script src="intro.js?v=dedbfe3"></script>
-<script src="moteur.js?v=dedbfe3"></script>
-<script src="formes.js?v=dedbfe3"></script>
-<script src="niveaux.js?v=dedbfe3"></script>
-<script src="mondes.js?v=dedbfe3"></script>
-<script src="plateau.js?v=dedbfe3"></script>
-<script src="decors.js?v=dedbfe3"></script>
-<script src="carte.js?v=dedbfe3"></script>
-<script src="pays.js?v=dedbfe3"></script>
-<script src="saga.js?v=dedbfe3"></script>
-<script src="bonus.js?v=dedbfe3"></script>
-<script src="son.js?v=dedbfe3"></script>
-<script src="jade.js?v=dedbfe3"></script>
-<script src="guide.js?v=dedbfe3"></script>
-<script src="ronde.js?v=dedbfe3"></script>
-<script src="manege.js?v=dedbfe3"></script>
-<script src="jeu.js?v=dedbfe3"></script>
-<script src="signaler.js?v=dedbfe3"></script>
-<script src="atelier.js?v=dedbfe3"></script>
-<script src="compte.js?v=dedbfe3"></script>
-<script src="bilans.js?v=dedbfe3"></script>
-<script src="amis.js?v=dedbfe3"></script>
-<script src="classe.js?v=dedbfe3"></script>
-<script src="versus.js?v=dedbfe3"></script>
+<script src="dessins.js?v=728d6d2"></script>
+<script src="intro.js?v=728d6d2"></script>
+<script src="moteur.js?v=728d6d2"></script>
+<script src="formes.js?v=728d6d2"></script>
+<script src="niveaux.js?v=728d6d2"></script>
+<script src="mondes.js?v=728d6d2"></script>
+<script src="plateau.js?v=728d6d2"></script>
+<script src="decors.js?v=728d6d2"></script>
+<script src="carte.js?v=728d6d2"></script>
+<script src="pays.js?v=728d6d2"></script>
+<script src="saga.js?v=728d6d2"></script>
+<script src="bonus.js?v=728d6d2"></script>
+<script src="son.js?v=728d6d2"></script>
+<script src="jade.js?v=728d6d2"></script>
+<script src="guide.js?v=728d6d2"></script>
+<script src="enquete.js?v=728d6d2"></script>
+<script src="ronde.js?v=728d6d2"></script>
+<script src="manege.js?v=728d6d2"></script>
+<script src="jeu.js?v=728d6d2"></script>
+<script src="signaler.js?v=728d6d2"></script>
+<script src="atelier.js?v=728d6d2"></script>
+<script src="compte.js?v=728d6d2"></script>
+<script src="bilans.js?v=728d6d2"></script>
+<script src="amis.js?v=728d6d2"></script>
+<script src="classe.js?v=728d6d2"></script>
+<script src="versus.js?v=728d6d2"></script>
 </body>
 </html>
